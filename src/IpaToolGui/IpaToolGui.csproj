@@ -10,7 +10,7 @@
     <RootNamespace>IpaToolGui</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>IPA Tool GUI</Product>
     <Description>Giao diện Windows cho majd/ipatool</Description>
     <Copyright>MIT</Copyright>

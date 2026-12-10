@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-10
+
 ### Added
 - **Favorites**: a star on every app card and in the detail view, and a Favorites page (filter, sort by recently added or name, Refresh). Each Apple ID keeps its own list in `%LOCALAPPDATA%\IpaToolGui\favorites.json`, which signing out or resetting the session leaves in place. Refresh fetches the current store info and marks apps whose version changed. Starring while signed out opens the sign-in screen; an unreadable `favorites.json` is kept as `favorites.json.<time>.bad` and reported in the Log.
 - Sign-in shows a progress bar, the elapsed time and the current step while ipatool sets up its virtual device.
@@ -37,5 +39,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Log of ipatool commands with passwords, 2FA codes and passphrases hidden.
 - Notification when a new IPA Tool GUI release is published on GitHub.
 
-[Unreleased]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/DuyTaDinh/ipatool-gui/releases/tag/v1.0.0

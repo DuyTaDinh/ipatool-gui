@@ -19,7 +19,7 @@ body:
     attributes:
       label: Phiên bản IPA Tool GUI
       description: Settings → About / Cài đặt → Giới thiệu
-      placeholder: "1.0.0"
+      placeholder: "1.1.0"
     validations:
       required: true
   - type: input
