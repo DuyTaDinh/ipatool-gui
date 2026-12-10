@@ -39,6 +39,9 @@ namespace IpaToolGui
         private readonly ObservableCollection<AppItem> _searchItems = new ObservableCollection<AppItem>();
         private readonly ObservableCollection<AppItem> _purchaseItems = new ObservableCollection<AppItem>();
         private readonly ObservableCollection<DownloadJob> _jobs = new ObservableCollection<DownloadJob>();
+        /// <summary>IPA files the user removed from the list this session, so a folder rescan doesn't bring them back.</summary>
+        private readonly HashSet<string> _dismissedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly Regex IpaFileName = new Regex(@"^(.+)_(\d+)_([^_]+)\.(ipa|pkg)$", RegexOptions.IgnoreCase);
         private readonly ObservableCollection<VersionItem> _versions = new ObservableCollection<VersionItem>();
         private readonly DispatcherTimer _toastTimer;
         private readonly DispatcherTimer _loginTimer;
@@ -120,7 +123,9 @@ namespace IpaToolGui
         {
             AppendLog(Loc.F("log_started", AppVersion, AppPaths.Root));
             Updater.CleanupOldFiles();
+            RefreshStartMenuShortcut();
             _uiReady = true;
+            ScanDownloadFolder();
 
             if (!_tool.IsInstalled)
             {
@@ -146,6 +151,7 @@ namespace IpaToolGui
                 SearchCountryBox.Text = (_settings.Country ?? "").ToUpperInvariant();
                 AutoPurchaseCheck.IsChecked = _settings.AutoPurchase;
                 AutoUpdateCheck.IsChecked = _settings.AutoUpdate;
+                AddToPathCheck.IsChecked = ToolOnPath();
                 CountryBox.Text = _settings.Country;
                 SelectPill(LanguagePanel, string.IsNullOrEmpty(_settings.Language) ? Loc.Auto : _settings.Language);
                 SelectPill(ThemePanel, ThemeManager.Mode);
@@ -246,6 +252,7 @@ namespace IpaToolGui
                 SetToolStatus("tool_status_latest", "#3DD68C");
                 ShowToast(Loc.F("toast_installed", rel.Version), ToastKind.Success);
                 AppendLog(Loc.F("log_installed", rel.Version, AppPaths.BinDir));
+                if (SetupPathCheck.IsChecked == true) SetToolOnPath(true, quiet: true);
                 await RefreshAccountAsync();
             }
             catch (Exception ex)
@@ -277,10 +284,12 @@ namespace IpaToolGui
             try
             {
                 var version = Updater.InstallFromFile(dlg.FileName);
+                var firstRun = SetupOverlay.Visibility == Visibility.Visible;
                 SetupOverlay.Visibility = Visibility.Collapsed;
                 UpdateToolVersionUi();
                 SetToolStatus("tool_status_custom", "#F5A524");
                 ShowToast(Loc.F("toast_using", version), ToastKind.Success);
+                if (firstRun && SetupPathCheck.IsChecked == true) SetToolOnPath(true, quiet: true);
                 await RefreshAccountAsync();
             }
             catch (Exception ex)
@@ -633,6 +642,7 @@ namespace IpaToolGui
             PageSettings.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
 
             if (NavLog.IsChecked == true) LogBox.ScrollToEnd();
+            if (NavDownloads.IsChecked == true && _uiReady) ScanDownloadFolder();
             if (NavPurchases.IsChecked == true && _uiReady && _loggedIn && _purchaseItems.Count == 0 && PurchaseLoadButton.IsEnabled)
                 _ = LoadPurchasesAsync(1);
         }
@@ -1231,7 +1241,7 @@ namespace IpaToolGui
             var done = r.Last("output");
             if (r.Ok && done != null)
             {
-                job.OutputPath = done.Str("output");
+                job.OutputPath = WithBundlePrefix(done.Str("output"), job.App);
                 job.Progress = 100;
                 job.Indeterminate = false;
                 job.State = JobState.Done;
@@ -1248,6 +1258,29 @@ namespace IpaToolGui
                 job.StatusText = Errors.Friendly(r.Error ?? Loc.T("job_failed_default"));
                 HandleToolError(r.Error);
                 ShowToast(Loc.F("toast_download_failed", job.App.DisplayName), ToastKind.Error);
+            }
+        }
+
+        /// <summary>
+        /// Downloading by App ID alone makes ipatool name the file "{id}_{version}.ipa"; restore the usual
+        /// "{bundle}_{id}_{version}.ipa" so files stay recognisable (and the folder scan can parse them).
+        /// </summary>
+        private string WithBundlePrefix(string path, AppItem app)
+        {
+            if (string.IsNullOrEmpty(path) || !app.HasBundle) return path;
+            try
+            {
+                var name = Path.GetFileName(path);
+                if (name.StartsWith(app.BundleId + "_", StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) return path;
+                var target = Path.Combine(Path.GetDirectoryName(path), app.BundleId + "_" + name);
+                if (File.Exists(target)) File.Delete(target);
+                File.Move(path, target);
+                return target;
+            }
+            catch (Exception ex)
+            {
+                AppendLog("rename failed: " + ex.Message);
+                return path;
             }
         }
 
@@ -1310,12 +1343,91 @@ namespace IpaToolGui
         private void JobRemove_Click(object sender, RoutedEventArgs e)
         {
             var job = JobOf(sender);
-            if (job != null && job.CanRemove) _jobs.Remove(job);
+            if (job == null || !job.CanRemove) return;
+            if (job.OutputPath != null) _dismissedFiles.Add(job.OutputPath);
+            _jobs.Remove(job);
         }
 
         private void ClearFinished_Click(object sender, RoutedEventArgs e)
         {
-            foreach (var j in _jobs.Where(j => !j.CanCancel).ToList()) _jobs.Remove(j);
+            foreach (var j in _jobs.Where(j => !j.CanCancel).ToList())
+            {
+                if (j.OutputPath != null) _dismissedFiles.Add(j.OutputPath);
+                _jobs.Remove(j);
+            }
+        }
+
+        /// <summary>
+        /// The queue lives in memory only, so IPAs from earlier sessions (or copied into the folder by hand)
+        /// would never show. List every .ipa in the download folder as a finished job, newest first, and drop
+        /// finished jobs whose file is gone.
+        /// </summary>
+        private void ScanDownloadFolder()
+        {
+            FileInfo[] files;
+            try
+            {
+                var dir = new DirectoryInfo(_settings.DownloadFolder);
+                files = dir.Exists
+                    ? dir.GetFiles().Where(f => f.Extension.Equals(".ipa", StringComparison.OrdinalIgnoreCase) ||
+                                                f.Extension.Equals(".pkg", StringComparison.OrdinalIgnoreCase)).ToArray()
+                    : new FileInfo[0];
+            }
+            catch (Exception ex)
+            {
+                AppendLog(Loc.F("job_folder_error", ex.Message));
+                return;
+            }
+
+            foreach (var stale in _jobs.Where(j => j.State == JobState.Done && j.OutputPath != null && !File.Exists(j.OutputPath)).ToList())
+                _jobs.Remove(stale);
+
+            var known = new HashSet<string>(_jobs.Where(j => j.OutputPath != null).Select(j => j.OutputPath), StringComparer.OrdinalIgnoreCase);
+            var added = new List<AppItem>();
+            foreach (var f in files.OrderBy(f => f.LastWriteTime))
+            {
+                if (known.Contains(f.FullName) || _dismissedFiles.Contains(f.FullName)) continue;
+
+                var app = new AppItem();
+                string version = null;
+                var m = IpaFileName.Match(f.Name);
+                if (m.Success)
+                {
+                    app.BundleId = m.Groups[1].Value;
+                    app.Id = long.TryParse(m.Groups[2].Value, out var id) ? id : 0;
+                    version = m.Groups[3].Value;
+                }
+                else app.Name = Path.GetFileNameWithoutExtension(f.Name);
+
+                var job = new DownloadJob(app, null, version != null ? "v" + version : Format.Size(f.Length))
+                {
+                    OutputPath = f.FullName,
+                    Progress = 100,
+                    Indeterminate = false,
+                    State = JobState.Done,
+                    StatusText = $"{f.Name}  ·  {Format.Size(f.Length)}  ·  {f.LastWriteTime.ToString("g", Loc.Instance.Culture)}",
+                };
+
+                // Session jobs sit on top; files from disk go below them, newest first.
+                var firstOld = _jobs.Select((j, i) => new { j, i })
+                    .FirstOrDefault(x => x.j.State == JobState.Done && x.j.OutputPath != null &&
+                                         File.Exists(x.j.OutputPath) && File.GetLastWriteTime(x.j.OutputPath) < f.LastWriteTime);
+                if (firstOld != null) _jobs.Insert(firstOld.i, job);
+                else _jobs.Add(job);
+                if (app.Id > 0) added.Add(app);
+            }
+
+            if (added.Count > 0) _ = EnrichScannedAsync(added);
+        }
+
+        private async Task EnrichScannedAsync(List<AppItem> items)
+        {
+            await Itunes.EnrichAsync(items, _settings.Country);
+            foreach (var a in items)
+            {
+                a.SetIcon(a.IconUrl ?? a.LargeIconUrl);
+                a.RefreshAll();
+            }
         }
 
         private void OpenDownloadFolder_Click(object sender, RoutedEventArgs e)
@@ -1352,6 +1464,76 @@ namespace IpaToolGui
             _settings.AutoPurchase = AutoPurchaseCheck.IsChecked == true;
             _settings.AutoUpdate = AutoUpdateCheck.IsChecked == true;
             _settings.Save();
+        }
+
+        // One option, two effects: a Start menu shortcut (Windows Search finds the app) and ipatool on the
+        // user PATH (terminals and AI agents run it by name). The disk and registry are the source of truth,
+        // since the user can delete the shortcut or edit PATH by hand; the box is ticked only when both are there.
+        private static bool ToolOnPath()
+        {
+            try { return UserPath.Contains(AppPaths.BinDir) && StartMenuShortcut.Exists; }
+            catch { return false; }
+        }
+
+        /// <summary>The exe is portable: repoint the Start menu shortcut if it was moved since the last run.</summary>
+        private void RefreshStartMenuShortcut()
+        {
+            try
+            {
+                if (StartMenuShortcut.Refresh()) AppendLog(Loc.F("log_shortcut_added", StartMenuShortcut.LinkPath));
+            }
+            catch (Exception ex)
+            {
+                AppendLog(Loc.F("log_path_error", ex.Message));
+            }
+        }
+
+        private void AddToPath_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_applyingSettings || !IsLoaded) return;
+            SetToolOnPath(AddToPathCheck.IsChecked == true, quiet: false);
+        }
+
+        /// <summary>
+        /// Adds or removes the Start menu shortcut and ipatool's folder in the user PATH. <paramref name="quiet"/>
+        /// (first run) only shows a toast for a conflict or an error, so the install toast stays visible.
+        /// </summary>
+        private void SetToolOnPath(bool add, bool quiet)
+        {
+            try
+            {
+                if (add)
+                {
+                    StartMenuShortcut.Create();
+                    AppendLog(Loc.F("log_shortcut_added", StartMenuShortcut.LinkPath));
+                    UserPath.Add(AppPaths.BinDir);
+                    AppendLog(Loc.F("log_path_added", AppPaths.BinDir));
+                    var other = UserPath.FindOther("ipatool.exe", AppPaths.BinDir);
+                    if (other != null)
+                    {
+                        AppendLog(Loc.F("log_path_conflict", other));
+                        ShowToast(Loc.F("toast_path_conflict", other), ToastKind.Warning);
+                    }
+                    else if (!quiet) ShowToast(Loc.T("toast_path_added"), ToastKind.Success);
+                }
+                else
+                {
+                    StartMenuShortcut.Remove();
+                    AppendLog(Loc.F("log_shortcut_removed", StartMenuShortcut.LinkPath));
+                    UserPath.Remove(AppPaths.BinDir);
+                    AppendLog(Loc.F("log_path_removed", AppPaths.BinDir));
+                    if (!quiet) ShowToast(Loc.T("toast_path_removed"), ToastKind.Success);
+                }
+            }
+            catch (Exception ex)
+            {
+                AppendLog(Loc.F("log_path_error", ex.Message));
+                ShowToast(Loc.F("toast_path_failed", ex.Message), ToastKind.Error);
+            }
+
+            _applyingSettings = true;
+            try { AddToPathCheck.IsChecked = ToolOnPath(); }
+            finally { _applyingSettings = false; }
         }
 
         /// <summary>Shared by the Settings country box and the one next to the search filters.</summary>

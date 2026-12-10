@@ -294,7 +294,11 @@ namespace IpaToolGui.Services
                                          Action<string> progress, CancellationToken ct)
         {
             var a = new List<string> { "download", "-o", outDir };
-            a.AddRange(AppArgs(app, true));
+            // App ID only when we have one: with -b ipatool first runs a store lookup that needs the account's
+            // country code, and ipatool 2.8.1 resolves that through Apple's "available storefronts" request,
+            // which now fails ("failed to resolve the country code"). Download and purchase themselves use the
+            // account's storefront directly, so they work without it.
+            a.AddRange(AppArgs(app, false));
             if (purchase) a.Add("--purchase");
             if (!string.IsNullOrEmpty(versionId)) a.AddRange(new[] { "--external-version-id", versionId });
             return RunAsync(a, ct, progress, interactive: true);

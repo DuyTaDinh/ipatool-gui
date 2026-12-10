@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Search accepts App Store links, and has a **Store** country box next to the filters (shared with Settings → App Store country).
 - Pre-order apps show a "Coming <date>" badge; downloading one shows a notice instead of an ipatool error.
 - `SECURITY.md` lists the hosts ipatool 2.8 connects to and what it caches.
+- The Downloads page lists the IPA/PKG files already in the download folder (from earlier sessions or copied in by hand), with the app name and icon from the App Store, and rescans when you open the page.
+- **Add to the Start menu and PATH** (first-run screen, ticked by default, and **Settings → ipatool**): creates a Start menu shortcut so Windows Search finds the app (repointed when the exe moves), and adds `%LOCALAPPDATA%\IpaToolGui\bin` to the user PATH so a terminal or an AI agent can run `ipatool` by name. No admin rights; unticking removes both. Warns when another ipatool is already on PATH.
+
+### Fixed
+- Downloads failed with "failed to resolve the country code: available storefronts request failed" on ipatool 2.8.1. The GUI now downloads by App ID only, which skips ipatool's bundle-ID lookup (the only step that needs the country code), then renames the file back to `bundle_id_version.ipa`.
 
 ### Changed
 - Documentation is split per language: every document has `NAME.md` (English), `NAME.vi.md` (Vietnamese) and `NAME.zh-Hans.md` (Simplified Chinese). Added `SECURITY.vi.md` and the Chinese README, install guide and security page; the Vietnamese README now has its own build and contributing sections.

@@ -29,7 +29,7 @@
 ## 2. 下载
 
 1. 打开 [Releases](https://github.com/DuyTaDinh/ipatool-gui/releases/latest) 页面，下载 **`IpaToolGui.exe`**。
-2. 放在任意位置，例如 `D:\Tools\IpaToolGui.exe`。无需安装：不会写入 Program Files 或注册表。
+2. 放在任意位置，例如 `D:\Tools\IpaToolGui.exe`。无需安装，不会写入 Program Files。应用文件夹之外的改动都是可选的：开始菜单快捷方式，以及将 ipatool 添加到用户 PATH（第 3 节）。
 3. *（可选）* 校验文件是否为正版：
    - 将校验和与发布页中的 `IpaToolGui.exe.sha256` 进行比对：
 
@@ -51,6 +51,7 @@
    > 如果通过浏览器下载的文件没有出现 *仍要运行*：右键点击文件 → **属性** → 勾选 **解除锁定** → **确定**。
 3. 出现 **正在准备 ipatool** 界面。应用会从 GitHub 下载最新的 ipatool（约 27 MB）并校验其 SHA-256。
    - 如果你的网络无法访问 GitHub：点击 **选择已有的 ipatool.exe...**，选择你从 [majd/ipatool/releases](https://github.com/majd/ipatool/releases) 下载的 `ipatool-x.y.z-windows-amd64.exe`（需先解压 `.tar.gz`）。
+   - **添加到开始菜单和 PATH** 默认勾选。它会创建开始菜单快捷方式，让 Windows 搜索能找到 **IPA Tool GUI**，并把 `%LOCALAPPDATA%\IpaToolGui\bin` 添加到用户 PATH，让终端或 AI 代理（Claude Code、Codex、Cursor…）可以直接运行 `ipatool`。无需管理员权限。如果移动了 exe，下次打开应用时快捷方式会自动指向新位置。不需要的话取消勾选即可；之后可在 **设置 → ipatool** 中更改。
 
 ## 4. 登录 Apple ID
 
@@ -123,14 +124,19 @@
   & "$env:LOCALAPPDATA\IpaToolGui\bin\ipatool.exe" search "wikipedia" --keychain-passphrase "<passphrase>"
   ```
 
+  开启 **设置 → 添加到开始菜单和 PATH** 后，新开的终端可直接运行 `ipatool search "wikipedia" --keychain-passphrase "<passphrase>"`。
+
+- **让 AI 代理使用：** 开启 **添加到开始菜单和 PATH**，在应用中登录一次（代理就无需处理双重认证），重新启动代理，再把密码短语交给它。密码短语可以解锁你的 Apple ID 会话，只交给你信任的代理。ipatool 更新时会替换同一文件夹中的 exe，因此更新后 PATH 仍然有效。
+
 - **你以前用自己的密码短语在命令行中登录过：** **设置 → 使用其他密码短语...**，输入后点击 **保存并检查**。
 
 ## 11. 卸载
 
-1. 删除 `IpaToolGui.exe`。
-2. 删除 `%LOCALAPPDATA%\IpaToolGui`（ipatool 和设置）。
-3. *（可选）* 先在应用中退出登录，或删除 `%USERPROFILE%\.ipatool` 以移除会话。
-4. 已下载的 IPA 文件保留在 `Downloads\IPA` 中，可自行保留或删除。
+1. 如果开启过 **添加到开始菜单和 PATH**，请先在 **设置 → ipatool** 中取消勾选。（或者之后从开始菜单删除 `IPA Tool GUI`，并在 Windows 搜索 *编辑账户的环境变量* → **Path** → 删除 `...\IpaToolGui\bin`。）
+2. 删除 `IpaToolGui.exe`。
+3. 删除 `%LOCALAPPDATA%\IpaToolGui`（ipatool 和设置）。
+4. *（可选）* 先在应用中退出登录，或删除 `%USERPROFILE%\.ipatool` 以移除会话。
+5. 已下载的 IPA 文件保留在 `Downloads\IPA` 中，可自行保留或删除。
 
 ---
 
@@ -149,6 +155,8 @@
 | 按名称搜索时出现 `country code is invalid` | ipatool 2.8.1 已无法查询 Apple ID 所在国家/地区 | iPhone/iPad 和 Mac 会自动改用公开的 App Store 搜索；其他平台请用 Bundle ID 或 App ID 搜索 |
 | 没有图标 / 截图 | 该 App 在所选国家/地区不可用 | 更改 **设置 → App Store 国家/地区**（例如 `us`、`cn`） |
 | 首次启动时无法下载 ipatool | 网络/代理屏蔽了 GitHub | 使用 **选择已有的 ipatool.exe...**（第 3 节） |
+| 终端或 AI 代理无法识别 `ipatool` | 终端/代理在 PATH 更改前就已启动，或未开启该选项 | 打开新终端或重启代理；检查 **设置 → 添加到开始菜单和 PATH** |
+| 终端运行的是另一个版本的 ipatool | 另一个 ipatool（scoop、winget、手动下载）在 PATH 中排在前面 | 开启该选项时应用会提示；删除另一个副本，或使用完整路径（第 10 节） |
 | `429 Too Many Requests` | 请求过多 | 等待几分钟 |
 
 仍未解决？打开 **日志 → 复制**，然后创建一个 [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) 并附上日志。日志已隐藏密码和验证码，但如果不想公开邮箱，请将其删除。

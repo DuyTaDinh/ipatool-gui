@@ -29,7 +29,7 @@
 ## 2. Download
 
 1. Open the [Releases](https://github.com/DuyTaDinh/ipatool-gui/releases/latest) page and download **`IpaToolGui.exe`**.
-2. Put it anywhere, e.g. `D:\Tools\IpaToolGui.exe`. There's no installer: nothing is written to Program Files or the registry.
+2. Put it anywhere, e.g. `D:\Tools\IpaToolGui.exe`. There's no installer and nothing is written to Program Files. The only changes outside the app's folders are optional: a Start menu shortcut and ipatool on your user PATH (section 3).
 3. *(Optional)* Check that the file is genuine:
    - Compare the checksum with `IpaToolGui.exe.sha256` from the release:
 
@@ -51,6 +51,7 @@
    > If *Run anyway* doesn't show up for a file downloaded through a browser: right-click the file → **Properties** → tick **Unblock** → **OK**.
 3. The **Preparing ipatool** screen appears. The app downloads the latest ipatool (~27 MB) from GitHub and verifies its SHA-256.
    - If your network blocks GitHub: click **Choose an existing ipatool.exe...** and pick an `ipatool-x.y.z-windows-amd64.exe` you downloaded from [majd/ipatool/releases](https://github.com/majd/ipatool/releases) (extract the `.tar.gz` first).
+   - **Add to the Start menu and PATH** is ticked by default. It creates a Start menu shortcut, so Windows Search finds **IPA Tool GUI**, and adds `%LOCALAPPDATA%\IpaToolGui\bin` to your user PATH, so a terminal or an AI agent (Claude Code, Codex, Cursor…) can run `ipatool` by name. No admin rights needed. If you move the exe, the shortcut follows it the next time you open the app. Untick it if you don't want that; you can change it later in **Settings → ipatool**.
 
 ## 4. Sign in with your Apple ID
 
@@ -123,14 +124,19 @@ On Windows, ipatool encrypts its session with a *keychain passphrase*. The app g
   & "$env:LOCALAPPDATA\IpaToolGui\bin\ipatool.exe" search "wikipedia" --keychain-passphrase "<passphrase>"
   ```
 
+  With **Settings → Add to the Start menu and PATH** on, a new terminal can just run `ipatool search "wikipedia" --keychain-passphrase "<passphrase>"`.
+
+- **Let an AI agent use it:** turn on **Add to the Start menu and PATH**, sign in once in the app (the agent then never has to handle 2FA), restart the agent, and give it the passphrase. The passphrase unlocks your Apple ID session, so only give it to an agent you trust. ipatool updates replace the exe in the same folder, so PATH keeps working after an update.
+
 - **You signed in with the CLI before, using your own passphrase:** **Settings → Use another passphrase...**, enter it, then **Save & check**.
 
 ## 11. Uninstall
 
-1. Delete `IpaToolGui.exe`.
-2. Delete `%LOCALAPPDATA%\IpaToolGui` (ipatool and settings).
-3. *(Optional)* Sign out in the app first, or delete `%USERPROFILE%\.ipatool` to remove the session.
-4. Downloaded IPA files stay in `Downloads\IPA`; keep or delete them as you like.
+1. If you turned on **Add to the Start menu and PATH**, untick it in **Settings → ipatool** first. (Or later: delete `IPA Tool GUI` from the Start menu, and Windows search → *Edit environment variables for your account* → **Path** → remove `...\IpaToolGui\bin`.)
+2. Delete `IpaToolGui.exe`.
+3. Delete `%LOCALAPPDATA%\IpaToolGui` (ipatool and settings).
+4. *(Optional)* Sign out in the app first, or delete `%USERPROFILE%\.ipatool` to remove the session.
+5. Downloaded IPA files stay in `Downloads\IPA`; keep or delete them as you like.
 
 ---
 
@@ -149,6 +155,8 @@ On Windows, ipatool encrypts its session with a *keychain passphrase*. The app g
 | `country code is invalid` when searching by name | ipatool 2.8.1 can't look up the Apple ID's country any more | iPhone/iPad and Mac fall back to the public App Store search automatically; for other platforms search by bundle ID or App ID |
 | No icon / screenshots | The app isn't available in the selected country | Change **Settings → App Store country** (e.g. `us`) |
 | ipatool can't be downloaded on first launch | Network/proxy blocks GitHub | Use **Choose an existing ipatool.exe...** (section 3) |
+| `ipatool` is not recognized in a terminal or by an AI agent | The terminal/agent was started before PATH changed, or the option is off | Open a new terminal or restart the agent; check **Settings → Add to the Start menu and PATH** |
+| A terminal runs a different ipatool version | Another ipatool (scoop, winget, manual) comes first on PATH | The app warns about it when you turn the option on; remove the other copy or call the full path (section 10) |
 | `429 Too Many Requests` | Too many requests | Wait a few minutes |
 
 Still stuck? Open **Log → Copy** and create an [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) with the log. Passwords and 2FA codes are hidden, but remove your email if you don't want it public.

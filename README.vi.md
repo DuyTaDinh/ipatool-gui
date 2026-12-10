@@ -42,6 +42,7 @@
 | 🕘 **Phiên bản cũ** | Liệt kê mọi phiên bản Apple còn lưu, xem số phiên bản và ngày phát hành, tải đúng bản cần. |
 | 🛍️ **App đã sở hữu** | Danh sách app Apple ID đã tải/mua, kể cả app đã bị gỡ khỏi Store. |
 | 🔐 **Đăng nhập Apple ID** | Hỗ trợ xác thực 2 bước. Phiên được mã hóa, khóa cất bằng Windows DPAPI. |
+| 🤖 **Terminal & AI agent** | Tuỳ chọn tạo shortcut Start Menu (tìm app bằng Windows Search) và thêm ipatool vào PATH của user, để terminal hoặc AI agent (Claude Code, Codex, Cursor…) chạy `ipatool` bằng phiên đã đăng nhập trong app. Xem [hướng dẫn cài đặt](docs/INSTALL.vi.md#10-dùng-chung-với-ipatool-dòng-lệnh). |
 | 🎟️ **Tự nhận license** | App miễn phí chưa sở hữu được tự "Nhận" như trên App Store. Không bao giờ mua app trả phí. |
 | 🌐 **5 ngôn ngữ** | Tự theo ngôn ngữ Windows; đổi bất kỳ lúc nào, không cần khởi động lại. |
 | 🌗 **Tối / Sáng / Theo hệ thống** | Mặc định theo Windows, đổi theo cả thanh tiêu đề cửa sổ. |

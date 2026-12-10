@@ -661,6 +661,13 @@
                                       Checked="SettingsCheck_Changed" Unchecked="SettingsCheck_Changed">
                                 <TextBlock Text="{l:Tr ipatool_autoupdate}" TextWrapping="Wrap" />
                             </CheckBox>
+                            <CheckBox x:Name="AddToPathCheck" Style="{StaticResource Check}" Margin="0,8,0,0"
+                                      Checked="AddToPath_Changed" Unchecked="AddToPath_Changed">
+                                <StackPanel>
+                                    <TextBlock Text="{l:Tr ipatool_path}" TextWrapping="Wrap" />
+                                    <TextBlock Style="{StaticResource Hint}" Text="{l:Tr ipatool_path_hint}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </CheckBox>
                         </StackPanel>
                     </Border>
 
@@ -941,6 +948,12 @@
                     <TextBlock Text="{l:Tr setup_title}" FontSize="21" FontWeight="SemiBold" Margin="0,18,0,4" />
                     <TextBlock x:Name="SetupText" Style="{StaticResource Hint}" FontSize="13" />
                     <ProgressBar x:Name="SetupProgress" Style="{StaticResource ThinProgress}" Height="8" Margin="0,20,0,0" IsIndeterminate="True" />
+                    <CheckBox x:Name="SetupPathCheck" Style="{StaticResource Check}" Margin="0,18,0,0" IsChecked="True">
+                        <StackPanel>
+                            <TextBlock Text="{l:Tr ipatool_path}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Hint}" Text="{l:Tr ipatool_path_hint}" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </CheckBox>
                     <Border x:Name="SetupErrorBox" Style="{StaticResource ErrorBanner}" Margin="0,16,0,0" Visibility="Collapsed">
                         <TextBox x:Name="SetupErrorText" Style="{StaticResource SelectableText}" Foreground="{DynamicResource ErrorTextBrush}" />
                     </Border>

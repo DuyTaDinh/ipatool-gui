@@ -29,7 +29,7 @@
 ## 2. Tải về
 
 1. Vào trang [Releases](https://github.com/DuyTaDinh/ipatool-gui/releases/latest) và tải **`IpaToolGui.exe`**.
-2. Đặt file ở đâu cũng được, ví dụ `D:\Tools\IpaToolGui.exe`. App không cần cài đặt, không ghi vào Program Files hay registry.
+2. Đặt file ở đâu cũng được, ví dụ `D:\Tools\IpaToolGui.exe`. App không cần cài đặt, không ghi vào Program Files. Thứ duy nhất app đặt ra ngoài thư mục của nó là tuỳ chọn: shortcut trong Start Menu và ipatool trong PATH của user (mục 3).
 3. *(Không bắt buộc)* Kiểm tra file là bản gốc:
    - So sánh checksum với file `IpaToolGui.exe.sha256` trên trang Release:
 
@@ -51,6 +51,7 @@
    > Nếu tải file qua trình duyệt mà nút *Run anyway* không hiện: chuột phải file → **Properties** → tích **Unblock** → **OK**.
 3. Màn hình **Chuẩn bị ipatool** hiện ra: app tự tải bản ipatool mới nhất (~27 MB) từ GitHub và kiểm tra SHA-256.
    - Nếu mạng chặn GitHub: bấm **Chọn file ipatool.exe có sẵn...** rồi chọn file `ipatool-x.y.z-windows-amd64.exe` đã tải sẵn từ [majd/ipatool/releases](https://github.com/majd/ipatool/releases) (giải nén file `.tar.gz` trước).
+   - Ô **Thêm vào Start Menu và PATH** được tích sẵn. App tạo shortcut trong Start Menu để Windows Search tìm thấy **IPA Tool GUI**, và thêm `%LOCALAPPDATA%\IpaToolGui\bin` vào PATH của user để terminal hoặc AI agent (Claude Code, Codex, Cursor…) gõ `ipatool` là chạy được. Không cần quyền admin. Nếu bạn chuyển exe sang chỗ khác, lần mở app sau shortcut tự trỏ theo. Bỏ tích nếu không muốn; đổi lại sau trong **Cài đặt → ipatool**.
 
 ## 4. Đăng nhập Apple ID
 
@@ -123,14 +124,19 @@ Trên Windows, ipatool mã hóa phiên đăng nhập bằng một *keychain pass
   & "$env:LOCALAPPDATA\IpaToolGui\bin\ipatool.exe" search "wikipedia" --keychain-passphrase "<passphrase>"
   ```
 
+  Khi bật **Cài đặt → Thêm vào Start Menu và PATH**, terminal mới chỉ cần chạy `ipatool search "wikipedia" --keychain-passphrase "<passphrase>"`.
+
+- **Cho AI agent dùng:** bật **Thêm vào Start Menu và PATH**, đăng nhập một lần trong app (agent sẽ không phải xử lý 2FA), khởi động lại agent rồi đưa passphrase cho nó. Passphrase mở được phiên đăng nhập Apple ID của bạn, nên chỉ đưa cho agent bạn tin tưởng. Khi update ipatool, app thay file exe ngay trong thư mục đó nên PATH vẫn dùng được.
+
 - **Đã đăng nhập CLI từ trước bằng passphrase của riêng bạn:** **Cài đặt → Dùng passphrase khác...**, nhập passphrase đó rồi bấm **Lưu & kiểm tra**.
 
 ## 11. Gỡ cài đặt
 
-1. Xóa file `IpaToolGui.exe`.
-2. Xóa thư mục `%LOCALAPPDATA%\IpaToolGui` (chứa ipatool và cài đặt).
-3. *(Tùy chọn)* Đăng xuất trong app trước, hoặc xóa `%USERPROFILE%\.ipatool` để xóa phiên đăng nhập.
-4. File IPA đã tải nằm trong `Downloads\IPA`, giữ hay xóa tùy bạn.
+1. Nếu đã bật **Thêm vào Start Menu và PATH**, bỏ tích trong **Cài đặt → ipatool** trước. (Hoặc làm sau: xoá `IPA Tool GUI` khỏi Start Menu, và tìm *Edit environment variables for your account* trong Windows → **Path** → xoá dòng `...\IpaToolGui\bin`.)
+2. Xóa file `IpaToolGui.exe`.
+3. Xóa thư mục `%LOCALAPPDATA%\IpaToolGui` (chứa ipatool và cài đặt).
+4. *(Tùy chọn)* Đăng xuất trong app trước, hoặc xóa `%USERPROFILE%\.ipatool` để xóa phiên đăng nhập.
+5. File IPA đã tải nằm trong `Downloads\IPA`, giữ hay xóa tùy bạn.
 
 ---
 
@@ -149,6 +155,8 @@ Trên Windows, ipatool mã hóa phiên đăng nhập bằng một *keychain pass
 | `country code is invalid` khi tìm theo tên | ipatool 2.8.1 không tra được quốc gia của Apple ID nữa | Với iPhone/iPad và Mac, app tự chuyển sang tìm trên App Store công khai; với nền tảng khác, tìm bằng bundle ID hoặc App ID |
 | Không có icon / ảnh | App không có ở quốc gia đang chọn | Đổi **Cài đặt → Quốc gia App Store** (vd `us`, `vn`) |
 | Không tải được ipatool lần đầu | Mạng chặn GitHub / proxy | Dùng **Chọn file ipatool.exe có sẵn...** (mục 3) |
+| Terminal hoặc AI agent báo không nhận lệnh `ipatool` | Terminal/agent mở trước khi PATH đổi, hoặc chưa bật tuỳ chọn | Mở terminal mới hoặc khởi động lại agent; kiểm tra **Cài đặt → Thêm vào Start Menu và PATH** |
+| Terminal chạy ipatool phiên bản khác | Một bản ipatool khác (scoop, winget, tải tay) đứng trước trong PATH | App cảnh báo khi bạn bật tuỳ chọn; gỡ bản kia hoặc gọi đường dẫn đầy đủ (mục 10) |
 | `429 Too Many Requests` | Gửi quá nhiều yêu cầu | Đợi vài phút |
 
 Vẫn chưa được? Mở tab **Nhật ký → Sao chép** rồi tạo [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) và dán nhật ký vào. Nhật ký đã ẩn mật khẩu và mã 2FA, nhưng hãy xóa email nếu không muốn công khai.
