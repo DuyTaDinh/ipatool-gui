@@ -27,6 +27,10 @@ namespace IpaToolGui
 
         private static readonly Regex Percent = new Regex(@"(\d{1,3})\s*%", RegexOptions.Compiled);
         private static readonly Regex Paren = new Regex(@"\(([^()]*)\)", RegexOptions.Compiled);
+        /// <summary>apps.apple.com/vn/app/name/id6766077304 (also itunes.apple.com and links without a country).</summary>
+        private static readonly Regex StoreLinkPattern = new Regex(
+            @"(?:apps|itunes)\.apple\.com/(?:(?<cc>[a-z]{2})/)?(?:[^\s?#]*/)?id(?<id>\d{6,})", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
         private static readonly Regex BundlePattern = new Regex(@"^[A-Za-z0-9\-_]+(\.[A-Za-z0-9\-_]+)+$", RegexOptions.Compiled);
         private const int PurchasePageSize = 50;
 
@@ -139,6 +143,7 @@ namespace IpaToolGui
             try
             {
                 FolderBox.Text = _settings.DownloadFolder;
+                SearchCountryBox.Text = (_settings.Country ?? "").ToUpperInvariant();
                 AutoPurchaseCheck.IsChecked = _settings.AutoPurchase;
                 AutoUpdateCheck.IsChecked = _settings.AutoUpdate;
                 CountryBox.Text = _settings.Country;
@@ -674,8 +679,18 @@ namespace IpaToolGui
             if (!SearchButton.IsEnabled) return;
 
             var platform = SearchPlatform;
+            var lookupCountry = _settings.Country;
             SearchErrorBanner.Visibility = Visibility.Collapsed;
             SearchResultInfo.Visibility = Visibility.Collapsed;
+
+            // A pasted App Store link: use its App ID, and its store country for this lookup.
+            var link = StoreLinkPattern.Match(q);
+            if (link.Success)
+            {
+                q = link.Groups["id"].Value;
+                if (link.Groups["cc"].Success) lookupCountry = link.Groups["cc"].Value.ToLowerInvariant();
+                if (Regex.IsMatch(link.Value + SearchBox.Text, @"[?&](mt=12|platform=mac)", RegexOptions.IgnoreCase)) platform = "macos";
+            }
 
             bool isId = Regex.IsMatch(q, @"^(id)?\d{6,}$", RegexOptions.IgnoreCase);
             bool isBundle = !isId && BundlePattern.IsMatch(q);
@@ -694,7 +709,7 @@ namespace IpaToolGui
                 if (isId)
                 {
                     var id = long.Parse(Regex.Replace(q, @"\D", ""));
-                    items.Add(await Itunes.LookupIdAsync(id, _settings.Country, platform) ?? new AppItem { Id = id, Platform = platform });
+                    items.Add(await Itunes.LookupIdAsync(id, lookupCountry, platform) ?? new AppItem { Id = id, Platform = platform });
                     _searchInfo = () => Loc.F("search_info_id", id);
                 }
                 else if (isBundle)
@@ -925,6 +940,7 @@ namespace IpaToolGui
             if (app.HasVersion) AddChip(app.VersionText);
             if (app.HasSize) AddChip(app.SizeText);
             AddChip(app.PriceText, app.IsFree ? "SuccessSoftBrush" : "WarningSoftBrush", app.IsFree ? "SuccessBrush" : "WarningBrush");
+            if (app.IsPreorder) AddChip(app.PreorderText, "WarningSoftBrush", "WarningBrush");
             if (app.HasRating) AddChip(app.RatingText);
             if (app.HasMinOs) AddChip(app.MinOsText);
             if (!string.IsNullOrEmpty(app.ContentRating)) AddChip(app.ContentRating);
@@ -1134,6 +1150,12 @@ namespace IpaToolGui
 
         private void EnqueueDownload(AppItem app, string versionId, string label)
         {
+            if (app.IsPreorder)
+            {
+                ShowToast(Loc.F("toast_preorder", app.DisplayName, app.PreorderText), ToastKind.Warning);
+                return;
+            }
+
             if (!_loggedIn)
             {
                 ShowLogin();
@@ -1332,19 +1354,32 @@ namespace IpaToolGui
             _settings.Save();
         }
 
-        private void CountryBox_LostFocus(object sender, RoutedEventArgs e)
+        /// <summary>Shared by the Settings country box and the one next to the search filters.</summary>
+        private void CountryBox_LostFocus(object sender, RoutedEventArgs e) => ApplyCountry(((TextBox)sender).Text);
+
+        private bool ApplyCountry(string text)
         {
-            var c = (CountryBox.Text ?? "").Trim().ToLowerInvariant();
-            if (!Regex.IsMatch(c, "^[a-z]{2}$"))
+            var c = (text ?? "").Trim().ToLowerInvariant();
+            var valid = Regex.IsMatch(c, "^[a-z]{2}$");
+            var changed = valid && c != _settings.Country;
+            if (changed)
             {
-                CountryBox.Text = _settings.Country;
-                return;
+                _settings.Country = c;
+                _settings.Save();
+                ShowToast(Loc.F("toast_country", c.ToUpperInvariant()), ToastKind.Success);
             }
 
-            if (c == _settings.Country) return;
-            _settings.Country = c;
-            _settings.Save();
-            ShowToast(Loc.F("toast_country", c.ToUpperInvariant()), ToastKind.Success);
+            CountryBox.Text = _settings.Country;
+            SearchCountryBox.Text = _settings.Country.ToUpperInvariant();
+            return changed;
+        }
+
+        private void SearchCountryBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Enter) return;
+            e.Handled = true;
+            ApplyCountry(SearchCountryBox.Text);
+            if (SearchBox.Text.Trim().Length > 0) _ = SearchAsync();
         }
 
         private void CopyPassphrase_Click(object sender, RoutedEventArgs e)

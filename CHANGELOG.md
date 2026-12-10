@@ -2,6 +2,19 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Sign-in shows a progress bar, the elapsed time and the current step while ipatool sets up its virtual device.
+- When `ipatool search` fails (ipatool 2.8.1 can no longer resolve the Apple ID's country), searching by name falls back to the public App Store search for iPhone/iPad and Mac.
+- Search accepts App Store links, and has a **Store** country box next to the filters (shared with Settings → App Store country).
+- Pre-order apps show a "Coming <date>" badge; downloading one shows a notice instead of an ipatool error.
+- `SECURITY.md` lists the hosts ipatool 2.8 connects to and what it caches.
+
+### Changed
+- Documentation is split per language: every document has `NAME.md` (English), `NAME.vi.md` (Vietnamese) and `NAME.zh-Hans.md` (Simplified Chinese). Added `SECURITY.vi.md` and the Chinese README, install guide and security page; the Vietnamese README now has its own build and contributing sections.
+- Translated the remaining English strings in the Vietnamese UI and the "Version ID" label in every language; added a clear message for the storefront error.
+
 ## [1.0.0] - 2026-11-16
 
 ### Added
@@ -18,4 +31,5 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Log of ipatool commands with passwords, 2FA codes and passphrases hidden.
 - Notification when a new IPA Tool GUI release is published on GitHub.
 
+[Unreleased]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/DuyTaDinh/ipatool-gui/releases/tag/v1.0.0

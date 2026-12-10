@@ -1,6 +1,6 @@
 # Hướng dẫn cài đặt & sử dụng
 
-[← Về README](../README.vi.md) · [English](INSTALL.md)
+[← Về README](../README.vi.md) · [English](INSTALL.md) · **Tiếng Việt** · [简体中文](INSTALL.zh-Hans.md)
 
 - [1. Yêu cầu](#1-yêu-cầu)
 - [2. Tải về](#2-tải-về)
@@ -56,7 +56,7 @@
 
 1. Bấm **Đăng nhập** ở góc dưới bên trái.
 2. Nhập Apple ID (email hoặc số điện thoại) và mật khẩu, rồi bấm **Đăng nhập**.
-   - Lần đăng nhập **đầu tiên** có thể mất 1–2 phút vì ipatool cần chuẩn bị thông tin thiết bị.
+   - Lần đăng nhập **đầu tiên** có thể mất vài phút: ipatool tải một lần các thành phần cần thiết, rồi tạo thiết bị ảo trên máy bạn. Cửa sổ đăng nhập hiện thanh tiến trình, thời gian đã chạy và bước hiện tại. Xem [SECURITY.vi.md](../SECURITY.vi.md#ipatool-kết-nối-tới-đâu) để biết ipatool tải những gì.
 3. Nếu tài khoản bật **xác thực 2 bước**, Apple sẽ gửi thông báo tới iPhone/iPad/Mac của bạn:
    bấm **Cho phép** trên thiết bị, nhập **mã 6 số** vào app rồi bấm **Xác nhận mã**.
 4. Đăng nhập thành công thì tên và email hiện ở góc dưới bên trái. Lần sau mở app không cần đăng nhập lại.
@@ -69,7 +69,9 @@
    - Tên app: `Wikipedia` (cần đăng nhập)
    - Bundle ID: `org.wikimedia.wikipedia`
    - App ID (số trong link App Store dạng `apps.apple.com/.../id324715238`): `324715238`
-2. Chọn **nền tảng** (mặc định iPhone/iPad) và **số kết quả** nếu cần, rồi nhấn **Enter**.
+   - hoặc dán nguyên link App Store: `https://apps.apple.com/vn/app/wikipedia/id324715238` (app dùng quốc gia trong link cho lần tra đó)
+2. Chọn **nền tảng** (mặc định iPhone/iPad), **số kết quả** và quốc gia **Store** nếu cần, rồi nhấn **Enter**.
+   App chỉ phát hành ở một số nước chỉ hiện trong store của nước đó: ví dụ game chỉ phát hành ở Trung Quốc thì đặt **Store** là `CN`. Giá trị này dùng chung với **Cài đặt → Quốc gia App Store**.
 3. Bấm vào một app để xem **chi tiết**: ảnh chụp màn hình, mô tả, "Có gì mới", nút **Mở trên App Store**.
 4. Bấm **Tải IPA**. App được thêm vào hàng đợi ở mục **Tải xuống**, có thanh tiến độ.
 5. Tải xong, bấm **Mở thư mục** để thấy file `bundleID_appID_version.ipa`.
@@ -79,6 +81,9 @@ Thư mục lưu mặc định là `%USERPROFILE%\Downloads\IPA`. Đổi trong **
 ### App chưa sở hữu
 - **App miễn phí:** khi bật **Cài đặt → Tự nhận license cho app miễn phí** (mặc định bật), app tự "Nhận" giống bấm GET trên App Store.
 - **App trả phí:** phải mua trên iPhone/Mac bằng Apple ID đó trước. IPA Tool GUI **không bao giờ** thanh toán thay bạn.
+
+### App đặt trước
+App chưa phát hành có nhãn **Sắp ra mắt <ngày>**. Chưa có IPA để tải cho tới ngày phát hành.
 
 ### Hủy / tải tiếp
 Bấm **Hủy** để dừng. Bấm **Thử lại** để tải tiếp từ phần đã tải, không phải tải lại từ đầu.
@@ -141,6 +146,7 @@ Trên Windows, ipatool mã hóa phiên đăng nhập bằng một *keychain pass
 | `license is required` | Apple ID chưa sở hữu app | Bật **Tự nhận license** (app miễn phí) / mua trên thiết bị (app trả phí) |
 | `purchasing paid apps is not supported` | App trả phí chưa mua | Mua app trên iPhone/Mac bằng Apple ID này |
 | `app not found` | Sai bundle ID, hoặc app không bán ở quốc gia của Apple ID | Kiểm tra lại ID; dùng Apple ID cùng quốc gia với app |
+| `country code is invalid` khi tìm theo tên | ipatool 2.8.1 không tra được quốc gia của Apple ID nữa | Với iPhone/iPad và Mac, app tự chuyển sang tìm trên App Store công khai; với nền tảng khác, tìm bằng bundle ID hoặc App ID |
 | Không có icon / ảnh | App không có ở quốc gia đang chọn | Đổi **Cài đặt → Quốc gia App Store** (vd `us`, `vn`) |
 | Không tải được ipatool lần đầu | Mạng chặn GitHub / proxy | Dùng **Chọn file ipatool.exe có sẵn...** (mục 3) |
 | `429 Too Many Requests` | Gửi quá nhiều yêu cầu | Đợi vài phút |

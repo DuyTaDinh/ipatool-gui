@@ -53,6 +53,8 @@ namespace IpaToolGui.Models
         public string Description { get; set; }
         public string ReleaseNotes { get; set; }
         public DateTime? CurrentVersionDate { get; set; }
+        /// <summary>First release date on the store; in the future for a pre-order app.</summary>
+        public DateTime? ReleaseDate { get; set; }
         public List<string> Screenshots { get; set; } = new List<string>();
         public string IconUrl { get; private set; }
         public string LargeIconUrl { get; set; }
@@ -90,6 +92,9 @@ namespace IpaToolGui.Models
         public string PriceText => IsFree ? Loc.T("app_free") : (!string.IsNullOrEmpty(FormattedPrice) ? FormattedPrice : Price.ToString("0.##", CultureInfo.InvariantCulture));
         public bool HasRating => RatingCount > 0;
         public string RatingText => $"★ {Rating.ToString("0.0", CultureInfo.InvariantCulture)}  ({Format.Count(RatingCount)})";
+        /// <summary>Pre-order: listed on the store but not released yet, so there is no IPA to download.</summary>
+        public bool IsPreorder => ReleaseDate.HasValue && ReleaseDate.Value > DateTime.UtcNow;
+        public string PreorderText => IsPreorder ? Loc.F("app_preorder", ShortDate(ReleaseDate.Value)) : "";
         public bool HasPurchaseDate => PurchaseDate.HasValue;
         public string PurchaseDateText => PurchaseDate.HasValue ? Loc.F("app_acquired", ShortDate(PurchaseDate.Value)) : "";
         public bool HasMinOs => !string.IsNullOrEmpty(MinOs);

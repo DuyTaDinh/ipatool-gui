@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <b>Tiếng Việt</b>
+  <a href="README.md">English</a> · <b>Tiếng Việt</b> · <a href="README.zh-Hans.md">简体中文</a>
 </p>
 
 <p align="center">
@@ -36,7 +36,7 @@
 
 | | |
 |---|---|
-| 🔎 **Tìm app** | Theo tên, **bundle ID** (`com.facebook.Facebook`) hoặc **App ID** (`284882215`). Lọc iPhone/iPad, Mac, Apple TV, Apple Watch, Vision Pro. |
+| 🔎 **Tìm app** | Theo tên, **bundle ID** (`com.facebook.Facebook`) hoặc **App ID** (`284882215`). Lọc iPhone/iPad, Mac, Apple TV, Apple Watch, Vision Pro. Có thể dán thẳng link App Store, và chọn quốc gia store ngay cạnh bộ lọc (app chỉ phát hành ở một số nước chỉ hiện trong store của nước đó). Tra bằng bundle ID hoặc App ID không cần đăng nhập. Nếu ipatool tìm theo tên bị lỗi, iPhone/iPad và Mac sẽ tự chuyển sang tìm trên App Store công khai. |
 | 🖼️ **Xem trước như App Store** | Icon, **ảnh chụp màn hình**, mô tả, "Có gì mới", rating, dung lượng, iOS tối thiểu, nút **Mở trên App Store**. |
 | ⬇️ **Hàng đợi tải** | Thanh tiến độ, hủy, tải tiếp phần dở, mở thư mục chứa file. |
 | 🕘 **Phiên bản cũ** | Liệt kê mọi phiên bản Apple còn lưu, xem số phiên bản và ngày phát hành, tải đúng bản cần. |
@@ -54,6 +54,19 @@
 |---|---|
 | ![Tìm app, tối](docs/images/search-dark.png) | ![Tìm app, sáng](docs/images/search-light.png) |
 | ![Cài đặt, tối](docs/images/settings-dark.png) | ![Chi tiết app, sáng](docs/images/detail-light.png) |
+
+<details>
+<summary><b>Đăng nhập và các ngôn ngữ khác</b></summary>
+
+| Đăng nhập (có 2FA) | English |
+|---|---|
+| ![Đăng nhập](docs/images/login-dark.png) | ![Tiếng Anh](docs/images/search-dark.png) |
+| **简体中文** | **한국어** |
+| ![Tiếng Trung](docs/images/lang-zh.png) | ![Tiếng Hàn](docs/images/lang-ko.png) |
+| **Türkçe** | |
+| ![Tiếng Thổ Nhĩ Kỳ](docs/images/lang-tr.png) | |
+
+</details>
 
 ## Bắt đầu nhanh
 
@@ -89,18 +102,71 @@ Phiên cũ được mã hóa bằng passphrase khác. Bạn có thể đăng nh�
 </details>
 
 <details>
+<summary><b>Có cài được file IPA đã tải không?</b></summary>
+
+IPA tải từ App Store được mã hóa (FairPlay) và gắn với Apple ID đã tải nó, nên chỉ cài được trên thiết bị **đăng nhập cùng Apple ID đó**, ví dụ qua Apple Configurator. Đây là bản build gốc của Apple, không phải bản crack.
+</details>
+
+<details>
+<summary><b>Tìm theo tên báo lỗi <code>country code is invalid</code></b></summary>
+
+ipatool 2.8.1 tra quốc gia của Apple ID qua một địa chỉ của Apple mà giờ không còn trả lời, nên lệnh tìm theo tên bị lỗi. Với iPhone/iPad và Mac, app sẽ tự tìm trên App Store công khai theo **Cài đặt → Quốc gia App Store** và ghi rõ điều đó phía trên kết quả. Với nền tảng khác, hãy tìm bằng bundle ID hoặc App ID.
+</details>
+
+<details>
 <summary><b>Vì sao SmartScreen cảnh báo? File exe có an toàn không?</b></summary>
 
 File exe chưa được ký số, nên SmartScreen luôn cảnh báo với file mới. Mỗi bản phát hành đều được GitHub Actions build từ mã nguồn trong repo này, kèm SHA-256 và *build provenance attestation*. Nhờ đó bạn kiểm chứng được file tải về đúng là do CI của repo này build ra: xem [docs/INSTALL.vi.md](docs/INSTALL.vi.md#2-tải-về).
 </details>
 
+Xem thêm: [docs/INSTALL.vi.md#xử-lý-sự-cố](docs/INSTALL.vi.md#xử-lý-sự-cố).
+
 ## Bảo mật & quyền riêng tư
 
-Mật khẩu chỉ được chuyển cho `ipatool.exe` chạy trên máy bạn. App không lưu và không gửi mật khẩu đi đâu khác. Phiên do ipatool mã hóa; khóa ngẫu nhiên được cất bằng Windows DPAPI. App không có analytics hay telemetry. Chi tiết: [SECURITY.md](SECURITY.md).
+- Mật khẩu chỉ được chuyển cho `ipatool.exe` chạy trên máy bạn. App **không lưu** và **không gửi** mật khẩu đi đâu khác.
+- Phiên do ipatool mã hóa; khóa ngẫu nhiên được cất bằng Windows DPAPI.
+- App chỉ kết nối tới GitHub (tải ipatool, kiểm tra cập nhật) và Apple (App Store, iTunes Lookup/Search). Không có analytics hay telemetry.
 
-## Build & đóng góp
+Chi tiết và cách báo lỗ hổng: [SECURITY.vi.md](SECURITY.vi.md).
 
-Xem phần [Building from source](README.md#building-from-source) và [Contributing](README.md#contributing). Rất hoan nghênh đóng góp bản dịch: chép file `src/IpaToolGui/Languages/en.json` rồi dịch.
+## Build từ mã nguồn
+
+Chỉ máy build mới cần [.NET SDK 6+](https://dotnet.microsoft.com/download):
+
+```powershell
+git clone https://github.com/DuyTaDinh/ipatool-gui.git
+cd ipatool-gui
+./build.ps1                 # → dist\IpaToolGui.exe
+```
+
+GitHub Actions build mỗi lần push. Push tag `vX.Y.Z` sẽ phát hành bản mới kèm `IpaToolGui.exe`, file `.sha256` và provenance attestation.
+
+```
+src/IpaToolGui/
+├─ MainWindow.xaml(.cs)   giao diện và luồng xử lý
+├─ Languages/*.json       chuỗi giao diện, mỗi ngôn ngữ một file
+├─ Themes/                Colors.Dark/Light.xaml (bảng màu) + Theme.xaml (style)
+├─ Controls/Spinner       vòng xoay chờ
+├─ Models/Models.cs       AppItem, DownloadJob, VersionItem
+└─ Services/
+   ├─ IpaTool.cs          chạy ipatool (--format json) và đọc kết quả
+   ├─ Updater.cs          tìm/tải/kiểm tra/cài ipatool; kiểm tra bản GUI mới
+   ├─ Itunes.cs           iTunes Lookup/Search API: thông tin store, ảnh, tìm kiếm dự phòng
+   ├─ Loc.cs              đa ngôn ngữ + markup extension {l:Tr key} cho XAML
+   ├─ ThemeManager.cs     giao diện tối/sáng/theo hệ thống, thanh tiêu đề tối
+   ├─ FolderPicker.cs     hộp thoại chọn thư mục kiểu Windows mới
+   └─ Common.cs           cài đặt (DPAPI), JSON, thông báo lỗi dễ hiểu
+```
+
+## Đóng góp
+
+Rất hoan nghênh issue và pull request: sửa lỗi, chỉnh giao diện, và nhất là **bản dịch**.
+
+- **Thêm hoặc sửa ngôn ngữ:** chép `src/IpaToolGui/Languages/en.json` thành `<mã>.json`, dịch phần giá trị (giữ nguyên `{0}`, `{1}`), rồi thêm ngôn ngữ vào `Loc.Languages` trong `Services/Loc.cs` và một nút ở trang Cài đặt trong `MainWindow.xaml`. Mọi file ngôn ngữ phải có đủ các key như `en.json`.
+- **Tài liệu:** mỗi tài liệu có bản tiếng Anh (`TÊN.md`), bản tiếng Việt (`TÊN.vi.md`) và bản tiếng Trung giản thể (`TÊN.zh-Hans.md`), liên kết qua lại ở đầu file. Sửa một bản thì cập nhật cả các bản còn lại. `CHANGELOG.md`, `LICENSE` và `THIRD_PARTY_NOTICES.md` chỉ có tiếng Anh.
+- **Báo lỗi:** dùng mẫu [Bug report](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) và đính kèm **Nhật ký** (không bao giờ kèm mật khẩu).
+- **Lỗi của chính ipatool** (CLI cũng lỗi y như vậy): báo tại [majd/ipatool](https://github.com/majd/ipatool/issues).
+- **Pull request:** đảm bảo `./build.ps1` chạy thành công, mô tả thay đổi, và kèm ảnh chụp nếu đổi giao diện.
 
 ## Giấy phép & ghi nhận
 

@@ -7,7 +7,7 @@
 - Verify the file: compare its SHA-256 with `IpaToolGui.exe.sha256`, or run
   `gh attestation verify IpaToolGui.exe --repo DuyTaDinh/ipatool-gui`.
 
-Guide: [English](https://github.com/DuyTaDinh/ipatool-gui/blob/main/docs/INSTALL.md) · [Tiếng Việt](https://github.com/DuyTaDinh/ipatool-gui/blob/main/docs/INSTALL.vi.md) · Changes: [CHANGELOG.md](https://github.com/DuyTaDinh/ipatool-gui/blob/main/CHANGELOG.md)
+Guide: [English](https://github.com/DuyTaDinh/ipatool-gui/blob/main/docs/INSTALL.md) · [Tiếng Việt](https://github.com/DuyTaDinh/ipatool-gui/blob/main/docs/INSTALL.vi.md) · [简体中文](https://github.com/DuyTaDinh/ipatool-gui/blob/main/docs/INSTALL.zh-Hans.md) · Changes: [CHANGELOG.md](https://github.com/DuyTaDinh/ipatool-gui/blob/main/CHANGELOG.md)
 
 ---
 *Not affiliated with or endorsed by Apple Inc. Only download apps your Apple ID is entitled to.*

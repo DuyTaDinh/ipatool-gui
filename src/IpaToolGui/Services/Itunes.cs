@@ -134,6 +134,7 @@ namespace IpaToolGui.Services
             item.Description = r.Str("description");
             item.ReleaseNotes = r.Str("releaseNotes");
             item.CurrentVersionDate = r.Date("currentVersionReleaseDate");
+            item.ReleaseDate = r.Date("releaseDate");
 
             var shots = r.Strings("screenshotUrls").ToList();
             if (shots.Count == 0) shots = r.Strings("ipadScreenshotUrls").ToList();

@@ -249,6 +249,7 @@ namespace IpaToolGui.Services
             (e => e.Contains("purchasing paid apps is not supported"), "err_paid"),
             (e => e.Contains("subscription required"), "err_subscription"),
             (e => e.Contains("app not found"), "err_not_found"),
+            (e => e.Contains("country code is invalid") || e.Contains("storefront"), "err_storefront"),
             (e => e.Contains("2fa code must contain"), "err_2fa_digits"),
             (e => e.Contains("fresh 2fa code"), "err_2fa_fresh"),
             (e => e.Contains("account is disabled"), "err_disabled"),

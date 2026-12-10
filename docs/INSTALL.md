@@ -1,6 +1,6 @@
 # Install & usage guide
 
-[← Back to README](../README.md) · [Tiếng Việt](INSTALL.vi.md)
+[← Back to README](../README.md) · **English** · [Tiếng Việt](INSTALL.vi.md) · [简体中文](INSTALL.zh-Hans.md)
 
 - [1. Requirements](#1-requirements)
 - [2. Download](#2-download)
@@ -56,7 +56,7 @@
 
 1. Click **Sign in** in the bottom-left corner.
 2. Enter your Apple ID (email or phone number) and password, then click **Sign in**.
-   - The **first** sign-in can take 1–2 minutes while ipatool sets up its device information.
+   - The **first** sign-in can take a few minutes: ipatool downloads the components it needs once, then sets up a virtual device on your PC. The sign-in window shows a progress bar, the elapsed time and the current step. See [SECURITY.md](../SECURITY.md#where-ipatool-connects) for what it downloads.
 3. If two-factor authentication is on, Apple sends a prompt to your iPhone/iPad/Mac:
    tap **Allow** on the device, enter the **6-digit code** in the app and click **Verify code**.
 4. Once signed in, your name and email appear in the bottom-left corner. You stay signed in the next time you open the app.
@@ -69,7 +69,9 @@
    - an app name: `Wikipedia` (requires sign-in)
    - a bundle ID: `org.wikimedia.wikipedia`
    - an App ID (the number in an App Store link such as `apps.apple.com/.../id324715238`): `324715238`
-2. Pick a **platform** (iPhone/iPad by default) and the number of **results** if needed, then press **Enter**.
+   - or the App Store link itself: `https://apps.apple.com/us/app/wikipedia/id324715238` (the country in the link is used for that lookup)
+2. Pick a **platform** (iPhone/iPad by default), the number of **results** and the **Store** country if needed, then press **Enter**.
+   Apps released only in some countries appear only in that country's store: for a game released only in China, set **Store** to `CN`. The same value is used in **Settings → App Store country**.
 3. Click an app to open its **details**: screenshots, description, what's new and **Open in the App Store**.
 4. Click **Download IPA**. The app joins the queue in **Downloads**, with a progress bar.
 5. When it's done, click **Show in folder** to find `bundleID_appID_version.ipa`.
@@ -79,6 +81,9 @@ The default folder is `%USERPROFILE%\Downloads\IPA`; change it in **Settings →
 ### Apps you don't own yet
 - **Free apps:** with **Settings → Automatically get licenses for free apps** on (the default), the app "Gets" them for you, like the App Store's GET button.
 - **Paid apps:** buy them on an iPhone/Mac with that Apple ID first. IPA Tool GUI **never** pays for anything.
+
+### Pre-order apps
+Apps that aren't released yet show a **Coming <date>** badge. There is no IPA to download until the release date.
 
 ### Cancel / resume
 Click **Cancel** to stop; **Retry** resumes from where it stopped instead of starting over.
@@ -141,6 +146,7 @@ On Windows, ipatool encrypts its session with a *keychain passphrase*. The app g
 | `license is required` | The Apple ID doesn't own the app | Turn on **Automatically get licenses** (free apps) / buy it on a device (paid apps) |
 | `purchasing paid apps is not supported` | Paid app not bought yet | Buy it on an iPhone/Mac with this Apple ID |
 | `app not found` | Wrong bundle ID, or the app isn't sold in the Apple ID's country | Check the ID; use an Apple ID from the app's country |
+| `country code is invalid` when searching by name | ipatool 2.8.1 can't look up the Apple ID's country any more | iPhone/iPad and Mac fall back to the public App Store search automatically; for other platforms search by bundle ID or App ID |
 | No icon / screenshots | The app isn't available in the selected country | Change **Settings → App Store country** (e.g. `us`) |
 | ipatool can't be downloaded on first launch | Network/proxy blocks GitHub | Use **Choose an existing ipatool.exe...** (section 3) |
 | `429 Too Many Requests` | Too many requests | Wait a few minutes |

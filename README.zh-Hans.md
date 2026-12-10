@@ -1,0 +1,188 @@
+<p align="center">
+  <img src="docs/images/icon.png" width="96" alt="IPA Tool GUI icon">
+</p>
+
+<h1 align="center">IPA Tool GUI</h1>
+
+<p align="center">
+  <a href="https://github.com/majd/ipatool">ipatool</a> 的 Windows 图形界面：用你自己的 Apple ID 搜索、预览并下载 App Store 的 <b>IPA</b> 文件，无需记任何命令。
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> · <a href="README.vi.md">Tiếng Việt</a> · <b>简体中文</b>
+</p>
+
+<p align="center">
+  <a href="https://github.com/DuyTaDinh/ipatool-gui/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/DuyTaDinh/ipatool-gui?color=4F6BFF"></a>
+  <a href="https://github.com/DuyTaDinh/ipatool-gui/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/DuyTaDinh/ipatool-gui/build.yml?branch=main"></a>
+  <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4">
+  <img alt="Languages" src="https://img.shields.io/badge/UI-EN%20%7C%20VI%20%7C%20ZH%20%7C%20KO%20%7C%20TR-8E5CFF">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/DuyTaDinh/ipatool-gui?color=1A8F5A"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/DuyTaDinh/ipatool-gui/releases/latest/download/IpaToolGui.exe"><b>⬇ 下载 IpaToolGui.exe</b></a>
+  &nbsp;·&nbsp;
+  <a href="docs/INSTALL.zh-Hans.md">安装与使用指南</a>
+  &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">更新日志</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/lang-zh.png" alt="简体中文界面" width="860">
+</p>
+
+## 为什么做这个项目？
+
+[ipatool](https://github.com/majd/ipatool) 是一个很好用的 IPA 下载命令行工具，但使用它需要记住命令语法，每当 Apple 更改登录方式时还要手动更新，并且得弄明白什么是 “keychain passphrase”。IPA Tool GUI 把这一切都放进了一个窗口：
+
+- **无需安装。** 只有一个 `IpaToolGui.exe`（约 330 KB），可在任何 Windows 10/11 电脑上运行，不需要 .NET、Python 或 Node。
+- **始终使用最新的 ipatool。** 应用会从 GitHub 下载官方版本，校验 SHA-256 并自动更新。
+- **简单易用，支持你的语言。** English、Tiếng Việt、简体中文、한국어 和 Türkçe，深色与浅色主题。错误信息会告诉你如何解决问题，而不是直接显示原始错误。
+
+## 功能
+
+| | |
+|---|---|
+| 🔎 **搜索** | 按名称、**Bundle ID**（`com.facebook.Facebook`）或 **App ID**（`284882215`）搜索，支持 iPhone/iPad、Mac、Apple TV、Apple Watch 和 Vision Pro。也可以直接粘贴 App Store 链接，并在筛选项旁选择商店国家/地区（仅在部分国家/地区发布的 App 只会出现在对应的商店中）。按 Bundle ID 或 App ID 查询无需登录。如果 ipatool 按名称搜索失败，iPhone/iPad 和 Mac 会自动改用公开的 App Store 搜索。 |
+| 🖼️ **App Store 风格预览** | 图标、**截图**、描述、新功能、评分、大小、最低系统版本、年龄分级，以及 **在 App Store 中打开** 按钮。 |
+| ⬇️ **下载队列** | 进度条、取消、中断后继续下载、在资源管理器中显示文件。 |
+| 🕘 **历史版本** | 列出 Apple 仍保留的所有版本，解析版本号和发布日期，并下载你选择的那个版本。 |
+| 🛍️ **已购项目** | 你的 Apple ID 下载或购买过的所有 App，包括已从商店下架的 App。 |
+| 🔐 **Apple ID 登录** | 支持双重认证。会话已加密，密钥由 Windows DPAPI 保护。 |
+| 🎟️ **自动获取许可** | 像在 App Store 中一样，自动“获取”你尚未拥有的免费 App。绝不会购买付费 App。 |
+| 🌐 **5 种语言** | 自动跟随 Windows 语言；可随时切换，无需重启。 |
+| 🌗 **深色 / 浅色 / 跟随系统** | 默认跟随 Windows，包括窗口标题栏。 |
+| 🔄 **自动更新** | ipatool 会自动更新；IPA Tool GUI 有新版本时会通知你。 |
+| 🧾 **日志** | 记录每条 ipatool 命令及其输出，并隐藏密码、验证码和密码短语，方便提交问题报告。 |
+
+## 截图
+
+| 深色 | 浅色 |
+|---|---|
+| ![搜索，深色](docs/images/search-dark.png) | ![搜索，浅色](docs/images/search-light.png) |
+| ![设置，深色](docs/images/settings-dark.png) | ![App 详情，浅色](docs/images/detail-light.png) |
+
+<details>
+<summary><b>登录与其他语言</b></summary>
+
+| 登录（含双重认证） | English |
+|---|---|
+| ![登录](docs/images/login-dark.png) | ![英语](docs/images/search-dark.png) |
+| **Tiếng Việt** | **한국어** |
+| ![越南语](docs/images/lang-vi.png) | ![韩语](docs/images/lang-ko.png) |
+| **Türkçe** | |
+| ![土耳其语](docs/images/lang-tr.png) | |
+
+</details>
+
+## 快速开始
+
+1. 下载 [`IpaToolGui.exe`](https://github.com/DuyTaDinh/ipatool-gui/releases/latest/download/IpaToolGui.exe) 并运行。
+   如果 Windows SmartScreen 发出警告（exe 尚未进行代码签名），请点击 **更多信息 → 仍要运行**。
+2. 首次启动时，应用会下载 ipatool（约 27 MB，几秒钟）。
+3. 点击 **登录**，输入 Apple ID 和密码；如果 Apple 要求，再输入双重认证验证码。
+4. 搜索 App 并点击 **下载 IPA**。文件保存在 `Downloads\IPA`。
+5. 在 **设置 → 外观** 中更改语言和主题。
+
+分步指南、卸载与故障排除：**[docs/INSTALL.zh-Hans.md](docs/INSTALL.zh-Hans.md)**。
+
+### 系统要求
+
+- Windows 10（1903 及以上）或 Windows 11，x64 或 ARM64。.NET Framework 4.8 已内置于 Windows。
+- 使用过 App Store 的 Apple ID。
+- 能访问 `github.com`、`itunes.apple.com` 以及 Apple 的 App Store 服务器。
+
+## 常见问题
+
+<details>
+<summary><b>登录失败，提示 <code>HTTP 403</code> / <code>unexpected response from Apple</code></b></summary>
+
+通常是 ipatool 版本过旧：Apple 更改了登录流程，ipatool 2.8.0 及以上版本已支持新流程。请打开 **设置 → 检查并更新**。如果仍然失败，请等待几分钟（多次失败后 Apple 可能会暂时限制）再试。
+</details>
+
+<details>
+<summary><b>下载时提示 <code>license is required</code></b></summary>
+
+该 Apple ID 尚未拥有此 App。对于免费 App，请开启 **设置 → 自动为尚未拥有的免费 App 获取许可**。付费 App 需要先用该 Apple ID 在 iPhone/Mac 上购买。本应用绝不会进行任何付款。
+</details>
+
+<details>
+<summary><b>以前用 ipatool 命令行登录过，但显示“未登录”</b></summary>
+
+旧会话是用另一个密码短语加密的。可以重新登录（旧会话会被替换），或在 **设置 → 使用其他密码短语...** 中输入旧的密码短语。
+</details>
+
+<details>
+<summary><b>下载的 IPA 能安装吗？</b></summary>
+
+App Store 的 IPA 经过加密（FairPlay），并与下载它的 Apple ID 绑定，因此只能安装在 **登录了同一 Apple ID** 的设备上，例如通过 Apple Configurator。这些是 Apple 的原始构建，不是破解版。
+</details>
+
+<details>
+<summary><b>按名称搜索时提示 <code>country code is invalid</code></b></summary>
+
+ipatool 2.8.1 通过 Apple 的一个接口查询 Apple ID 所在的国家/地区，而该接口已不再响应，因此按名称搜索会失败。对于 iPhone/iPad 和 Mac，应用会改为在 **设置 → App Store 国家/地区** 对应的公开 App Store 中搜索，并在结果上方注明。其他平台请用 Bundle ID 或 App ID 搜索。
+</details>
+
+<details>
+<summary><b>为什么 SmartScreen 会警告？exe 安全吗？</b></summary>
+
+exe 尚未进行代码签名，而新的未签名文件总会触发 SmartScreen。每个版本都由 GitHub Actions 从本仓库源代码构建，并附带 SHA-256 校验和与[构建来源证明](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations)，你可以借此确认下载的文件来自本仓库的 CI：参见 [docs/INSTALL.zh-Hans.md](docs/INSTALL.zh-Hans.md#2-下载)。
+</details>
+
+更多内容：[docs/INSTALL.zh-Hans.md#故障排除](docs/INSTALL.zh-Hans.md#故障排除)。
+
+## 安全与隐私
+
+- 你的密码只会传给你电脑上运行的 `ipatool.exe`。应用 **不保存** 密码，也 **不会** 将其发送到其他地方。
+- ipatool 会加密保存会话；加密密钥随机生成，并由 Windows DPAPI 保护。
+- 应用只与 GitHub（ipatool 和更新检查）以及 Apple（App Store、iTunes Lookup/Search）通信。没有统计分析，也没有遥测。
+
+详细信息及漏洞报告方式：[SECURITY.zh-Hans.md](SECURITY.zh-Hans.md)。
+
+## 从源代码构建
+
+只有构建机器需要 [.NET SDK 6+](https://dotnet.microsoft.com/download)：
+
+```powershell
+git clone https://github.com/DuyTaDinh/ipatool-gui.git
+cd ipatool-gui
+./build.ps1                 # → dist\IpaToolGui.exe
+```
+
+每次 push 都会由 GitHub Actions 构建。推送 `vX.Y.Z` 标签会发布包含 `IpaToolGui.exe`、其 `.sha256` 文件和来源证明的新版本。
+
+```
+src/IpaToolGui/
+├─ MainWindow.xaml(.cs)   界面与应用流程
+├─ Languages/*.json       界面字符串，每种语言一个文件
+├─ Themes/                Colors.Dark/Light.xaml（配色）+ Theme.xaml（样式）
+├─ Controls/Spinner       加载动画
+├─ Models/Models.cs       AppItem、DownloadJob、VersionItem
+└─ Services/
+   ├─ IpaTool.cs          运行 ipatool（--format json）并解析输出
+   ├─ Updater.cs          查找/下载/校验/安装 ipatool；检查 GUI 更新
+   ├─ Itunes.cs           iTunes Lookup/Search API：商店信息、截图、备用搜索
+   ├─ Loc.cs              本地化 + XAML 标记扩展 {l:Tr key}
+   ├─ ThemeManager.cs     深色/浅色/跟随系统主题，深色标题栏
+   ├─ FolderPicker.cs     新版 Windows 文件夹选择对话框
+   └─ Common.cs           设置（DPAPI）、JSON、友好的错误信息
+```
+
+## 参与贡献
+
+欢迎提交 issue 和 pull request：修复错误、改进界面，尤其欢迎 **翻译**。
+
+- **添加或改进语言：** 将 `src/IpaToolGui/Languages/en.json` 复制为 `<代码>.json`，翻译其中的值（保留 `{0}`、`{1}` 占位符），然后在 `Services/Loc.cs` 的 `Loc.Languages` 中添加该语言，并在 `MainWindow.xaml` 的设置页面中添加一个按钮。所有语言文件的键必须与 `en.json` 一致。
+- **文档：** 每份文档都有英文版（`NAME.md`）、越南语版（`NAME.vi.md`）和简体中文版（`NAME.zh-Hans.md`），并在文件开头互相链接。修改其中一个时，请同时更新其他版本。`CHANGELOG.md`、`LICENSE` 和 `THIRD_PARTY_NOTICES.md` 只有英文版。
+- **问题报告：** 使用 [Bug report](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) 模板并附上 **日志**（切勿附上密码）。
+- **ipatool 本身的问题**（命令行也出现同样的错误）：请到 [majd/ipatool](https://github.com/majd/ipatool/issues) 报告。
+- **Pull request：** 确保 `./build.ps1` 能成功运行，描述所做的更改，界面改动请附截图。
+
+## 许可与致谢
+
+- 本项目基于 **[MIT 许可证](LICENSE)** 发布。
+- [ipatool](https://github.com/majd/ipatool) © Majd Alfhaily，MIT 许可证。本应用 **不** 捆绑 ipatool，而是在运行时下载官方版本。参见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- 本项目与 Apple Inc. **无关联，也未获得其认可或赞助**。Apple、App Store、Apple ID、iPhone、iPad 和 Mac 是 Apple Inc. 的商标。
+- 请只下载你的 Apple ID 有权获取的 App（免费或已购买），并遵守 Apple 的条款。作者不对滥用行为负责。

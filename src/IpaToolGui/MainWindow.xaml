@@ -65,6 +65,10 @@
                                     <Border x:Name="PriceChip" Style="{StaticResource Chip}" Background="{DynamicResource SuccessSoftBrush}">
                                         <TextBlock x:Name="PriceText" Text="{Binding PriceText}" Foreground="{DynamicResource SuccessBrush}" FontWeight="SemiBold" />
                                     </Border>
+                                    <Border Style="{StaticResource Chip}" Background="{DynamicResource WarningSoftBrush}"
+                                            Visibility="{Binding IsPreorder, Converter={StaticResource BoolVis}}">
+                                        <TextBlock Text="{Binding PreorderText}" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold" />
+                                    </Border>
                                     <Border Style="{StaticResource Chip}" Visibility="{Binding HasPurchaseDate, Converter={StaticResource BoolVis}}">
                                         <TextBlock Text="{Binding PurchaseDateText}" />
                                     </Border>
@@ -359,6 +363,11 @@
                             <RadioButton GroupName="SearchLimit" Style="{StaticResource Pill}" Content="10" Tag="10" IsChecked="True" />
                             <RadioButton GroupName="SearchLimit" Style="{StaticResource Pill}" Content="25" Tag="25" />
                             <RadioButton GroupName="SearchLimit" Style="{StaticResource Pill}" Content="50" Tag="50" />
+                            <Rectangle Width="1" Fill="{DynamicResource LineBrush}" Margin="8,3,16,9" />
+                            <TextBlock Text="{l:Tr filter_country}" Style="{StaticResource InlineLabel}" Margin="0,0,10,6" />
+                            <TextBox x:Name="SearchCountryBox" Style="{StaticResource InputBox}" Width="52" MaxLength="2" Padding="6,4"
+                                     Margin="0,0,0,6" HorizontalContentAlignment="Center" CharacterCasing="Upper" ToolTip="{l:Tr filter_country_tooltip}"
+                                     LostFocus="CountryBox_LostFocus" KeyDown="SearchCountryBox_KeyDown" />
                         </WrapPanel>
                     </StackPanel>
                 </Border>

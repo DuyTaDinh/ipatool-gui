@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <b>English</b> · <a href="README.vi.md">Tiếng Việt</a>
+  <b>English</b> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.zh-Hans.md">简体中文</a>
 </p>
 
 <p align="center">
@@ -44,7 +44,7 @@
 
 | | |
 |---|---|
-| 🔎 **Search** | By name, **bundle ID** (`com.facebook.Facebook`) or **App ID** (`284882215`), for iPhone/iPad, Mac, Apple TV, Apple Watch and Vision Pro. |
+| 🔎 **Search** | By name, **bundle ID** (`com.facebook.Facebook`) or **App ID** (`284882215`), for iPhone/iPad, Mac, Apple TV, Apple Watch and Vision Pro. You can also paste an App Store link, and pick the store country next to the filters (apps released only in some countries appear only in their store). Bundle ID and App ID lookups work without signing in. If ipatool's name search fails, iPhone/iPad and Mac searches fall back to the public App Store. |
 | 🖼️ **App Store-style preview** | Icon, **screenshots**, description, what's new, rating, size, minimum OS, age rating and an **Open in the App Store** button. |
 | ⬇️ **Download queue** | Progress bar, cancel, resume after an interruption, show the file in Explorer. |
 | 🕘 **Older versions** | Lists every version Apple still has, resolves version numbers and release dates, and downloads exactly the one you pick. |
@@ -124,6 +124,12 @@ App Store IPAs are encrypted (FairPlay) and tied to the Apple ID that downloaded
 The exe isn't code-signed yet, and new unsigned files always trigger SmartScreen. Every release is built from this repository's source by GitHub Actions and ships with a SHA-256 checksum and a [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations), so you can check that the file you downloaded came from this repo's CI: see [docs/INSTALL.md](docs/INSTALL.md#2-download).
 </details>
 
+<details>
+<summary><b>Searching by name fails with <code>country code is invalid</code></b></summary>
+
+ipatool 2.8.1 looks up your Apple ID's country through an Apple endpoint that no longer answers, so its name search fails. For iPhone/iPad and Mac the app then searches the public App Store in **Settings → App Store country** instead, and says so above the results. For other platforms, search by bundle ID or App ID.
+</details>
+
 More: [docs/INSTALL.md#troubleshooting](docs/INSTALL.md#troubleshooting).
 
 ## Security & privacy
@@ -156,7 +162,7 @@ src/IpaToolGui/
 └─ Services/
    ├─ IpaTool.cs          runs ipatool (--format json) and parses its output
    ├─ Updater.cs          finds/downloads/verifies/installs ipatool; GUI update check
-   ├─ Itunes.cs           icons, screenshots, descriptions from the iTunes Lookup API
+   ├─ Itunes.cs           iTunes Lookup/Search API: store info, screenshots, fallback search
    ├─ Loc.cs              localization + {l:Tr key} XAML markup extension
    ├─ ThemeManager.cs     dark/light/system theme, dark title bar
    ├─ FolderPicker.cs     modern Windows folder dialog
@@ -167,7 +173,8 @@ src/IpaToolGui/
 
 Issues and pull requests are welcome: bug fixes, UI polish, and especially **translations**.
 
-- **Add or improve a language:** copy `src/IpaToolGui/Languages/en.json` to `<code>.json`, translate the values (keep `{0}`, `{1}` placeholders), then add the language to `Loc.Languages` in `Services/Loc.cs` and a pill in the Settings page of `MainWindow.xaml`.
+- **Add or improve a language:** copy `src/IpaToolGui/Languages/en.json` to `<code>.json`, translate the values (keep `{0}`, `{1}` placeholders), then add the language to `Loc.Languages` in `Services/Loc.cs` and a pill in the Settings page of `MainWindow.xaml`. Every language file must have the same keys as `en.json`.
+- **Documentation:** each document has an English file (`NAME.md`), a Vietnamese one (`NAME.vi.md`) and a Simplified Chinese one (`NAME.zh-Hans.md`), linked to each other at the top. Update all of them when you change one. `CHANGELOG.md`, `LICENSE` and `THIRD_PARTY_NOTICES.md` stay English only.
 - **Bug reports:** use the [Bug report](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) template and attach the **Log** (never your password).
 - **Problems in ipatool itself** (the CLI fails the same way): please report them at [majd/ipatool](https://github.com/majd/ipatool/issues).
 - **Pull requests:** make sure `./build.ps1` succeeds, describe the change, and add a screenshot for UI changes.
