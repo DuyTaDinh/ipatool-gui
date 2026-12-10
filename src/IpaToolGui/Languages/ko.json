@@ -187,8 +187,11 @@
   "login_need_email": "Apple ID를 입력하세요.",
   "login_need_password": "암호를 입력하세요.",
   "login_need_code": "코드는 정확히 6자리 숫자여야 합니다.",
-  "login_busy": "로그인 중... 처음에는 ipatool이 가상 기기를 설정해야 하므로 1–2분 정도 걸릴 수 있습니다.",
+  "login_busy": "Apple에 연결하는 중...",
   "login_busy_code": "Apple에서 코드를 확인하는 중...",
+  "login_stage_download": "첫 로그인에 필요한 ipatool 구성 요소를 다운로드한 뒤 이 컴퓨터에 가상 기기를 설정하는 중입니다. 한 번만 진행되며 몇 분 정도 걸릴 수 있습니다.",
+  "login_stage_setup": "이 컴퓨터에 가상 기기를 설정하는 중입니다. 1–2분 정도 걸릴 수 있으며 앱은 계속 작동 중입니다.",
+  "login_stage_slow": "평소보다 오래 걸리고 있습니다. 인터넷 연결이나 로그 탭을 확인하거나, 취소 후 다시 시도하세요.",
   "login_failed": "로그인에 실패했습니다. 자세한 내용은 로그 탭을 확인하세요.",
 
   "setup_title": "ipatool 준비 중",

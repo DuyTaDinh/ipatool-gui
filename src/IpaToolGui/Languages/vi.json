@@ -187,8 +187,11 @@
   "login_need_email": "Hãy nhập Apple ID.",
   "login_need_password": "Hãy nhập mật khẩu.",
   "login_need_code": "Mã xác thực gồm đúng 6 chữ số.",
-  "login_busy": "Đang đăng nhập... Lần đầu ipatool cần chuẩn bị thiết bị ảo nên có thể mất 1–2 phút.",
+  "login_busy": "Đang kết nối tới Apple...",
   "login_busy_code": "Đang xác nhận mã với Apple...",
+  "login_stage_download": "Đang tải các thành phần ipatool cần cho lần đăng nhập đầu, rồi tạo thiết bị ảo trên máy này. Việc này chỉ diễn ra một lần và có thể mất vài phút.",
+  "login_stage_setup": "Đang tạo thiết bị ảo trên máy này. Có thể mất 1–2 phút, app vẫn đang chạy.",
+  "login_stage_slow": "Lâu hơn bình thường. Hãy kiểm tra kết nối mạng hoặc tab Nhật ký, hoặc hủy và thử lại.",
   "login_failed": "Đăng nhập không thành công. Xem tab Nhật ký để biết chi tiết.",
 
   "setup_title": "Chuẩn bị ipatool",

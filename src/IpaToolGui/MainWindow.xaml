@@ -883,7 +883,14 @@
                     <Border x:Name="LoginErrorBox" Style="{StaticResource ErrorBanner}" Margin="0,16,0,0" Visibility="Collapsed">
                         <TextBox x:Name="LoginErrorText" Style="{StaticResource SelectableText}" Foreground="{DynamicResource ErrorTextBrush}" />
                     </Border>
-                    <TextBlock x:Name="LoginStatusText" Style="{StaticResource Hint}" Margin="0,14,0,0" Visibility="Collapsed" />
+                    <StackPanel x:Name="LoginProgressPanel" Margin="0,16,0,0" Visibility="Collapsed">
+                        <ProgressBar Style="{StaticResource ThinProgress}" IsIndeterminate="True" />
+                        <DockPanel Margin="0,10,0,0">
+                            <TextBlock x:Name="LoginElapsedText" DockPanel.Dock="Right" Style="{StaticResource Hint}" FontFamily="{StaticResource MonoFont}"
+                                       Margin="12,0,0,0" VerticalAlignment="Top" TextWrapping="NoWrap" />
+                            <TextBlock x:Name="LoginStatusText" Style="{StaticResource Hint}" />
+                        </DockPanel>
+                    </StackPanel>
 
                     <Grid Margin="0,22,0,0">
                         <Button x:Name="LoginBackButton" Style="{StaticResource GhostButton}" Content="{l:Tr login_back}" HorizontalAlignment="Left"

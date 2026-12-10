@@ -187,8 +187,11 @@
   "login_need_email": "Apple ID'nizi girin.",
   "login_need_password": "Parolanızı girin.",
   "login_need_code": "Kod tam olarak 6 haneli olmalıdır.",
-  "login_busy": "Giriş yapılıyor... İlk seferde ipatool'un sanal bir cihaz hazırlaması gerekir, bu 1–2 dakika sürebilir.",
+  "login_busy": "Apple'a bağlanılıyor...",
   "login_busy_code": "Kod Apple ile doğrulanıyor...",
+  "login_stage_download": "İlk giriş için ipatool'un ihtiyaç duyduğu bileşenler indiriliyor, ardından bu bilgisayarda sanal bir cihaz hazırlanıyor. Bu yalnızca bir kez olur ve birkaç dakika sürebilir.",
+  "login_stage_setup": "Bu bilgisayarda sanal bir cihaz hazırlanıyor. 1–2 dakika sürebilir; uygulama çalışmaya devam ediyor.",
+  "login_stage_slow": "Bu, normalden uzun sürüyor. İnternet bağlantınızı veya Günlük sekmesini kontrol edin ya da iptal edip yeniden deneyin.",
   "login_failed": "Giriş başarısız. Ayrıntılar için Günlük sekmesine bakın.",
 
   "setup_title": "ipatool hazırlanıyor",

@@ -187,8 +187,11 @@
   "login_need_email": "Enter your Apple ID.",
   "login_need_password": "Enter your password.",
   "login_need_code": "The code must be exactly 6 digits.",
-  "login_busy": "Signing in... The first time, ipatool needs to set up a virtual device, which can take 1–2 minutes.",
+  "login_busy": "Connecting to Apple...",
   "login_busy_code": "Verifying the code with Apple...",
+  "login_stage_download": "Downloading the components ipatool needs for the first sign-in, then setting up a virtual device on this computer. This only happens once and can take a few minutes.",
+  "login_stage_setup": "Setting up a virtual device on this computer. This can take 1–2 minutes; the app is still working.",
+  "login_stage_slow": "This is taking longer than usual. Check your internet connection or the Log tab, or cancel and try again.",
   "login_failed": "Sign-in failed. See the Log tab for details.",
 
   "setup_title": "Preparing ipatool",

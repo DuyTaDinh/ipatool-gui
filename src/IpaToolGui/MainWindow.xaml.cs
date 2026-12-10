@@ -37,6 +37,10 @@ namespace IpaToolGui
         private readonly ObservableCollection<DownloadJob> _jobs = new ObservableCollection<DownloadJob>();
         private readonly ObservableCollection<VersionItem> _versions = new ObservableCollection<VersionItem>();
         private readonly DispatcherTimer _toastTimer;
+        private readonly DispatcherTimer _loginTimer;
+        private DateTime _loginStarted;
+        private bool _loginVerifying;
+        private bool _loginFirstRun;
 
         private bool _loggedIn;
         private string _accountName;
@@ -83,6 +87,9 @@ namespace IpaToolGui
                 _toastTimer.Stop();
                 Toast.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(250)));
             };
+
+            _loginTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            _loginTimer.Tick += (s, e) => UpdateLoginProgress();
 
             PreviewKeyDown += Window_PreviewKeyDown;
             SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
@@ -475,7 +482,7 @@ namespace IpaToolGui
             LoginEmail.Text = _settings.LastEmail ?? "";
             LoginPassword.Clear();
             LoginErrorBox.Visibility = Visibility.Collapsed;
-            LoginStatusText.Visibility = Visibility.Collapsed;
+            LoginProgressPanel.Visibility = Visibility.Collapsed;
             LoginOverlay.Visibility = Visibility.Visible;
             Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -502,14 +509,43 @@ namespace IpaToolGui
             LoginSubtitle.Text = _awaiting2fa ? Loc.F("login_2fa_subtitle", LoginEmail.Text.Trim()) : Loc.T("login_subtitle");
         }
 
-        private void SetLoginBusy(bool busy, string status = null)
+        private void SetLoginBusy(bool busy, bool verifying = false)
         {
             LoginSubmit.IsEnabled = !busy;
             LoginSpinner.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
             LoginEmail.IsEnabled = LoginPassword.IsEnabled = Login2faCode.IsEnabled = !busy;
-            LoginStatusText.Text = status ?? "";
-            LoginStatusText.Visibility = string.IsNullOrEmpty(status) ? Visibility.Collapsed : Visibility.Visible;
-            if (busy) LoginErrorBox.Visibility = Visibility.Collapsed;
+            LoginProgressPanel.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+
+            if (!busy)
+            {
+                _loginTimer.Stop();
+                return;
+            }
+
+            LoginErrorBox.Visibility = Visibility.Collapsed;
+            _loginVerifying = verifying;
+            _loginFirstRun = !verifying && !AppPaths.IpaToolCacheReady();
+            _loginStarted = DateTime.UtcNow;
+            UpdateLoginProgress();
+            _loginTimer.Start();
+        }
+
+        /// <summary>
+        /// ipatool prints nothing between "preparing authentication" and the result, so the
+        /// status is picked from the elapsed time, and the elapsed time shows the app is still working.
+        /// </summary>
+        private void UpdateLoginProgress()
+        {
+            var elapsed = DateTime.UtcNow - _loginStarted;
+            LoginElapsedText.Text = $"{(int)elapsed.TotalMinutes}:{elapsed.Seconds:00}";
+
+            string key;
+            // The 2FA call runs a full ipatool login again, so it gets the same allowance.
+            if (elapsed.TotalSeconds >= 180) key = "login_stage_slow";
+            else if (_loginVerifying) key = "login_busy_code";
+            else if (elapsed.TotalSeconds < 8) key = "login_busy";
+            else key = _loginFirstRun ? "login_stage_download" : "login_stage_setup";
+            LoginStatusText.Text = Loc.T(key);
         }
 
         private void ShowLoginError(string text)
@@ -550,7 +586,7 @@ namespace IpaToolGui
 
             _loginCts?.Cancel();
             _loginCts = new CancellationTokenSource();
-            SetLoginBusy(true, Loc.T(_awaiting2fa ? "login_busy_code" : "login_busy"));
+            SetLoginBusy(true, _awaiting2fa);
 
             var r = await _tool.Login(email, password, code, _loginCts.Token);
             SetLoginBusy(false);

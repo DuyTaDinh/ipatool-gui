@@ -187,8 +187,11 @@
   "login_need_email": "请输入 Apple ID。",
   "login_need_password": "请输入密码。",
   "login_need_code": "验证码必须为 6 位数字。",
-  "login_busy": "正在登录... 首次登录时 ipatool 需要设置虚拟设备，可能需要 1–2 分钟。",
+  "login_busy": "正在连接 Apple...",
   "login_busy_code": "正在向 Apple 验证...",
+  "login_stage_download": "正在下载首次登录所需的 ipatool 组件，然后在此电脑上设置虚拟设备。此过程只需进行一次，可能需要几分钟。",
+  "login_stage_setup": "正在此电脑上设置虚拟设备，可能需要 1–2 分钟，应用仍在运行。",
+  "login_stage_slow": "耗时比平常更长。请检查网络连接或“日志”标签页，或取消后重试。",
   "login_failed": "登录失败。详情请查看“日志”页。",
 
   "setup_title": "正在准备 ipatool",

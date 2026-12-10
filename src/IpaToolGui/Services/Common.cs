@@ -24,6 +24,31 @@ namespace IpaToolGui.Services
         public static string IpaToolStateDir => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".ipatool");
 
+        /// <summary>ipatool's cache (Go os.UserCacheDir): the Unicorn emulator and the Apple files it runs.</summary>
+        public static string IpaToolCacheDir => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ipatool");
+
+        /// <summary>
+        /// True when ipatool has already downloaded what the first sign-in needs, so the next one
+        /// only sets up the virtual device. Folder names inside carry versions, so only check for files.
+        /// </summary>
+        public static bool IpaToolCacheReady()
+        {
+            try
+            {
+                foreach (var sub in new[] { "unicorn", "sap" })
+                {
+                    var dir = Path.Combine(IpaToolCacheDir, sub);
+                    if (!Directory.Exists(dir) || !Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Any()) return false;
+                }
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         public static string DefaultDownloadDir => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "IPA");
     }
