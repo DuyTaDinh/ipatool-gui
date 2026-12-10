@@ -72,7 +72,7 @@
    - an App ID (the number in an App Store link such as `apps.apple.com/.../id324715238`): `324715238`
    - or the App Store link itself: `https://apps.apple.com/us/app/wikipedia/id324715238` (the country in the link is used for that lookup)
 2. Pick a **platform** (iPhone/iPad by default), the number of **results** and the **Store** country if needed, then press **Enter**.
-   Apps released only in some countries appear only in that country's store: for a game released only in China, set **Store** to `CN`. The same value is used in **Settings → App Store country**.
+   Apps released only in some countries appear only in that country's store: for a game released only in China, pick `CN China` in the **Store** list (type `CN` to jump to it). The same value is used in **Settings → App Store country**.
 3. Click an app to open its **details**: screenshots, description, what's new and **Open in the App Store**.
 4. Click **Download IPA**. The app joins the queue in **Downloads**, with a progress bar.
 5. When it's done, click **Show in folder** to find `bundleID_appID_version.ipa`.

@@ -72,7 +72,7 @@
    - App ID (số trong link App Store dạng `apps.apple.com/.../id324715238`): `324715238`
    - hoặc dán nguyên link App Store: `https://apps.apple.com/vn/app/wikipedia/id324715238` (app dùng quốc gia trong link cho lần tra đó)
 2. Chọn **nền tảng** (mặc định iPhone/iPad), **số kết quả** và quốc gia **Store** nếu cần, rồi nhấn **Enter**.
-   App chỉ phát hành ở một số nước chỉ hiện trong store của nước đó: ví dụ game chỉ phát hành ở Trung Quốc thì đặt **Store** là `CN`. Giá trị này dùng chung với **Cài đặt → Quốc gia App Store**.
+   App chỉ phát hành ở một số nước chỉ hiện trong store của nước đó: ví dụ game chỉ phát hành ở Trung Quốc thì chọn `CN China` trong danh sách **Store** (gõ `CN` để nhảy tới). Giá trị này dùng chung với **Cài đặt → Quốc gia App Store**.
 3. Bấm vào một app để xem **chi tiết**: ảnh chụp màn hình, mô tả, "Có gì mới", nút **Mở trên App Store**.
 4. Bấm **Tải IPA**. App được thêm vào hàng đợi ở mục **Tải xuống**, có thanh tiến độ.
 5. Tải xong, bấm **Mở thư mục** để thấy file `bundleID_appID_version.ipa`.

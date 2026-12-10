@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 - Sign-in shows a progress bar, the elapsed time and the current step while ipatool sets up its virtual device.
 - When `ipatool search` fails (ipatool 2.8.1 can no longer resolve the Apple ID's country), searching by name falls back to the public App Store search for iPhone/iPad and Mac.
-- Search accepts App Store links, and has a **Store** country box next to the filters (shared with Settings → App Store country).
+- Search accepts App Store links, and has a **Store** country list next to the filters (shared with Settings → App Store country).
 - Pre-order apps show a "Coming <date>" badge; downloading one shows a notice instead of an ipatool error.
 - `SECURITY.md` lists the hosts ipatool 2.8 connects to and what it caches.
 - The Downloads page lists the IPA/PKG files already in the download folder (from earlier sessions or copied in by hand), with the app name and icon from the App Store, and rescans when you open the page.

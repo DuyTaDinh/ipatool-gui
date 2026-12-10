@@ -147,6 +147,24 @@ namespace IpaToolGui.Services
             item.RefreshAll();
         }
 
+        // Countries with an App Store (Apple's availability list). The first ones match the UI languages.
+        private static readonly string[] PinnedStores = { "US", "VN", "CN", "HK", "TW", "JP", "KR", "TR", "GB" };
+        private static readonly string[] AllStores = (
+            "AE AF AG AI AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BJ BM BN BO BR BS BT BW BY BZ CA CD CG CH CI CL CM CN CO CR " +
+            "CV CY CZ DE DK DM DO DZ EC EE EG ES FI FJ FM FR GA GB GD GE GH GM GR GT GW GY HK HN HR HU ID IE IL IN IQ IS IT JM " +
+            "JO JP KE KG KH KN KR KW KY KZ LA LB LC LK LR LT LU LV LY MA MD ME MG MK ML MM MN MO MR MS MT MU MV MW MX MY MZ NA " +
+            "NE NG NI NL NO NP NR NZ OM PA PE PG PH PK PL PT PW PY QA RO RS RU RW SA SB SC SE SG SI SK SL SN SR ST SV SZ TC TD " +
+            "TH TJ TM TN TO TR TT TW TZ UA UG US UY UZ VC VE VG VN VU XK YE ZA ZM ZW").Split(' ');
+
+        /// <summary>App Store countries for the pickers: common ones first, then the rest by code.</summary>
+        public static List<StoreCountry> Stores(string current)
+        {
+            var codes = PinnedStores.Concat(AllStores.OrderBy(c => c)).ToList();
+            var cur = (current ?? "").ToUpperInvariant();
+            if (cur.Length == 2 && !codes.Contains(cur)) codes.Insert(0, cur);
+            return codes.Distinct().Select(c => new StoreCountry(c)).ToList();
+        }
+
         private static IEnumerable<List<T>> Chunk<T>(List<T> list, int size)
         {
             for (int i = 0; i < list.Count; i += size)

@@ -148,11 +148,10 @@ namespace IpaToolGui
             try
             {
                 FolderBox.Text = _settings.DownloadFolder;
-                SearchCountryBox.Text = (_settings.Country ?? "").ToUpperInvariant();
+                InitCountryPickers();
                 AutoPurchaseCheck.IsChecked = _settings.AutoPurchase;
                 AutoUpdateCheck.IsChecked = _settings.AutoUpdate;
                 AddToPathCheck.IsChecked = ToolOnPath();
-                CountryBox.Text = _settings.Country;
                 SelectPill(LanguagePanel, string.IsNullOrEmpty(_settings.Language) ? Loc.Auto : _settings.Language);
                 SelectPill(ThemePanel, ThemeManager.Mode);
             }
@@ -1536,32 +1535,39 @@ namespace IpaToolGui
             finally { _applyingSettings = false; }
         }
 
-        /// <summary>Shared by the Settings country box and the one next to the search filters.</summary>
-        private void CountryBox_LostFocus(object sender, RoutedEventArgs e) => ApplyCountry(((TextBox)sender).Text);
+        private bool _syncingCountry;
 
-        private bool ApplyCountry(string text)
+        /// <summary>Fills both App Store country pickers (search filters and Settings) and selects the saved one.</summary>
+        private void InitCountryPickers()
         {
-            var c = (text ?? "").Trim().ToLowerInvariant();
-            var valid = Regex.IsMatch(c, "^[a-z]{2}$");
-            var changed = valid && c != _settings.Country;
-            if (changed)
+            _syncingCountry = true;
+            try
             {
-                _settings.Country = c;
-                _settings.Save();
-                ShowToast(Loc.F("toast_country", c.ToUpperInvariant()), ToastKind.Success);
+                foreach (var box in new[] { SearchCountryBox, CountryBox })
+                {
+                    var stores = Itunes.Stores(_settings.Country);
+                    box.ItemsSource = stores;
+                    box.SelectedItem = stores.FirstOrDefault(s => s.Value == _settings.Country);
+                }
             }
-
-            CountryBox.Text = _settings.Country;
-            SearchCountryBox.Text = _settings.Country.ToUpperInvariant();
-            return changed;
+            finally { _syncingCountry = false; }
         }
 
-        private void SearchCountryBox_KeyDown(object sender, KeyEventArgs e)
+        /// <summary>Shared by both pickers: saves the country, mirrors it to the other picker, and re-runs the search from the search bar.</summary>
+        private void CountryBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (e.Key != Key.Enter) return;
-            e.Handled = true;
-            ApplyCountry(SearchCountryBox.Text);
-            if (SearchBox.Text.Trim().Length > 0) _ = SearchAsync();
+            if (_syncingCountry || !(((ComboBox)sender).SelectedItem is StoreCountry store) || store.Value == _settings.Country) return;
+
+            _settings.Country = store.Value;
+            _settings.Save();
+            ShowToast(Loc.F("toast_country", store.Code), ToastKind.Success);
+
+            var other = sender == SearchCountryBox ? CountryBox : SearchCountryBox;
+            _syncingCountry = true;
+            try { other.SelectedItem = ((IEnumerable<StoreCountry>)other.ItemsSource).FirstOrDefault(s => s.Value == store.Value); }
+            finally { _syncingCountry = false; }
+
+            if (sender == SearchCountryBox && SearchBox.Text.Trim().Length > 0) _ = SearchAsync();
         }
 
         private void CopyPassphrase_Click(object sender, RoutedEventArgs e)

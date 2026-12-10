@@ -108,6 +108,23 @@ namespace IpaToolGui.Models
             : Loc.T("app_whats_new");
     }
 
+    /// <summary>An App Store storefront country: two-letter code and English country name.</summary>
+    public sealed class StoreCountry
+    {
+        public StoreCountry(string code)
+        {
+            Code = code.ToUpperInvariant();
+            try { Name = Code == "XK" ? "Kosovo" : new RegionInfo(Code).EnglishName; }
+            catch { Name = Code; }
+        }
+
+        public string Code { get; }
+        public string Name { get; }
+        /// <summary>Lower-case code as stored in settings.</summary>
+        public string Value => Code.ToLowerInvariant();
+        public override string ToString() => Code + " " + Name;
+    }
+
     public enum JobState { Queued, Running, Done, Failed, Cancelled }
 
     public sealed class DownloadJob : Observable
