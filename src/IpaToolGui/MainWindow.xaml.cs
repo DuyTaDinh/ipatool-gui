@@ -669,17 +669,28 @@ namespace IpaToolGui
                 else
                 {
                     var r = await _tool.Search(q, platform, SearchLimit);
-                    if (!r.Ok)
+                    if (r.Ok)
                     {
-                        ShowSearchError(Errors.Friendly(r.Error));
-                        HandleToolError(r.Error);
-                        return;
+                        items = (r.Last("apps")?.Objects("apps") ?? Enumerable.Empty<Dictionary<string, object>>())
+                            .Select(a => FromIpaTool(a, platform)).ToList();
+                        var count = items.Count;
+                        _searchInfo = () => Loc.F("search_info_results", count, q);
                     }
+                    else
+                    {
+                        HandleToolError(r.Error);
+                        var fallback = Errors.IsNotLoggedIn(r.Error) ? null : await SearchStoreFallback(q, platform);
+                        if (fallback == null)
+                        {
+                            ShowSearchError(Errors.Friendly(r.Error));
+                            return;
+                        }
 
-                    items = (r.Last("apps")?.Objects("apps") ?? Enumerable.Empty<Dictionary<string, object>>())
-                        .Select(a => FromIpaTool(a, platform)).ToList();
-                    var count = items.Count;
-                    _searchInfo = () => Loc.F("search_info_results", count, q);
+                        items = fallback;
+                        var count = items.Count;
+                        var country = (_settings.Country ?? "us").ToUpperInvariant();
+                        _searchInfo = () => Loc.F("search_info_fallback", count, q, country);
+                    }
                 }
 
                 foreach (var it in items) _searchItems.Add(it);
@@ -702,6 +713,19 @@ namespace IpaToolGui
             finally
             {
                 SetSearchBusy(false);
+            }
+        }
+
+        /// <summary>Public App Store search used when `ipatool search` fails; null if it can't help.</summary>
+        private async Task<List<AppItem>> SearchStoreFallback(string q, string platform)
+        {
+            try
+            {
+                return await Itunes.SearchAsync(q, _settings.Country, platform, SearchLimit);
+            }
+            catch
+            {
+                return null;
             }
         }
 

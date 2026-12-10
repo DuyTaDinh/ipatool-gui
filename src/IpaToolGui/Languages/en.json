@@ -40,6 +40,7 @@
   "search_info_id": "Lookup by App ID {0}",
   "search_info_bundle": "Lookup by bundle ID {0}",
   "search_info_results": "{0} results for “{1}”",
+  "search_info_fallback": "{0} results for “{1}” from the public App Store ({2}) — ipatool search failed, so results may differ from your Apple ID's store",
 
   "card_details_tooltip": "View details and screenshots",
   "card_copy_tooltip": "Copy bundle ID",

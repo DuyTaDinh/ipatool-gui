@@ -40,6 +40,7 @@
   "search_info_id": "Tra cứu theo App ID {0}",
   "search_info_bundle": "Tra cứu theo bundle ID {0}",
   "search_info_results": "{0} kết quả cho “{1}”",
+  "search_info_fallback": "{0} kết quả cho “{1}” từ App Store công khai ({2}) — ipatool search lỗi nên kết quả có thể khác store của Apple ID",
 
   "card_details_tooltip": "Xem chi tiết và ảnh chụp màn hình",
   "card_copy_tooltip": "Sao chép bundle ID",

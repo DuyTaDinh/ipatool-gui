@@ -40,6 +40,7 @@
   "search_info_id": "App ID {0} ile arama",
   "search_info_bundle": "Paket kimliği {0} ile arama",
   "search_info_results": "“{1}” için {0} sonuç",
+  "search_info_fallback": "Herkese açık App Store'da ({2}) “{1}” için {0} sonuç — ipatool araması başarısız oldu, sonuçlar Apple ID mağazanızdan farklı olabilir",
 
   "card_details_tooltip": "Ayrıntıları ve ekran görüntülerini göster",
   "card_copy_tooltip": "Paket kimliğini kopyala",

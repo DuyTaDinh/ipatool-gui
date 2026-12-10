@@ -40,6 +40,7 @@
   "search_info_id": "按 App ID {0} 查询",
   "search_info_bundle": "按 Bundle ID {0} 查询",
   "search_info_results": "“{1}”的 {0} 个结果",
+  "search_info_fallback": "公共 App Store（{2}）中“{1}”的 {0} 个结果 — ipatool 搜索失败，结果可能与你的 Apple ID 商店不同",
 
   "card_details_tooltip": "查看详情和截图",
   "card_copy_tooltip": "复制 Bundle ID",

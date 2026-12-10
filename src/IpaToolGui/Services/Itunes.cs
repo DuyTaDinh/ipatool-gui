@@ -56,6 +56,36 @@ namespace IpaToolGui.Services
             }
         }
 
+        /// <summary>
+        /// Keyword search through the public iTunes Search API. Used when `ipatool search` fails
+        /// (e.g. ipatool 2.8.1 can no longer resolve the account's storefront). Returns null for
+        /// platforms the public API can't filter (Apple TV, Watch, Vision Pro).
+        /// </summary>
+        public static async Task<List<AppItem>> SearchAsync(string term, string country, string platform, int limit)
+        {
+            string entity;
+            switch (platform ?? "")
+            {
+                case "": entity = "software"; break;
+                case "macos": entity = "macSoftware"; break;
+                default: return null;
+            }
+
+            var url = "https://itunes.apple.com/search?media=software" +
+                      $"&entity={entity}&term={Uri.EscapeDataString(term)}" +
+                      $"&country={Uri.EscapeDataString(country ?? "us")}&limit={Math.Max(1, Math.Min(limit, 200))}";
+            var json = await Http.GetStringAsync(url);
+            return Json.ParseObject(json).Objects("results")
+                .Where(r => r.Long("trackId") > 0)
+                .Select(r =>
+                {
+                    var item = new AppItem { Platform = platform };
+                    Apply(item, r);
+                    return item;
+                })
+                .ToList();
+        }
+
         public static async Task<AppItem> LookupBundleAsync(string bundleId, string country, string platform)
         {
             foreach (var c in new[] { country, "us" }.Distinct())

@@ -40,6 +40,7 @@
   "search_info_id": "App ID {0}(으)로 조회",
   "search_info_bundle": "번들 ID {0}(으)로 조회",
   "search_info_results": "“{1}” 검색 결과 {0}개",
+  "search_info_fallback": "공개 App Store({2})에서 “{1}” 검색 결과 {0}개 — ipatool 검색이 실패하여 Apple ID 스토어와 다를 수 있습니다",
 
   "card_details_tooltip": "상세 정보 및 스크린샷 보기",
   "card_copy_tooltip": "번들 ID 복사",
