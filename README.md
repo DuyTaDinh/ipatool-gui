@@ -49,6 +49,7 @@
 | ⬇️ **Download queue** | Progress bar, cancel, resume after an interruption, show the file in Explorer. |
 | 🕘 **Older versions** | Lists every version Apple still has, resolves version numbers and release dates, and downloads exactly the one you pick. |
 | 🛍️ **Owned apps** | Everything your Apple ID has downloaded or bought, including apps removed from the Store. |
+| ⭐ **Favorites** | Star apps from Search, Owned apps or the detail view. Each Apple ID keeps its own list (saved on this PC in `%LOCALAPPDATA%\IpaToolGui\favorites.json`), with filter, sort and a refresh that flags new versions. |
 | 🔐 **Apple ID sign-in** | Two-factor authentication supported. The session is encrypted and its key is protected with Windows DPAPI. |
 | 🤖 **Terminal & AI agents** | Optionally adds a Start menu shortcut (find the app in Windows Search) and puts ipatool on your user PATH, so a terminal or an AI agent (Claude Code, Codex, Cursor…) can run `ipatool` with the session you signed in to in the app. See [the install guide](docs/INSTALL.md#10-using-the-ipatool-cli-with-the-same-session). |
 | 🎟️ **Automatic licenses** | Free apps you don't own yet are "Get"-ed for you, like on the App Store. Paid apps are never bought. |

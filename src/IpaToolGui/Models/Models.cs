@@ -62,6 +62,15 @@ namespace IpaToolGui.Models
         private ImageSource _icon;
         public ImageSource IconImage { get => _icon; private set => Set(ref _icon, value); }
 
+        // Favorites (per Apple ID, see FavoritesStore).
+        private bool _isFavorite;
+        public bool IsFavorite { get => _isFavorite; set => Set(ref _isFavorite, value); }
+        public DateTime? FavoritedAt { get; set; }
+        /// <summary>Version stored with the favorite before this refresh; set only on the Favorites page.</summary>
+        public string PreviousVersion { get; set; }
+        public bool HasUpdate => !string.IsNullOrEmpty(PreviousVersion) && HasVersion && PreviousVersion != Version;
+        public string UpdateText => HasUpdate ? Loc.F("app_fav_updated", PreviousVersion) : "";
+
         public void SetIcon(string url)
         {
             if (string.IsNullOrEmpty(url) || url == IconUrl) return;

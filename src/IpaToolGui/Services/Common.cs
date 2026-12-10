@@ -19,6 +19,7 @@ namespace IpaToolGui.Services
         public static string IpaToolExe => Path.Combine(BinDir, "ipatool.exe");
         public static string VersionFile => Path.Combine(BinDir, "version.txt");
         public static string SettingsFile => Path.Combine(Root, "settings.json");
+        public static string FavoritesFile => Path.Combine(Root, "favorites.json");
 
         /// <summary>Where ipatool keeps its encrypted session (keyring files + cookies).</summary>
         public static string IpaToolStateDir => Path.Combine(

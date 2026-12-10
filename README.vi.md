@@ -41,6 +41,7 @@
 | ⬇️ **Hàng đợi tải** | Thanh tiến độ, hủy, tải tiếp phần dở, mở thư mục chứa file. |
 | 🕘 **Phiên bản cũ** | Liệt kê mọi phiên bản Apple còn lưu, xem số phiên bản và ngày phát hành, tải đúng bản cần. |
 | 🛍️ **App đã sở hữu** | Danh sách app Apple ID đã tải/mua, kể cả app đã bị gỡ khỏi Store. |
+| ⭐ **Yêu thích** | Gắn sao cho app từ Tìm kiếm, App đã sở hữu hoặc khung chi tiết. Mỗi Apple ID có danh sách riêng (lưu trên máy ở `%LOCALAPPDATA%\IpaToolGui\favorites.json`), có lọc, sắp xếp và nút làm mới báo khi có version mới. |
 | 🔐 **Đăng nhập Apple ID** | Hỗ trợ xác thực 2 bước. Phiên được mã hóa, khóa cất bằng Windows DPAPI. |
 | 🤖 **Terminal & AI agent** | Tuỳ chọn tạo shortcut Start Menu (tìm app bằng Windows Search) và thêm ipatool vào PATH của user, để terminal hoặc AI agent (Claude Code, Codex, Cursor…) chạy `ipatool` bằng phiên đã đăng nhập trong app. Xem [hướng dẫn cài đặt](docs/INSTALL.vi.md#10-dùng-chung-với-ipatool-dòng-lệnh). |
 | 🎟️ **Tự nhận license** | App miễn phí chưa sở hữu được tự "Nhận" như trên App Store. Không bao giờ mua app trả phí. |

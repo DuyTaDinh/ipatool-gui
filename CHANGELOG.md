@@ -5,6 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **Favorites**: a star on every app card and in the detail view, and a Favorites page (filter, sort by recently added or name, Refresh). Each Apple ID keeps its own list in `%LOCALAPPDATA%\IpaToolGui\favorites.json`, which signing out or resetting the session leaves in place. Refresh fetches the current store info and marks apps whose version changed. Starring while signed out opens the sign-in screen; an unreadable `favorites.json` is kept as `favorites.json.<time>.bad` and reported in the Log.
 - Sign-in shows a progress bar, the elapsed time and the current step while ipatool sets up its virtual device.
 - When `ipatool search` fails (ipatool 2.8.1 can no longer resolve the Apple ID's country), searching by name falls back to the public App Store search for iPhone/iPad and Mac.
 - Search accepts App Store links, and has a **Store** country list next to the filters (shared with Settings → App Store country).

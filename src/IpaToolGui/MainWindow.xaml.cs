@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -38,6 +39,14 @@ namespace IpaToolGui
         private readonly IpaTool _tool;
         private readonly ObservableCollection<AppItem> _searchItems = new ObservableCollection<AppItem>();
         private readonly ObservableCollection<AppItem> _purchaseItems = new ObservableCollection<AppItem>();
+        private readonly FavoritesStore _favorites = FavoritesStore.Load();
+        private readonly ObservableCollection<AppItem> _favoriteItems = new ObservableCollection<AppItem>();
+        /// <summary>Account key the Favorites list was built for (null when signed out).</summary>
+        private string _favoritesAccount;
+        private bool _favoritesLoaded;
+        private bool _favoritesRefreshed;
+        private string _favoriteSort = "recent";
+        private CancellationTokenSource _favoritesCts;
         private readonly ObservableCollection<DownloadJob> _jobs = new ObservableCollection<DownloadJob>();
         /// <summary>IPA files the user removed from the list this session, so a folder rescan doesn't bring them back.</summary>
         private readonly HashSet<string> _dismissedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -84,6 +93,9 @@ namespace IpaToolGui
 
             SearchResults.ItemsSource = _searchItems;
             PurchaseResults.ItemsSource = _purchaseItems;
+            FavoriteResults.ItemsSource = _favoriteItems;
+            CollectionViewSource.GetDefaultView(_favoriteItems).Filter = o => FavoriteMatchesFilter(o as AppItem);
+            ApplyFavoriteView();
             DownloadList.ItemsSource = _jobs;
             VersionsList.ItemsSource = _versions;
             _jobs.CollectionChanged += (s, e) => UpdateDownloadBadge();
@@ -126,6 +138,11 @@ namespace IpaToolGui
             RefreshStartMenuShortcut();
             _uiReady = true;
             ScanDownloadFolder();
+            if (_favorites.LoadError != null)
+            {
+                AppendLog(Loc.F("log_fav_load_failed", _favorites.LoadError));
+                ShowToast(Loc.T("toast_fav_load_failed"), ToastKind.Warning);
+            }
 
             if (!_tool.IsInstalled)
             {
@@ -185,7 +202,8 @@ namespace IpaToolGui
             if (_searchInfo != null) SearchResultInfo.Text = _searchInfo();
             if (_versionsInfo != null) VersionsInfo.Text = _versionsInfo();
 
-            foreach (var item in _searchItems.Concat(_purchaseItems)) item.RefreshAll();
+            foreach (var item in _searchItems.Concat(_purchaseItems).Concat(_favoriteItems)) item.RefreshAll();
+            UpdateFavoriteUi();
             foreach (var job in _jobs) job.RefreshAll();
             foreach (var v in _versions) v.RefreshAll();
             if (_detailApp != null && DetailOverlay.Visibility == Visibility.Visible) _ = ShowDetailAsync(_detailApp);
@@ -452,6 +470,7 @@ namespace IpaToolGui
                 : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#363A4C"));
             AccountButton.Content = Loc.T(_loggedIn ? "account_sign_out" : "account_sign_in");
             SearchLoginBanner.Visibility = _loggedIn ? Visibility.Collapsed : Visibility.Visible;
+            OnFavoritesAccountChanged();
         }
 
         private static string Initials(string text)
@@ -635,6 +654,7 @@ namespace IpaToolGui
         {
             if (PageSearch == null) return; // during InitializeComponent
             PageSearch.Visibility = NavSearch.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            PageFavorites.Visibility = NavFavorites.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             PagePurchases.Visibility = NavPurchases.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             PageDownloads.Visibility = NavDownloads.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             PageLog.Visibility = NavLog.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -642,6 +662,7 @@ namespace IpaToolGui
 
             if (NavLog.IsChecked == true) LogBox.ScrollToEnd();
             if (NavDownloads.IsChecked == true && _uiReady) ScanDownloadFolder();
+            if (NavFavorites.IsChecked == true && _uiReady) _ = RefreshFavoritesAsync();
             if (NavPurchases.IsChecked == true && _uiReady && _loggedIn && _purchaseItems.Count == 0 && PurchaseLoadButton.IsEnabled)
                 _ = LoadPurchasesAsync(1);
         }
@@ -754,6 +775,7 @@ namespace IpaToolGui
                 }
 
                 foreach (var it in items) _searchItems.Add(it);
+                ApplyFavoriteFlags(items);
                 SearchResultInfo.Text = _searchInfo();
                 SearchResultInfo.Visibility = Visibility.Visible;
 
@@ -765,6 +787,7 @@ namespace IpaToolGui
                 }
 
                 await Itunes.EnrichAsync(items, _settings.Country);
+                ApplyFavoriteFlags(items); // App IDs are known now for bundle-ID results
             }
             catch (Exception ex)
             {
@@ -859,6 +882,7 @@ namespace IpaToolGui
 
                 _purchaseItems.Clear();
                 foreach (var it in items) _purchaseItems.Add(it);
+                ApplyFavoriteFlags(items);
                 PurchaseScroll.ScrollToTop();
                 UpdatePurchasePageText();
                 PurchaseEmpty.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -956,6 +980,7 @@ namespace IpaToolGui
             if (!string.IsNullOrEmpty(app.Genre)) AddChip(app.Genre);
 
             DetailStoreButton.Visibility = app.HasStoreUrl ? Visibility.Visible : Visibility.Collapsed;
+            DetailFavoriteButton.DataContext = app;
             if (DetailOverlay.Visibility != Visibility.Visible)
             {
                 DetailShots.ItemsSource = app.Screenshots.Select(u => Images.FromUrl(u, 0, 760)).Where(i => i != null).ToList();
@@ -1011,6 +1036,197 @@ namespace IpaToolGui
         }
 
         private void DetailCopy_Click(object sender, RoutedEventArgs e) => CopyBundle(_detailApp);
+
+        private void DetailFavorite_Click(object sender, RoutedEventArgs e) => ToggleFavorite(_detailApp);
+
+        // =====================================================================
+        // Favorites (kept per Apple ID in favorites.json)
+        // =====================================================================
+
+        private string FavoriteAccount => _loggedIn ? FavoritesStore.Key(_accountEmail) : null;
+
+        /// <summary>Rebuilds the Favorites list when the signed-in Apple ID changes (not on a language refresh).</summary>
+        private void OnFavoritesAccountChanged()
+        {
+            var account = FavoriteAccount;
+            if (_favoritesLoaded && account == _favoritesAccount) return;
+            _favoritesLoaded = true;
+            _favoritesAccount = account;
+            _favoritesRefreshed = false;
+            _favoritesCts?.Cancel();
+            SetFavoriteBusy(false);
+            LoadFavoriteItems();
+            ApplyFavoriteFlags(_searchItems.Concat(_purchaseItems));
+            if (_detailApp != null) ApplyFavoriteFlags(new[] { _detailApp });
+            UpdateFavoriteUi();
+            if (_uiReady && NavFavorites.IsChecked == true) _ = RefreshFavoritesAsync();
+        }
+
+        private void LoadFavoriteItems()
+        {
+            _favoriteItems.Clear();
+            foreach (var entry in _favorites.For(_favoritesAccount)) _favoriteItems.Add(entry.ToAppItem());
+        }
+
+        private void ApplyFavoriteFlags(IEnumerable<AppItem> items)
+        {
+            var account = FavoriteAccount;
+            foreach (var item in items) item.IsFavorite = account != null && _favorites.Contains(account, item);
+        }
+
+        private void Favorite_Click(object sender, RoutedEventArgs e) => ToggleFavorite(ItemOf(sender));
+
+        private void ToggleFavorite(AppItem app)
+        {
+            if (app == null) return;
+            var account = FavoriteAccount;
+            if (account == null)
+            {
+                ShowLogin();
+                return;
+            }
+            if (app.Id <= 0 && !app.HasBundle) return;
+
+            var on = _favorites.Toggle(account, app);
+            var saved = _favorites.Save();
+
+            if (on)
+            {
+                if (!_favoriteItems.Contains(app))
+                {
+                    app.FavoritedAt = DateTime.UtcNow;
+                    _favoriteItems.Add(app);
+                }
+            }
+            else
+            {
+                foreach (var item in _favoriteItems.Where(i => !_favorites.Contains(account, i)).ToList()) _favoriteItems.Remove(item);
+            }
+
+            app.IsFavorite = on;
+            ApplyFavoriteFlags(_searchItems.Concat(_purchaseItems).Concat(_favoriteItems));
+            if (_detailApp != null) ApplyFavoriteFlags(new[] { _detailApp });
+            UpdateFavoriteUi();
+
+            if (!saved) ShowToast(Loc.T("toast_fav_save_failed"), ToastKind.Warning);
+            else ShowToast(Loc.F(on ? "toast_fav_added" : "toast_fav_removed", app.DisplayName), on ? ToastKind.Success : ToastKind.Info);
+        }
+
+        /// <summary>
+        /// Fetches current store info for the favorites (once per account per session, or on Refresh),
+        /// marks apps whose version changed since the last refresh, and stores the new snapshot.
+        /// </summary>
+        private async Task RefreshFavoritesAsync(bool force = false)
+        {
+            var account = _favoritesAccount;
+            if (account == null || (_favoritesRefreshed && !force)) return;
+            if (!force && _favoritesCts != null && !_favoritesCts.IsCancellationRequested) return; // already running
+
+            _favoritesCts?.Cancel();
+            var cts = _favoritesCts = new CancellationTokenSource();
+            if (force) LoadFavoriteItems(); // fresh items, so the lookup runs again
+
+            var items = _favoriteItems.ToList();
+            var previous = items.ToDictionary(i => i, i => i.Version);
+            foreach (var item in items.Where(i => i.Id > 0)) item.Version = null; // take the store's current version
+
+            SetFavoriteBusy(true);
+            try
+            {
+                await Itunes.EnrichAsync(items, _settings.Country);
+            }
+            finally
+            {
+                if (_favoritesCts == cts)
+                {
+                    _favoritesCts = null;
+                    SetFavoriteBusy(false);
+                }
+            }
+
+            foreach (var item in items)
+            {
+                var old = previous[item];
+                if (string.IsNullOrEmpty(item.Version)) item.Version = old;
+                else if (!string.IsNullOrEmpty(old) && old != item.Version) item.PreviousVersion = old;
+            }
+            if (cts.IsCancellationRequested || account != _favoritesAccount) return;
+
+            foreach (var item in items)
+            {
+                _favorites.UpdateSnapshot(account, item);
+                item.RefreshAll();
+            }
+            _favorites.Save();
+            _favoritesRefreshed = true;
+            ApplyFavoriteView();
+        }
+
+        private async void FavoriteRefresh_Click(object sender, RoutedEventArgs e) => await RefreshFavoritesAsync(force: true);
+
+        private void SetFavoriteBusy(bool busy)
+        {
+            if (FavoriteSpinner == null) return;
+            FavoriteSpinner.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+            FavoriteRefreshIcon.Visibility = busy ? Visibility.Collapsed : Visibility.Visible;
+            UpdateFavoriteUi();
+        }
+
+        private bool FavoriteMatchesFilter(AppItem app)
+        {
+            if (app == null) return false;
+            var q = FavoriteFilterBox?.Text.Trim() ?? "";
+            if (q.Length == 0) return true;
+            return new[] { app.DisplayName, app.BundleId, app.Seller, app.Id > 0 ? app.Id.ToString() : null }
+                .Any(s => !string.IsNullOrEmpty(s) && s.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0);
+        }
+
+        private void FavoriteFilter_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            CollectionViewSource.GetDefaultView(_favoriteItems).Refresh();
+            UpdateFavoriteUi();
+        }
+
+        private void FavoriteSort_Checked(object sender, RoutedEventArgs e)
+        {
+            _favoriteSort = (sender as RadioButton)?.Tag as string ?? "recent";
+            ApplyFavoriteView();
+        }
+
+        private void ApplyFavoriteView()
+        {
+            var view = CollectionViewSource.GetDefaultView(_favoriteItems);
+            using (view.DeferRefresh())
+            {
+                view.SortDescriptions.Clear();
+                if (_favoriteSort == "name")
+                    view.SortDescriptions.Add(new SortDescription(nameof(AppItem.DisplayName), ListSortDirection.Ascending));
+                else
+                    view.SortDescriptions.Add(new SortDescription(nameof(AppItem.FavoritedAt), ListSortDirection.Descending));
+            }
+            UpdateFavoriteUi();
+        }
+
+        private void UpdateFavoriteUi()
+        {
+            if (FavoriteEmpty == null) return; // during InitializeComponent
+
+            var account = _favoritesAccount;
+            var total = _favorites.Count(account);
+            FavoriteBadgeText.Text = total.ToString();
+            FavoriteBadge.Visibility = account != null && total > 0 ? Visibility.Visible : Visibility.Collapsed;
+            FavoriteSubtitle.Text = account != null ? Loc.F("favorites_subtitle", _accountEmail) : Loc.T("favorites_subtitle_signed_out");
+            FavoriteLoginBanner.Visibility = account == null ? Visibility.Visible : Visibility.Collapsed;
+            FavoriteRefreshButton.IsEnabled = account != null && total > 0 && FavoriteSpinner.Visibility != Visibility.Visible;
+
+            var any = CollectionViewSource.GetDefaultView(_favoriteItems).Cast<object>().Any();
+            FavoriteEmpty.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
+            if (any) return;
+
+            if (account == null) { Bind(FavoriteEmptyTitle, "favorites_signed_out_title"); Bind(FavoriteEmptyHint, "favorites_signed_out_hint"); }
+            else if (total == 0) { Bind(FavoriteEmptyTitle, "favorites_empty_title"); Bind(FavoriteEmptyHint, "favorites_empty_hint"); }
+            else { Bind(FavoriteEmptyTitle, "favorites_nomatch_title"); Bind(FavoriteEmptyHint, "favorites_nomatch_hint"); }
+        }
 
         private void Shots_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
         {
