@@ -60,7 +60,78 @@ namespace IpaToolGui.Models
         public string LargeIconUrl { get; set; }
 
         private ImageSource _icon;
-        public ImageSource IconImage { get => _icon; private set => Set(ref _icon, value); }
+        /// <summary>Created when a card first shows it, so a long owned-apps list doesn't download every icon at once.</summary>
+        public ImageSource IconImage => _icon ?? (_icon = string.IsNullOrEmpty(IconUrl) ? null : Images.FromUrl(IconUrl, 160));
+
+        /// <summary>Current version in the App Store. <see cref="Version"/> can be older (favorites, owned apps).</summary>
+        public string StoreVersion { get; set; }
+        public string LatestVersion => !string.IsNullOrEmpty(StoreVersion) ? StoreVersion : Version;
+        /// <summary>Store country (e.g. "VN") that was asked and doesn't list this app: removed, or never sold there.</summary>
+        public string NotListedIn { get; set; }
+        public bool NotListed => NotListedIn != null;
+        public string NotListedText => NotListed ? Loc.F("app_not_listed", NotListedIn) : "";
+        /// <summary>Second line of a row in Owned apps.</summary>
+        public string OwnedText
+        {
+            get
+            {
+                var parts = new[] { Seller, HasVersion ? VersionText : null, SizeText, PurchaseDateText }.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+                return string.Join("  ·  ", parts.Count > 0 ? parts : new List<string> { BundleText });
+            }
+        }
+
+        /// <summary>Position in the top chart; 0 elsewhere.</summary>
+        public int Rank { get; set; }
+
+        private bool _isSelected;
+        /// <summary>Ticked in the owned-apps list.</summary>
+        public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
+
+        // Connected iPhone/iPad (see MainWindow.Device.cs).
+        public DeviceInfo Device { get; private set; }
+        public DeviceApp OnDevice { get; private set; }
+
+        public void SetDevice(DeviceInfo device, DeviceApp installed)
+        {
+            if (Device == device && OnDevice == installed) return;
+            Device = device;
+            OnDevice = installed;
+            RefreshAll();
+        }
+
+        public PrimaryAction Primary => AppStatus.Primary(this, Device, OnDevice);
+        /// <summary>The main button would put this app on the device (or explains why it can't).</summary>
+        public bool ShowInstall => Primary == PrimaryAction.Install || Primary == PrimaryAction.Update || Primary == PrimaryAction.NeedsOs;
+        public string PrimaryText
+        {
+            get
+            {
+                switch (Primary)
+                {
+                    case PrimaryAction.Install: return Loc.F("card_install", Device.Kind);
+                    case PrimaryAction.Update: return Loc.F("card_update", Device.Kind);
+                    case PrimaryAction.NeedsOs: return Loc.F("card_needs_os", Device.OsName, MinOs);
+                    default: return Loc.T("card_download");
+                }
+            }
+        }
+        public string PrimaryIcon
+        {
+            get
+            {
+                switch (Primary)
+                {
+                    case PrimaryAction.Install: return "\uE8EA";
+                    case PrimaryAction.Update: return "\uE777";
+                    case PrimaryAction.NeedsOs: return "\uE81C";
+                    default: return "\uE896";
+                }
+            }
+        }
+        public string PrimaryTooltip => Primary == PrimaryAction.NeedsOs ? Loc.F("card_needs_os_tooltip", Device.Kind, Device.OsName, Device.OsVersion) : null;
+        public bool HasDeviceBadge => Device != null && OnDevice != null;
+        public string DeviceBadgeText => HasDeviceBadge ? Loc.F("app_on_device", Device.Kind, OnDevice.Version) : "";
+        public bool IsOutdatedOnDevice => HasDeviceBadge && AppStatus.IsOutdated(this, OnDevice);
 
         // Favorites (per Apple ID, see FavoritesStore).
         private bool _isFavorite;
@@ -75,7 +146,8 @@ namespace IpaToolGui.Models
         {
             if (string.IsNullOrEmpty(url) || url == IconUrl) return;
             IconUrl = url;
-            IconImage = Images.FromUrl(url, 160);
+            _icon = null;
+            Raise(nameof(IconImage));
         }
 
         private static string ShortDate(DateTime d) => d.ToLocalTime().ToString("d", Loc.Instance.Culture);
@@ -136,6 +208,9 @@ namespace IpaToolGui.Models
 
     public enum JobState { Queued, Running, Done, Failed, Cancelled }
 
+    /// <summary>The second half of a job: putting the finished IPA on the device.</summary>
+    public enum InstallState { None, Waiting, Running, Done, Failed }
+
     public sealed class DownloadJob : Observable
     {
         public DownloadJob(AppItem app, string versionId, string versionLabel)
@@ -156,15 +231,41 @@ namespace IpaToolGui.Models
         public JobState State
         {
             get => _state;
-            set
+            set { Set(ref _state, value); RaiseState(); }
+        }
+
+        private InstallState _install;
+        public InstallState Install
+        {
+            get => _install;
+            set { Set(ref _install, value); RaiseState(); }
+        }
+
+        /// <summary>Continue with the installation as soon as the download finishes.</summary>
+        public bool InstallWhenDone { get; set; }
+        /// <summary>App version inside the downloaded file, read from its name.</summary>
+        public string FileVersion { get; set; }
+
+        private string _deviceKind;
+        /// <summary>"iPhone" / "iPad" while a device is ready, null otherwise.</summary>
+        public string DeviceKind { get => _deviceKind; set { Set(ref _deviceKind, value); RaiseState(); } }
+
+        private void RaiseState()
+        {
+            foreach (var name in new[] { nameof(StateLabel), nameof(Tone), nameof(CanCancel), nameof(CanRetry), nameof(CanOpen), nameof(CanRemove),
+                                         nameof(ShowProgress), nameof(OfferInstall), nameof(InstallLabel) }) Raise(name);
+        }
+
+        private bool Installing => Install == InstallState.Waiting || Install == InstallState.Running;
+
+        /// <summary>Colour of the state chip: idle, active, good or bad.</summary>
+        public string Tone
+        {
+            get
             {
-                Set(ref _state, value);
-                Raise(nameof(StateLabel));
-                Raise(nameof(CanCancel));
-                Raise(nameof(CanRetry));
-                Raise(nameof(CanOpen));
-                Raise(nameof(CanRemove));
-                Raise(nameof(ShowProgress));
+                if (State == JobState.Running || Install == InstallState.Running) return "active";
+                if (State == JobState.Failed || Install == InstallState.Failed) return "bad";
+                return State == JobState.Done && Install != InstallState.Waiting ? "good" : "idle";
             }
         }
 
@@ -172,6 +273,14 @@ namespace IpaToolGui.Models
         {
             get
             {
+                switch (Install)
+                {
+                    case InstallState.Waiting: return Loc.T("job_state_queued");
+                    case InstallState.Running: return Loc.T("job_state_installing");
+                    case InstallState.Done: return Loc.T("job_state_installed");
+                    case InstallState.Failed: return Loc.T("job_state_install_failed");
+                }
+
                 switch (State)
                 {
                     case JobState.Queued: return Loc.T("job_state_queued");
@@ -183,11 +292,16 @@ namespace IpaToolGui.Models
             }
         }
 
-        public bool CanCancel => State == JobState.Queued || State == JobState.Running;
+        public bool CanCancel => State == JobState.Queued || State == JobState.Running || Installing;
         public bool CanRetry => State == JobState.Failed || State == JobState.Cancelled;
-        public bool CanOpen => State == JobState.Done;
-        public bool CanRemove => State != JobState.Running;
-        public bool ShowProgress => State == JobState.Running || State == JobState.Queued;
+        public bool CanOpen => State == JobState.Done && !Installing;
+        public bool CanRemove => State != JobState.Running && !Installing;
+        public bool ShowProgress => CanCancel;
+        public bool IsIpa => OutputPath != null && OutputPath.EndsWith(".ipa", StringComparison.OrdinalIgnoreCase);
+        public bool CanInstall => DeviceKind != null && State == JobState.Done && !Installing && IsIpa;
+        /// <summary>Show the install button: not again right after it worked.</summary>
+        public bool OfferInstall => CanInstall && Install != InstallState.Done;
+        public string InstallLabel => DeviceKind == null ? "" : Loc.F("card_install", DeviceKind);
 
         private double _progress;
         public double Progress { get => _progress; set => Set(ref _progress, value); }

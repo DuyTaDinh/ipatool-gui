@@ -10,7 +10,7 @@
     <RootNamespace>IpaToolGui</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Product>IPA Tool GUI</Product>
     <Description>Giao diện Windows cho majd/ipatool</Description>
     <Copyright>MIT</Copyright>
@@ -23,6 +23,8 @@
     <Reference Include="System.Net.Http" />
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.Security" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Web" />
     <Reference Include="System.Web.Extensions" />
   </ItemGroup>
@@ -30,6 +32,7 @@
   <ItemGroup>
     <Resource Include="Assets\app.ico" />
     <!-- String tables: one JSON file per language, loaded by Services/Loc.cs as "lang.<code>.json". -->
+    <InternalsVisibleTo Include="IpaToolGui.Tests" />
     <EmbeddedResource Include="Languages\*.json" LogicalName="lang.%(Filename)%(Extension)" />
   </ItemGroup>
 

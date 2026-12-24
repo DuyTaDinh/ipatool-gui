@@ -12,14 +12,22 @@ namespace IpaToolGui.Services
 {
     public static class AppPaths
     {
-        public static string Root { get; } = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IpaToolGui");
+        /// <summary>IPATOOLGUI_DATA points the app at another data folder (tests, screenshots, trying a build safely).</summary>
+        public static string Root { get; } = Environment.GetEnvironmentVariable("IPATOOLGUI_DATA") is string custom && custom.Length > 0
+            ? Path.GetFullPath(custom)
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IpaToolGui");
+        /// <summary>A trial run must not repoint the user's real Start menu shortcut.</summary>
+        public static bool IsCustomRoot => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("IPATOOLGUI_DATA"));
 
         public static string BinDir => Path.Combine(Root, "bin");
         public static string IpaToolExe => Path.Combine(BinDir, "ipatool.exe");
         public static string VersionFile => Path.Combine(BinDir, "version.txt");
         public static string SettingsFile => Path.Combine(Root, "settings.json");
         public static string FavoritesFile => Path.Combine(Root, "favorites.json");
+        /// <summary>Cached owned-apps lists, one file per Apple ID and platform.</summary>
+        public static string PurchasesDir => Path.Combine(Root, "purchases");
+        /// <summary>The iPhone tools (see <see cref="DeviceTools"/>). Kept out of BinDir, which can be on the user's PATH.</summary>
+        public static string DeviceToolsDir => Path.Combine(Root, "device-tools");
 
         /// <summary>Where ipatool keeps its encrypted session (keyring files + cookies).</summary>
         public static string IpaToolStateDir => Path.Combine(
@@ -252,7 +260,8 @@ namespace IpaToolGui.Services
             (e => e.Contains("app not found"), "err_not_found"),
             (e => e.Contains("country code is invalid") || e.Contains("storefront"), "err_storefront"),
             (e => e.Contains("2fa code must contain"), "err_2fa_digits"),
-            (e => e.Contains("fresh 2fa code"), "err_2fa_fresh"),
+            (e => e.Contains("fresh 2fa code") || e.Contains("expired 2fa code"), "err_2fa_fresh"),
+            (e => e.Contains("invalid credentials"), "err_credentials"),
             (e => e.Contains("account is disabled"), "err_disabled"),
             (e => e.Contains("temporarily unavailable"), "err_unavailable"),
             (e => e.Contains("429") || e.Contains("too many requests"), "err_429"),

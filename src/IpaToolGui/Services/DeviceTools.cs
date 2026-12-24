@@ -1,0 +1,339 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace IpaToolGui.Services
+{
+    /// <summary>Outcome of a device command. <see cref="ErrorKey"/> is a string-table key for the friendly message.</summary>
+    public sealed class DeviceResult
+    {
+        public bool Ok { get; set; }
+        public bool Cancelled { get; set; }
+        public string ErrorKey { get; set; }
+        /// <summary>The tool's own error line, shown under the friendly message.</summary>
+        public string Detail { get; set; }
+    }
+
+    /// <summary>
+    /// Runs the libimobiledevice command-line tools (ideviceinfo, ideviceinstaller) that talk to an iPhone or iPad.
+    /// They are separate programs, built from pinned sources by this repo's CI and downloaded on first use.
+    /// </summary>
+    public sealed class DeviceTools
+    {
+        // Published by .github/workflows/device-tools.yml. Bump all three together: the hash is what makes the
+        // download trustworthy, so an empty one blocks the download instead of skipping the check.
+        public const string PackageVersion = "1";
+        public const string PackageUrl = "https://github.com/" + Updater.GuiRepo + "/releases/download/device-tools-" + PackageVersion + "/device-tools-win-x64.zip";
+        public const string PackageSha256 = "";
+
+        public const string AppleDevicesStoreUrl = "ms-windows-store://pdp/?ProductId=9NP83LWLPZ9K";
+
+        private static readonly string[] RequiredFiles = { "ideviceinfo.exe", "ideviceinstaller.exe" };
+        private static readonly Regex Completed = new Regex(@"^\w+: Complete\b", RegexOptions.Compiled | RegexOptions.Multiline);
+        private static readonly Regex Progress = new Regex(@"^\w+: (?<step>\w+)(?: \((?<pct>\d{1,3})%\))?", RegexOptions.Compiled);
+
+        private readonly string _dir;
+
+        public DeviceTools(string dir) => _dir = dir;
+
+        /// <summary>Raised (on a background thread) for every command and error line worth logging.</summary>
+        public event Action<string> Output;
+
+        private string Exe(string name) => Path.Combine(_dir, name);
+        private string VersionFile => Path.Combine(_dir, "version.txt");
+
+        /// <summary>Hand-copied tools have no version file and are used as they are.</summary>
+        public bool IsInstalled
+        {
+            get
+            {
+                if (!RequiredFiles.All(f => File.Exists(Exe(f)))) return false;
+                try { return !File.Exists(VersionFile) || File.ReadAllText(VersionFile).Trim() == PackageVersion; }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return true; }
+            }
+        }
+
+        public async Task InstallPackageAsync(IProgress<double> progress, CancellationToken ct = default)
+        {
+            if (PackageSha256.Length != 64) throw new InvalidOperationException(Loc.T("dev_tools_unpublished"));
+
+            var tmp = Path.Combine(Path.GetTempPath(), "IpaToolGui_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tmp);
+            try
+            {
+                var zip = Path.Combine(tmp, "device-tools.zip");
+                await Updater.DownloadAsync(PackageUrl, zip, progress, ct).ConfigureAwait(false);
+                progress?.Report(-1);
+                if (!string.Equals(Updater.Sha256(zip), PackageSha256, StringComparison.OrdinalIgnoreCase))
+                    throw new Exception(Loc.T("upd_checksum"));
+                await Task.Run(() => Extract(zip), ct).ConfigureAwait(false);
+            }
+            finally
+            {
+                try { Directory.Delete(tmp, true); } catch { /* temp folder, cleaned by Windows */ }
+            }
+        }
+
+        /// <summary>The package is flat; only file names are used, so an entry can't write outside the folder.</summary>
+        internal void Extract(string zip)
+        {
+            Directory.CreateDirectory(_dir);
+            // Written last: until then a half-extracted folder counts as "not installed".
+            File.WriteAllText(VersionFile, "incomplete");
+            using (var stream = File.OpenRead(zip))
+            using (var archive = new ZipArchive(stream, ZipArchiveMode.Read))
+            {
+                foreach (var entry in archive.Entries.Where(e => e.Name.Length > 0))
+                    using (var src = entry.Open())
+                    using (var dst = File.Create(Exe(entry.Name)))
+                        src.CopyTo(dst);
+            }
+
+            var missing = RequiredFiles.FirstOrDefault(f => !File.Exists(Exe(f)));
+            if (missing != null) throw new FileNotFoundException(Loc.F("dev_tools_incomplete", missing));
+            File.WriteAllText(VersionFile, PackageVersion);
+        }
+
+        // ------------------------------------------------------------------ device info
+
+        /// <summary>
+        /// Reads name, model, OS and storage. The first call on a new PC makes the iPhone ask
+        /// "Trust This Computer?"; until it is accepted this returns <see cref="DeviceStatus.NotTrusted"/>.
+        /// </summary>
+        public async Task<(DeviceStatus Status, DeviceInfo Info, string Detail)> GetInfoAsync(string udid, CancellationToken ct = default)
+        {
+            var r = await RunAsync("ideviceinfo.exe", new[] { "-u", udid, "-x" }, TimeSpan.FromSeconds(25), null, ct, log: false).ConfigureAwait(false);
+            var values = Plist.ParseDictionary(r.Out);
+            if (r.ExitCode != 0 || values.Count == 0)
+            {
+                var detail = r.LastError;
+                return (ErrorKey(detail) == "dev_err_trust" ? DeviceStatus.NotTrusted : DeviceStatus.Error, null, detail);
+            }
+
+            var info = new DeviceInfo
+            {
+                Udid = udid,
+                Name = values.Str("DeviceName"),
+                ProductType = values.Str("ProductType"),
+                OsVersion = values.Str("ProductVersion"),
+            };
+
+            var disk = await RunAsync("ideviceinfo.exe", new[] { "-u", udid, "-q", "com.apple.disk_usage", "-x" }, TimeSpan.FromSeconds(20), null, ct, log: false)
+                .ConfigureAwait(false);
+            var usage = Plist.ParseDictionary(disk.Out);
+            info.DiskTotal = usage.Long("TotalDiskCapacity");
+            info.DiskFree = usage.Long("AmountDataAvailable");
+            if (info.DiskFree <= 0) info.DiskFree = usage.Long("TotalDataAvailable");
+            return (DeviceStatus.Ready, info, null);
+        }
+
+        /// <summary>User apps on the device, or null when the list couldn't be read (never an empty list by mistake).</summary>
+        public async Task<List<DeviceApp>> ListAppsAsync(string udid, CancellationToken ct = default)
+        {
+            var args = new[]
+            {
+                "-u", udid, "list", "--user", "--xml", "-a", "CFBundleIdentifier", "-a", "CFBundleShortVersionString",
+                "-a", "CFBundleVersion", "-a", "CFBundleDisplayName", "-a", "CFBundleName",
+            };
+            var r = await RunAsync("ideviceinstaller.exe", args, TimeSpan.FromSeconds(90), null, ct).ConfigureAwait(false);
+            return r.ExitCode == 0 ? ParseApps(r.Out) : null;
+        }
+
+        internal static List<DeviceApp> ParseApps(string xml)
+        {
+            if (!(Plist.Parse(xml) is object[] items)) return null;
+            return items.OfType<Dictionary<string, object>>()
+                .Where(d => !string.IsNullOrEmpty(d.Str("CFBundleIdentifier")))
+                .Select(d => new DeviceApp
+                {
+                    BundleId = d.Str("CFBundleIdentifier"),
+                    Name = d.Str("CFBundleDisplayName") ?? d.Str("CFBundleName"),
+                    Version = d.Str("CFBundleShortVersionString") ?? d.Str("CFBundleVersion"),
+                })
+                .ToList();
+        }
+
+        // ------------------------------------------------------------------ install
+
+        /// <summary>
+        /// Copies the IPA to the device and installs it, or updates the installed copy (its data is kept).
+        /// Progress is 0-100, or -1 while the file is being copied: the tool prints nothing during the copy.
+        /// </summary>
+        public async Task<DeviceResult> InstallAsync(string udid, string ipa, bool upgrade, Action<int> progress, CancellationToken ct)
+        {
+            string shortcut = null;
+            try
+            {
+                var path = ipa;
+                if (!IsAscii(ipa)) path = shortcut = await Task.Run(() => AsciiCopy(ipa), ct).ConfigureAwait(false);
+
+                progress?.Invoke(-1);
+                var r = await RunAsync("ideviceinstaller.exe", new[] { "-u", udid, upgrade ? "upgrade" : "install", path }, Timeout.InfiniteTimeSpan,
+                    line => { if (ParseProgress(line) is int pct) progress?.Invoke(pct); }, ct).ConfigureAwait(false);
+
+                if (r.Cancelled) return new DeviceResult { Cancelled = true };
+                // "Complete" is the only proof. Exit code 0 isn't: unplugging the cable halfway ends with 0 as well.
+                if (r.ExitCode == 0 && Completed.IsMatch(r.Out)) return new DeviceResult { Ok = true };
+                return new DeviceResult { ErrorKey = ErrorKey(r.LastError), Detail = r.LastError };
+            }
+            catch (OperationCanceledException)
+            {
+                return new DeviceResult { Cancelled = true };
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return new DeviceResult { ErrorKey = "dev_err_install", Detail = ex.Message };
+            }
+            finally
+            {
+                if (shortcut != null) try { File.Delete(shortcut); } catch { /* a leftover link is harmless */ }
+            }
+        }
+
+        /// <summary>"Install: VerifyingApplication (40%)" → 40; null for lines without a percentage.</summary>
+        internal static int? ParseProgress(string line)
+        {
+            var m = Progress.Match(line ?? "");
+            return m.Success && m.Groups["pct"].Success ? Math.Min(100, int.Parse(m.Groups["pct"].Value)) : (int?)null;
+        }
+
+        /// <summary>Maps a libimobiledevice / installd error to a message key.</summary>
+        internal static string ErrorKey(string text)
+        {
+            bool Has(string pattern) => Regex.IsMatch(text ?? "", pattern, RegexOptions.IgnoreCase);
+            if (Has("DeviceOSVersionTooLow")) return "dev_err_os";
+            if (Has("ApplicationVerificationFailed|MismatchedApplicationIdentifier")) return "dev_err_verify";
+            if (Has("IncorrectArchitecture|DeviceFamilyNotSupported|DeviceNotSupportedByThinning")) return "dev_err_unsupported";
+            if (Has("Insufficient ?(Storage|Space)|not enough (free )?space|No space left")) return "dev_err_space";
+            if (Has("No device found|Device .*not found|Device removed|Mux error")) return "dev_err_gone";
+            if (Has("trust|pair|password|HostID|lockdown")) return "dev_err_trust";
+            return "dev_err_install";
+        }
+
+        /// <summary>
+        /// These C tools read arguments in the ANSI code page, so a path like C:\Users\Nguyễn\... would not open.
+        /// A hard link in ProgramData gives the file an ASCII path without copying it (a copy is the cross-drive fallback).
+        /// </summary>
+        private static string AsciiCopy(string path)
+        {
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "IpaToolGui");
+            Directory.CreateDirectory(dir);
+            var target = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".ipa");
+            if (!CreateHardLink(target, path, IntPtr.Zero)) File.Copy(path, target);
+            return target;
+        }
+
+        internal static bool IsAscii(string s) => s.All(c => c < 128);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool CreateHardLink(string newFile, string existingFile, IntPtr security);
+
+        // ------------------------------------------------------------------ process
+
+        private sealed class RunResult
+        {
+            public int ExitCode = -1;
+            public volatile bool Cancelled;
+            public string Out = "";
+            public readonly List<string> Errors = new List<string>();
+            /// <summary>The line that says what went wrong. A failed copy only shows on stdout ("Copying ... FAILED").</summary>
+            public string LastError => Errors.LastOrDefault(l => l.StartsWith("ERROR", StringComparison.OrdinalIgnoreCase)) ?? Errors.LastOrDefault()
+                                       ?? Out.TrimEnd('\n').Split('\n').Last();
+        }
+
+        private Task<RunResult> RunAsync(string exe, IList<string> args, TimeSpan timeout, Action<string> onLine, CancellationToken ct, bool log = true) =>
+            Task.Run(() => Run(exe, args, timeout, onLine, ct, log), CancellationToken.None);
+
+        private RunResult Run(string exe, IList<string> args, TimeSpan timeout, Action<string> onLine, CancellationToken ct, bool log)
+        {
+            var result = new RunResult();
+            if (ct.IsCancellationRequested) { result.Cancelled = true; return result; }
+
+            // The UDID identifies the phone, so it stays out of the log and messages users paste into bug reports.
+            // The tools repeat it in their errors ("No device found with udid ...").
+            var udid = args[args.IndexOf("-u") + 1];
+            string Hide(string text) => text.Replace(udid, "••••");
+            if (log) Output?.Invoke("> " + Path.GetFileNameWithoutExtension(exe) + " " + Hide(string.Join(" ", args.Select(IpaTool.Quote))));
+
+            var psi = new ProcessStartInfo(Exe(exe), string.Join(" ", args.Select(IpaTool.Quote)))
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8,
+                WorkingDirectory = _dir,
+            };
+
+            using (var p = new Process { StartInfo = psi })
+            {
+                try { p.Start(); }
+                catch (Exception ex)
+                {
+                    result.Errors.Add(ex.Message);
+                    Output?.Invoke(ex.Message);
+                    return result;
+                }
+
+                void Kill() { try { if (!p.HasExited) p.Kill(); } catch { /* already gone */ } }
+                using (var limit = new CancellationTokenSource(timeout))
+                using (limit.Token.Register(Kill))
+                using (ct.Register(() => { result.Cancelled = true; Kill(); }))
+                {
+                    var err = Task.Run(() => ReadLines(p.StandardError, l => result.Errors.Add(Hide(l))));
+                    var text = new StringBuilder();
+                    ReadLines(p.StandardOutput, l =>
+                    {
+                        text.Append(Hide(l)).Append('\n');
+                        onLine?.Invoke(l);
+                    });
+                    err.Wait();
+                    p.WaitForExit();
+                    result.ExitCode = p.ExitCode;
+                    result.Out = text.ToString();
+                    if (limit.IsCancellationRequested) result.Errors.Add("ERROR: timed out");
+                }
+            }
+
+            if (log) foreach (var l in result.Errors) Output?.Invoke(l);
+            return result;
+        }
+
+        /// <summary>Splits on '\r' as well as '\n', because progress is redrawn on one line with '\r'.</summary>
+        private static void ReadLines(StreamReader reader, Action<string> line)
+        {
+            var sb = new StringBuilder();
+            void Flush()
+            {
+                var t = sb.ToString().Trim();
+                sb.Clear();
+                if (t.Length > 0) line(t);
+            }
+
+            try
+            {
+                for (int c; (c = reader.Read()) >= 0;)
+                {
+                    if (c == '\r' || c == '\n') Flush();
+                    else sb.Append((char)c);
+                    // The closing ")" ends a progress update; the '\r' only arrives with the next one.
+                    if (c == ')' && sb.Length < 200) { if (ParseProgress(sb.ToString().Trim()) != null) Flush(); }
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is ObjectDisposedException)
+            {
+                // stream closed when the process was killed
+            }
+            Flush();
+        }
+    }
+}
