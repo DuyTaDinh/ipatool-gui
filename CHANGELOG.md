@@ -4,6 +4,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **iPhone page**: connect an iPhone or iPad with a cable to see its model, iOS version and free space, and install IPA files by picking them or dropping them anywhere on the window. The page explains what is missing (Apple's USB driver, the toolkit, **Trust**). Installing uses `ideviceinfo` and `ideviceinstaller` from libimobiledevice, downloaded on first use and checked against a SHA-256 in the source.
+- **One main button per app** that follows the connected device: **Install**, **Update**, **Needs iOS N** (opens the older versions) or **Download IPA**. Copy bundle ID and Open in the App Store moved to a **…** menu.
+- **Owned apps** loads the whole list instead of 50 apps per page, saves it so it opens at once, and has a filter, the tabs **Not on iPhone** / **On iPhone** / **Updates**, multi-select and **Update all**. After a batch, **Downloads** says how many worked, groups the rest by reason and offers **Retry failed**.
+- **Older versions** can be installed on the device as soon as they are downloaded.
+- Search by name works without signing in (iPhone/iPad and Mac), and the Search page starts with the top free apps of the selected store.
+- A Windows notification when downloads or installations finish while you are in another window.
+- A disk space check before a download starts.
+- Keyboard shortcuts: `Ctrl+1`–`Ctrl+7`, `Ctrl+F`, `F5`.
+- Apps that the selected store doesn't list are marked.
+- `IPATOOLGUI_DATA` points the app at another data folder, for trying a build without touching the real one.
+- Tests, with stand-ins for ipatool, the iPhone tools and Apple's driver.
+
+### Changed
+- The Log counts owned apps instead of naming them, and hides the iPhone's ID.
+- `SECURITY.md` explains that ipatool 2.8.2 and later accept new App Store terms while getting a license.
+
+### Fixed
+- `invalid credentials` from ipatool 2.8.2 and later is shown as a translated message.
+- The message for `country code is invalid` no longer describes the ipatool 2.8.1 problem that 2.8.2 fixed.
+- A Mac app found by its App ID, or listed under **Owned apps → All**, is downloaded as a Mac app instead of failing.
+- **Downloads** no longer lists a file as finished while ipatool is still writing it.
+- Downloading ipatool ends with an error instead of waiting forever when the connection dies.
+
 ## [1.1.0] - 2026-12-10
 
 ### Added

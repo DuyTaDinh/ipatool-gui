@@ -9,10 +9,11 @@
 - [5. 搜索并下载 IPA](#5-搜索并下载-ipa)
 - [6. 下载历史版本](#6-下载历史版本)
 - [7. 已购项目](#7-已购项目)
-- [8. 语言与主题](#8-语言与主题)
-- [9. 更新](#9-更新)
-- [10. 在 ipatool 命令行中使用同一会话](#10-在-ipatool-命令行中使用同一会话)
-- [11. 卸载](#11-卸载)
+- [8. 安装到 iPhone 或 iPad](#8-安装到-iphone-或-ipad)
+- [9. 语言与主题](#9-语言与主题)
+- [10. 更新](#10-更新)
+- [11. 在 ipatool 命令行中使用同一会话](#11-在-ipatool-命令行中使用同一会话)
+- [12. 卸载](#12-卸载)
 - [故障排除](#故障排除)
 
 ---
@@ -24,6 +25,7 @@
 | 操作系统 | Windows 10 1903 及以上版本，或 Windows 11（x64 / ARM64） |
 | 需要安装的软件 | 无：.NET Framework 4.8 已内置于 Windows |
 | 账户 | 使用过 App Store（并已同意 Apple 最新条款）的 Apple ID |
+| 安装到 iPhone/iPad | Microsoft Store 中的 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k)，或 iTunes（提供 Apple 的 USB 驱动），以及一根 USB 数据线。ARM64 电脑需要 Windows 11 |
 | 网络 | 能访问 `github.com`、`api.github.com`、`itunes.apple.com` 以及 Apple 的 App Store 服务器 |
 
 ## 2. 下载
@@ -62,25 +64,25 @@
    在设备上点击 **允许**，在应用中输入 **6 位验证码**，然后点击 **验证**。
 4. 登录成功后，左下角会显示你的姓名和邮箱。下次打开应用时无需重新登录。
 
-> **提示：** 不登录也可以通过 **Bundle ID** 或 **App ID** 查询（信息和截图）。
+> **提示：** 不登录也可以搜索和浏览 iPhone/iPad 和 Mac App。下载、历史版本和 **已购项目** 需要登录。
 
 ## 5. 搜索并下载 IPA
 
-1. 在 **搜索与下载** 中，输入以下任意一种：
-   - App 名称：`Wikipedia`（需要登录）
+1. **搜索与下载** 打开时会显示所选商店的 iPhone 免费 App 排行。输入以下任意一种：
+   - App 名称：`Wikipedia`（Apple TV、Apple Watch 和 Vision Pro 需要登录）
    - Bundle ID：`org.wikimedia.wikipedia`
    - App ID（App Store 链接中的数字，例如 `apps.apple.com/.../id324715238`）：`324715238`
    - 或直接粘贴 App Store 链接：`https://apps.apple.com/cn/app/wikipedia/id324715238`（本次查询会使用链接中的国家/地区）
 2. 根据需要选择 **平台**（默认 iPhone/iPad）、**结果数量** 和 **商店** 国家/地区，然后按 **Enter**。
    仅在部分国家/地区发布的 App 只会出现在对应的商店中：例如仅在中国大陆发布的游戏，请在 **商店** 列表中选择 `CN China`（输入 `CN` 可快速跳转）。该值与 **设置 → App Store 国家/地区** 相同。
 3. 点击某个 App 打开 **详情**：截图、描述、新功能以及 **在 App Store 中打开**。
-4. 点击 **下载 IPA**。该 App 会加入 **下载** 中的队列，并显示进度条。
-5. 下载完成后，点击 **在文件夹中显示** 即可找到 `bundleID_appID_version.ipa`。
+4. 点击 **下载 IPA**。该 App 会加入 **下载** 中的队列，并显示进度条。连接 iPhone 时，主按钮会变为 **安装到 iPhone** 或 **在 iPhone 上更新**（第 8 节），**下载 IPA** 则移到 **…** 菜单中。
+5. 下载完成后，点击 **在文件夹中显示** 即可找到 `bundleID_appID_version.ipa`。如果你正在使用其他窗口，Windows 会显示通知。
 
-默认文件夹为 `%USERPROFILE%\Downloads\IPA`，可在 **设置 → IPA 下载文件夹** 中更改。
+默认文件夹为 `%USERPROFILE%\Downloads\IPA`，可在 **设置 → IPA 下载文件夹** 中更改。只有磁盘空间足够时才会开始下载。
 
 ### 尚未拥有的 App
-- **免费 App：** 开启 **设置 → 自动为尚未拥有的免费 App 获取许可**（默认开启）后，应用会像 App Store 的“获取”按钮一样为你获取。
+- **免费 App：** 开启 **设置 → 自动为尚未拥有的免费 App 获取许可**（默认开启）后，应用会像 App Store 的“获取”按钮一样为你获取。如果 Apple 更新了 App Store 条款，ipatool 会在此时替你同意；如果希望自行在设备上同意，请关闭此选项。
 - **付费 App：** 请先用该 Apple ID 在 iPhone/Mac 上购买。IPA Tool GUI **绝不会**进行任何付款。
 
 ### 预订中的 App
@@ -98,23 +100,59 @@
 
 ## 7. 已购项目
 
-**已购项目** 列出该 Apple ID 下载或购买过的所有 App（每页 50 个）。可用于重新下载 IPA，包括已从 App Store 下架的 App，只要 Apple 仍保留它们。
+**已购项目** 列出该 Apple ID 下载或购买过的所有 App，包括已从 App Store 下架的 App，只要 Apple 仍保留它们。列表保存在你的电脑上，打开即可查看，随后在后台刷新。如果 App 很多，首次加载可能需要几分钟。
 
-## 8. 语言与主题
+- 按名称、开发者、Bundle ID 或 App ID **筛选**，或选择平台。
+- 连接 iPhone 后，**iPhone 上没有**、**iPhone 上已有** 和 **可更新** 标签会将列表与设备进行对比，**全部更新** 会更新所有过期的 App。
+- **勾选多个 App** 可一起下载或安装。完成后，**下载** 页面会显示成功的数量，按原因归类列出失败的 App，并提供 **重试失败项** 按钮。
+- 每个 App 的 **…** 菜单中有历史版本、Bundle ID 和 App Store 页面。
+
+退出登录时，会从电脑上删除已保存的列表。
+
+## 8. 安装到 iPhone 或 iPad
+
+1. 从 Microsoft Store 安装 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k)，或安装 iTunes，并打开一次。Windows 需要 Apple 的驱动才能与 iPhone 通信。
+2. 用 USB 数据线连接设备并解锁。打开 **iPhone** 页面。
+3. 首次使用时，点击 **下载工具包**。应用会从本项目的 GitHub Releases 获取与 iPhone 通信的工具，并校验其 SHA-256。
+4. 在设备上点按 **信任** 并输入密码。页面随后会显示设备的名称、型号、iOS 版本和可用空间。
+
+此后每个 App 都有一个主按钮：
+
+| 按钮 | 含义 |
+|---|---|
+| **安装到 iPhone** | 如果电脑上还没有 IPA，则先下载，然后安装 |
+| **在 iPhone 上更新** | App Store 中的版本比 iPhone 上的新。App 的数据会保留 |
+| **需要 iOS N** | 当前版本无法在你的设备上运行。点击可选择旧版本。其中 **下载后安装到 iPhone** 默认勾选；如果只想下载，请取消勾选 |
+| **下载 IPA** | 设备上已是当前版本 |
+
+要安装已有的 IPA 文件，请将其拖到窗口任意位置，或点击 **安装 IPA 文件...**。
+
+App Store 的 IPA 只能在 **登录了下载所用 Apple ID** 的设备上使用。本应用不会重新签名文件，并且只通过数据线安装，不支持 Wi-Fi。
+
+**注意事项**
+
+- 连接多台设备时，应用会使用第一台就绪的设备。等待安装的 App 只会安装到你当时选择的设备：即使中途换插另一台设备，也不会安装到那台设备上。
+- 在复制文件期间取消，设备上不会有任何改变。复制完成后，设备会自行完成安装。
+
+## 9. 语言与主题
 
 打开 **设置 → 外观**：
 
 - **语言：** *自动（跟随 Windows）*（默认）跟随 Windows 显示语言，无法匹配时使用英语。也可以选择 Tiếng Việt、English、简体中文、한국어 或 Türkçe。更改会立即生效。
 - **主题：** *跟随系统*（默认）跟随 Windows 的浅色/深色设置，包括窗口标题栏。也可以固定为 **深色** 或 **浅色**。
 
-## 9. 更新
+### 键盘快捷键
+
+`Ctrl+1` … `Ctrl+7` 按从上到下的顺序打开各页面，`Ctrl+F` 跳转到搜索框或筛选框，`F5` 刷新页面，`Esc` 关闭应用内的窗口。
+
+## 10. 更新
 
 - **ipatool：** 每次打开应用时都会检查并更新。如需手动检查，请使用左下角的 ⟳ 按钮或 **设置 → 检查并更新**。
 - **IPA Tool GUI：** 当 GitHub 上发布新版本时，应用会在 **设置 → 关于** 中显示通知和 **下载更新** 按钮。下载新的 exe 替换旧文件即可，设置和会话都会保留。
 
 如需关闭自动检查，请取消勾选 **设置 → 每次打开应用时检查并安装 ipatool 更新**。
 
-## 10. 在 ipatool 命令行中使用同一会话
+## 11. 在 ipatool 命令行中使用同一会话
 
 在 Windows 上，ipatool 使用 *keychain passphrase（密码短语）* 加密会话。应用会随机生成一个，并用 Windows DPAPI 保护。
 
@@ -130,11 +168,11 @@
 
 - **你以前用自己的密码短语在命令行中登录过：** **设置 → 使用其他密码短语...**，输入后点击 **保存并检查**。
 
-## 11. 卸载
+## 12. 卸载
 
 1. 如果开启过 **添加到开始菜单和 PATH**，请先在 **设置 → ipatool** 中取消勾选。（或者之后从开始菜单删除 `IPA Tool GUI`，并在 Windows 搜索 *编辑账户的环境变量* → **Path** → 删除 `...\IpaToolGui\bin`。）
 2. 删除 `IpaToolGui.exe`。
-3. 删除 `%LOCALAPPDATA%\IpaToolGui`（ipatool 和设置）。
+3. 删除 `%LOCALAPPDATA%\IpaToolGui`（ipatool、iPhone 工具、设置和已保存的列表）。
 4. *（可选）* 先在应用中退出登录，或删除 `%USERPROFILE%\.ipatool` 以移除会话。
 5. 已下载的 IPA 文件保留在 `Downloads\IPA` 中，可自行保留或删除。
 
@@ -148,15 +186,21 @@
 | 没有出现双重认证验证码输入框 | 本次 Apple 未要求双重认证 | 正常现象，登录仍会成功 |
 | `apple did not complete verification` | 验证码已过期 | 点击 **‹ 更换账户** 并重新登录以获取新验证码 |
 | `account is disabled` | Apple ID 已被锁定 | 前往 [iforgot.apple.com](https://iforgot.apple.com) 解锁 |
-| 使用过命令行后显示“未登录” | 密码短语不同 | 重新登录，或输入旧的密码短语（第 10 节） |
+| `invalid credentials` | Apple ID 或密码错误 | 检查两者，或在 [account.apple.com](https://account.apple.com) 登录以确认 |
+| 使用过命令行后显示“未登录” | 密码短语不同 | 重新登录，或输入旧的密码短语（第 11 节） |
 | `license is required` | 该 Apple ID 尚未拥有此 App | 开启 **自动获取许可**（免费 App）/ 在设备上购买（付费 App） |
 | `purchasing paid apps is not supported` | 付费 App 尚未购买 | 用此 Apple ID 在 iPhone/Mac 上购买 |
 | `app not found` | Bundle ID 错误，或该 App 未在此 Apple ID 所在国家/地区销售 | 检查 ID；使用与 App 同一国家/地区的 Apple ID |
-| 按名称搜索时出现 `country code is invalid` | ipatool 2.8.1 已无法查询 Apple ID 所在国家/地区 | iPhone/iPad 和 Mac 会自动改用公开的 App Store 搜索；其他平台请用 Bundle ID 或 App ID 搜索 |
+| 按名称搜索时出现 `country code is invalid` | ipatool 2.8.1 的问题 | **设置 → 检查并更新**：已在 2.8.2 中修复 |
 | 没有图标 / 截图 | 该 App 在所选国家/地区不可用 | 更改 **设置 → App Store 国家/地区**（例如 `us`、`cn`） |
 | 首次启动时无法下载 ipatool | 网络/代理屏蔽了 GitHub | 使用 **选择已有的 ipatool.exe...**（第 3 节） |
 | 终端或 AI 代理无法识别 `ipatool` | 终端/代理在 PATH 更改前就已启动，或未开启该选项 | 打开新终端或重启代理；检查 **设置 → 添加到开始菜单和 PATH** |
-| 终端运行的是另一个版本的 ipatool | 另一个 ipatool（scoop、winget、手动下载）在 PATH 中排在前面 | 开启该选项时应用会提示；删除另一个副本，或使用完整路径（第 10 节） |
+| 终端运行的是另一个版本的 ipatool | 另一个 ipatool（scoop、winget、手动下载）在 PATH 中排在前面 | 开启该选项时应用会提示；删除另一个副本，或使用完整路径（第 11 节） |
 | `429 Too Many Requests` | 请求过多 | 等待几分钟 |
+| “驱动器空间不足” | 保存过程中，下载约需 App 大小的 1.5 倍空间 | 清理磁盘空间，或更改 **设置 → IPA 下载文件夹** |
+| “Apple 的 USB 驱动未运行” | 未安装 Apple 设备 / iTunes，或从未打开过 | 安装 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k)，打开一次，然后点击 **重新检查** |
+| 已连接 iPhone，但页面仍显示“连接你的 iPhone 或 iPad” | 仅充电线缆、使用了集线器，或 iPhone 已锁定 | 换一根线直接连接电脑，并解锁 iPhone |
+| “你的 iPhone 拒绝了该 App 的签名” | iPhone 登录的 Apple ID 与下载 IPA 的不同，或文件被修改过 | 在 iPhone 的 App Store 中登录同一 Apple ID |
+| “此版本的 App 需要更新的系统” | IPA 需要更新的 iOS | **历史版本** → 选择更早的版本 |
 
-仍未解决？打开 **日志 → 复制**，然后创建一个 [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) 并附上日志。日志已隐藏密码和验证码，但如果不想公开邮箱，请将其删除。
+仍未解决？打开 **日志 → 复制**，然后创建一个 [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) 并附上日志。日志已隐藏密码、验证码和 iPhone 标识符，但如果不想公开邮箱，请将其删除。

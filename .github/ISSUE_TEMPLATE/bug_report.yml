@@ -19,7 +19,7 @@ body:
     attributes:
       label: Phiên bản IPA Tool GUI
       description: Settings → About / Cài đặt → Giới thiệu
-      placeholder: "1.1.0"
+      placeholder: "1.2.0"
     validations:
       required: true
   - type: input
@@ -27,12 +27,18 @@ body:
     attributes:
       label: Phiên bản ipatool
       description: Bottom-left corner / Góc dưới bên trái
-      placeholder: "2.8.1"
+      placeholder: "2.8.3"
   - type: input
     id: windows
     attributes:
       label: Windows
       placeholder: "Windows 11 24H2 x64"
+  - type: input
+    id: device
+    attributes:
+      label: iPhone / iPad
+      description: Chỉ cần nếu lỗi khi cài lên máy / Only if installing on a device fails
+      placeholder: "iPhone 15, iOS 18.2"
   - type: textarea
     id: log
     attributes:

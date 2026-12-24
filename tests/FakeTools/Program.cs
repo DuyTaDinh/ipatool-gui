@@ -118,7 +118,8 @@ internal static class Program
                 return 0;
 
             case "search":
-                Console.WriteLine("{\"level\":\"info\",\"count\":3,\"apps\":[" + string.Join(",", Apps.Take(3).Select(a =>
+                var found = Apps.Where(a => a.Name.IndexOf(args[1], StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+                Console.WriteLine("{\"level\":\"info\",\"count\":" + found.Count + ",\"apps\":[" + string.Join(",", found.Select(a =>
                     "{\"id\":" + a.Id + ",\"bundleID\":" + Q(a.Bundle) + ",\"name\":" + Q(a.Name) + ",\"version\":" + Q(a.Version) + ",\"price\":0}")) + "]}");
                 return 0;
 
@@ -182,7 +183,7 @@ internal static class Program
         }
         Console.Write(Plist(args.Contains("com.apple.disk_usage")
             ? Dict("TotalDiskCapacity", "<integer>128000000000</integer>", "AmountDataAvailable", "<integer>41200000000</integer>")
-            : Dict("DeviceName", S(udid == Udid ? "Demo’s iPhone" : "Second iPhone"), "ProductType", S("iPhone15,4"), "ProductVersion", S("17.5"), "DeviceClass", S("iPhone"))));
+            : Dict("DeviceName", S(udid == Udid ? "Demo’s iPhone" : "Second iPhone"), "ProductType", S("iPhone15,4"), "ProductVersion", S("18.2"), "DeviceClass", S("iPhone"))));
         return 0;
     }
 

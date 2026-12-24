@@ -53,7 +53,7 @@ namespace IpaToolGui.Tests
             Assert.AreEqual(DeviceStatus.Ready, status);
             Assert.AreEqual("Demo’s iPhone", info.Name);
             Assert.AreEqual("iPhone 15", DeviceModels.Name(info.ProductType));
-            Assert.AreEqual("17.5", info.OsVersion);
+            Assert.AreEqual("18.2", info.OsVersion);
             Assert.AreEqual(41200000000, info.DiskFree);
         }
 

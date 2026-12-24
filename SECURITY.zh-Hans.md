@@ -7,8 +7,10 @@
 - **Apple ID 密码** 只会传给你电脑上的 `ipatool.exe` 进程（通过命令行参数，因为 ipatool 在非交互模式下没有其他方式接收密码）。IPA Tool GUI **不保存** 密码，也 **不会** 将其发送到 Apple 以外的任何服务器（发送由 ipatool 完成）。
 - **登录会话** 由 ipatool 加密保存在 `%USERPROFILE%\.ipatool` 中。
 - 用于加密该会话的 **keychain passphrase（密码短语）** 是随机生成的，以 **Windows DPAPI** 保护的形式保存在 `%LOCALAPPDATA%\IpaToolGui\settings.json` 中，只有当前 Windows 账户能够解密。
-- 应用中的 **日志** 会隐藏密码、双重认证验证码和密码短语。分享前请自行检查，因为日志中仍包含 Apple ID 邮箱和 App 名称。
-- 应用本身只连接：`api.github.com` / `github.com`（检查并下载 ipatool、检查 GUI 新版本）、`itunes.apple.com`（App 信息，以及 `ipatool search` 失败时使用的公开 App Store 搜索）和 Apple 的图片 CDN（图标、截图）。其他所有 App Store 连接都由 ipatool 完成。
+- 应用中的 **日志** 会隐藏密码、双重认证验证码、密码短语和 iPhone 标识符（UDID）。分享前请自行检查，因为日志中仍包含 Apple ID 邮箱和 App 名称。
+- **已购项目** 列表保存在 `%LOCALAPPDATA%\IpaToolGui\purchases` 中，以便快速打开。退出登录或重置会话时会将其删除。
+- 开启 **自动获取许可** 后，如果 Apple 在获取免费 App 时要求同意新条款，ipatool 2.8.2 及以上版本会 **替你同意新的 App Store 条款**。如果希望自行在设备上同意，请在设置中关闭该选项。
+- 应用本身只连接：`api.github.com` / `github.com`（检查并下载 ipatool 和 iPhone 工具、检查 GUI 新版本）、`itunes.apple.com`（App 信息（包括你拥有的 App）、排行榜，以及未登录或 `ipatool search` 失败时使用的公开 App Store 搜索）和 Apple 的图片 CDN（图标、截图）。其他所有 App Store 连接都由 ipatool 完成。
 
 ## ipatool 会连接哪些服务器
 
@@ -24,6 +26,15 @@
 密码只会发送到 Apple 的服务器。连接 GitHub 只是为了下载公开的库。在部分地区，`github.com` 会解析到 Microsoft Azure 的地址（例如 `57.155.x.x`），可以与 GitHub 在 <https://api.github.com/meta> 公布的地址范围进行核对。
 
 **注意：** 登录过程中，ipatool 进程的命令行参数（包括密码）可能会被 **同一 Windows 账户下** 运行的其他程序看到。请只在你信任的电脑上使用本应用。
+
+## 你的 iPhone
+
+- 应用通过 USB 数据线，并借助电脑上 Apple 自己的驱动（`127.0.0.1:27015`）与 iPhone 或 iPad 通信。设备的任何信息都不会发送到其他地方。
+- 应用会读取设备的名称、型号、iOS 版本、存储空间，以及已安装 App 的名称、版本和 Bundle ID。这些信息只保留在内存中。
+- 应用只会对设备做一件事：安装或更新你选择的 App。它不会删除 App，也不会读取 App 的数据。
+- 所用工具为 [libimobiledevice](https://libimobiledevice.org) 的 `ideviceinfo` 和 `ideviceinstaller`，由[本仓库的 CI](.github/workflows/device-tools.yml) 从固定版本的源代码构建，在首次需要时从 GitHub Releases 下载，并且只有在 SHA-256 与应用源代码中记录的值一致时才会使用。它们保存在 `%LOCALAPPDATA%\IpaToolGui\device-tools`。
+- 如果 IPA 的路径包含这些工具无法读取的字符（例如 `Nguyễn`），应用会在 `%PROGRAMDATA%\IpaToolGui` 中创建一个指向该文件的临时链接，只有你的 Windows 账户可以读取，并在安装后删除。
+- **信任此电脑** 是 iOS 的设置：它允许此电脑上的程序与设备通信。如需撤销，请在设备上前往 **设置 → 通用 → 传输或还原 iPhone → 还原 → 还原位置与隐私**。
 
 ## 报告安全漏洞
 

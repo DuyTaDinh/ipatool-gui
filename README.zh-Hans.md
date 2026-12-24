@@ -5,7 +5,7 @@
 <h1 align="center">IPA Tool GUI</h1>
 
 <p align="center">
-  <a href="https://github.com/majd/ipatool">ipatool</a> 的 Windows 图形界面：用你自己的 Apple ID 搜索、预览并下载 App Store 的 <b>IPA</b> 文件，无需记任何命令。
+  <a href="https://github.com/majd/ipatool">ipatool</a> 的 Windows 图形界面：用你自己的 Apple ID 搜索、预览并下载 App Store 的 <b>IPA</b> 文件，并直接安装到 iPhone，无需记任何命令。
 </p>
 
 <p align="center">
@@ -36,34 +36,37 @@
 
 [ipatool](https://github.com/majd/ipatool) 是一个很好用的 IPA 下载命令行工具，但使用它需要记住命令语法，每当 Apple 更改登录方式时还要手动更新，并且得弄明白什么是 “keychain passphrase”。IPA Tool GUI 把这一切都放进了一个窗口：
 
-- **无需安装。** 只有一个 `IpaToolGui.exe`（约 330 KB），可在任何 Windows 10/11 电脑上运行，不需要 .NET、Python 或 Node。
+- **无需安装。** 只有一个 `IpaToolGui.exe`（约 500 KB），可在任何 Windows 10/11 电脑上运行，不需要 .NET、Python 或 Node。
 - **始终使用最新的 ipatool。** 应用会从 GitHub 下载官方版本，校验 SHA-256 并自动更新。
+- **从 App Store 直达 iPhone。** 连接设备后，每个 App 都会显示当前该做的那一件事：安装、更新，或选择仍能在设备上运行的旧版本。
 - **简单易用，支持你的语言。** English、Tiếng Việt、简体中文、한국어 和 Türkçe，深色与浅色主题。错误信息会告诉你如何解决问题，而不是直接显示原始错误。
 
 ## 功能
 
 | | |
 |---|---|
-| 🔎 **搜索** | 按名称、**Bundle ID**（`com.facebook.Facebook`）或 **App ID**（`284882215`）搜索，支持 iPhone/iPad、Mac、Apple TV、Apple Watch 和 Vision Pro。也可以直接粘贴 App Store 链接，并在筛选项旁选择商店国家/地区（仅在部分国家/地区发布的 App 只会出现在对应的商店中）。按 Bundle ID 或 App ID 查询无需登录。如果 ipatool 按名称搜索失败，iPhone/iPad 和 Mac 会自动改用公开的 App Store 搜索。 |
+| 🔎 **搜索** | 按名称、**Bundle ID**（`com.facebook.Facebook`）或 **App ID**（`284882215`）搜索，支持 iPhone/iPad、Mac、Apple TV、Apple Watch 和 Vision Pro。也可以直接粘贴 App Store 链接，并在筛选项旁选择商店国家/地区（仅在部分国家/地区发布的 App 只会出现在对应的商店中）。搜索 iPhone/iPad 和 Mac App 无需登录，页面打开时会显示该国家/地区的免费 App 排行。 |
 | 🖼️ **App Store 风格预览** | 图标、**截图**、描述、新功能、评分、大小、最低系统版本、年龄分级，以及 **在 App Store 中打开** 按钮。 |
-| ⬇️ **下载队列** | 进度条、取消、中断后继续下载、在资源管理器中显示文件。 |
+| 📱 **安装到 iPhone / iPad** | 通过 USB 数据线。每个 App 只有一个主按钮，并随你的设备变化：**安装**、**更新**，或 **需要 iOS N**（打开历史版本）。也可以将 `.ipa` 文件拖到窗口任意位置。需要 Apple 的 USB 驱动，可通过 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k) 或 iTunes 获得。参见[安装指南](docs/INSTALL.zh-Hans.md#8-安装到-iphone-或-ipad)。 |
+| ⬇️ **下载队列** | 进度条、取消、中断后继续下载、在资源管理器中显示文件、开始前检查磁盘空间，全部完成后发送 Windows 通知。 |
 | 🕘 **历史版本** | 列出 Apple 仍保留的所有版本，解析版本号和发布日期，并下载你选择的那个版本。 |
-| 🛍️ **已购项目** | 你的 Apple ID 下载或购买过的所有 App，包括已从商店下架的 App。 |
+| 🛍️ **已购项目** | 你的 Apple ID 下载或购买过的所有 App，包括已从商店下架的 App。列表保存在本机，打开即可查看；支持筛选，并显示哪些 App 在 iPhone 上缺失或需要更新。可选择多个 App 一起下载或安装，或点击 **全部更新**；完成后会汇总哪些失败、原因是什么，并可重试。 |
 | ⭐ **收藏** | 在搜索、已购项目或详情页为 App 加星。每个 Apple ID 有独立的列表（保存在本机 `%LOCALAPPDATA%\IpaToolGui\favorites.json`），支持筛选、排序，刷新时会标出新版本。 |
 | 🔐 **Apple ID 登录** | 支持双重认证。会话已加密，密钥由 Windows DPAPI 保护。 |
-| 🤖 **终端与 AI 代理** | 可选择创建开始菜单快捷方式（在 Windows 搜索中找到应用），并将 ipatool 添加到用户 PATH，让终端或 AI 代理（Claude Code、Codex、Cursor…）使用你在应用中登录的会话运行 `ipatool`。详见[安装指南](docs/INSTALL.zh-Hans.md#10-在-ipatool-命令行中使用同一会话)。 |
+| 🤖 **终端与 AI 代理** | 可选择创建开始菜单快捷方式（在 Windows 搜索中找到应用），并将 ipatool 添加到用户 PATH，让终端或 AI 代理（Claude Code、Codex、Cursor…）使用你在应用中登录的会话运行 `ipatool`。详见[安装指南](docs/INSTALL.zh-Hans.md#11-在-ipatool-命令行中使用同一会话)。 |
 | 🎟️ **自动获取许可** | 像在 App Store 中一样，自动“获取”你尚未拥有的免费 App。绝不会购买付费 App。 |
 | 🌐 **5 种语言** | 自动跟随 Windows 语言；可随时切换，无需重启。 |
 | 🌗 **深色 / 浅色 / 跟随系统** | 默认跟随 Windows，包括窗口标题栏。 |
 | 🔄 **自动更新** | ipatool 会自动更新；IPA Tool GUI 有新版本时会通知你。 |
-| 🧾 **日志** | 记录每条 ipatool 命令及其输出，并隐藏密码、验证码和密码短语，方便提交问题报告。 |
+| 🧾 **日志** | 记录每条运行过的命令及其输出，并隐藏密码、验证码、密码短语和 iPhone 标识符，方便提交问题报告。 |
 
 ## 截图
 
 | 深色 | 浅色 |
 |---|---|
-| ![搜索，深色](docs/images/search-dark.png) | ![搜索，浅色](docs/images/search-light.png) |
-| ![设置，深色](docs/images/settings-dark.png) | ![App 详情，浅色](docs/images/detail-light.png) |
+| ![App 详情，深色](docs/images/detail-dark.png) | ![搜索页面与免费 App 排行，浅色](docs/images/search-light.png) |
+| ![iPhone 页面，深色](docs/images/iphone-dark.png) | ![App 详情，浅色](docs/images/detail-light.png) |
+| ![搜索，深色](docs/images/search-dark.png) | ![设置，浅色](docs/images/settings-light.png) |
 
 <details>
 <summary><b>登录与其他语言</b></summary>
@@ -85,7 +88,8 @@
 2. 首次启动时，应用会下载 ipatool（约 27 MB，几秒钟）。
 3. 点击 **登录**，输入 Apple ID 和密码；如果 Apple 要求，再输入双重认证验证码。
 4. 搜索 App 并点击 **下载 IPA**。文件保存在 `Downloads\IPA`。
-5. 在 **设置 → 外观** 中更改语言和主题。
+5. 要安装到 iPhone，请获取 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k)，用数据线连接 iPhone，然后打开 **iPhone** 页面。
+6. 在 **设置 → 外观** 中更改语言和主题。
 
 分步指南、卸载与故障排除：**[docs/INSTALL.zh-Hans.md](docs/INSTALL.zh-Hans.md)**。
 
@@ -93,6 +97,7 @@
 
 - Windows 10（1903 及以上）或 Windows 11，x64 或 ARM64。.NET Framework 4.8 已内置于 Windows。
 - 使用过 App Store 的 Apple ID。
+- 要安装到 iPhone 或 iPad：需要 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k) 或 iTunes 提供的 Apple USB 驱动。
 - 能访问 `github.com`、`itunes.apple.com` 以及 Apple 的 App Store 服务器。
 
 ## 常见问题
@@ -118,13 +123,19 @@
 <details>
 <summary><b>下载的 IPA 能安装吗？</b></summary>
 
-App Store 的 IPA 经过加密（FairPlay），并与下载它的 Apple ID 绑定，因此只能安装在 **登录了同一 Apple ID** 的设备上，例如通过 Apple Configurator。这些是 Apple 的原始构建，不是破解版。
+可以：连接 iPhone 或 iPad，然后点击 **安装**。App Store 的 IPA 经过加密（FairPlay），并与下载它的 Apple ID 绑定，因此只能在 **登录了同一 Apple ID** 的设备上使用。这些是 Apple 的原始构建，不是破解版。
+</details>
+
+<details>
+<summary><b>无法识别我的 iPhone</b></summary>
+
+请从 Microsoft Store 安装 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k)（或 iTunes）并打开一次：Windows 需要 Apple 的驱动才能与 iPhone 通信。然后用支持数据传输的线缆连接 iPhone，解锁并点按 **信任**。更多内容：[docs/INSTALL.zh-Hans.md](docs/INSTALL.zh-Hans.md#8-安装到-iphone-或-ipad)。
 </details>
 
 <details>
 <summary><b>按名称搜索时提示 <code>country code is invalid</code></b></summary>
 
-ipatool 2.8.1 通过 Apple 的一个接口查询 Apple ID 所在的国家/地区，而该接口已不再响应，因此按名称搜索会失败。对于 iPhone/iPad 和 Mac，应用会改为在 **设置 → App Store 国家/地区** 对应的公开 App Store 中搜索，并在结果上方注明。其他平台请用 Bundle ID 或 App ID 搜索。
+这是 ipatool 2.8.1 的问题，已在 2.8.2 中修复。请打开 **设置 → 检查并更新**。
 </details>
 
 <details>
@@ -139,7 +150,8 @@ exe 尚未进行代码签名，而新的未签名文件总会触发 SmartScreen�
 
 - 你的密码只会传给你电脑上运行的 `ipatool.exe`。应用 **不保存** 密码，也 **不会** 将其发送到其他地方。
 - ipatool 会加密保存会话；加密密钥随机生成，并由 Windows DPAPI 保护。
-- 应用只与 GitHub（ipatool 和更新检查）以及 Apple（App Store、iTunes Lookup/Search）通信。没有统计分析，也没有遥测。
+- 应用从 iPhone 读取的内容（名称、型号、iOS 版本、存储空间、已安装的 App）只保留在你的电脑上。
+- 应用只与 GitHub（ipatool、iPhone 工具和更新检查）以及 Apple（App Store、iTunes Lookup/Search）通信。没有统计分析，也没有遥测。
 
 详细信息及漏洞报告方式：[SECURITY.zh-Hans.md](SECURITY.zh-Hans.md)。
 
@@ -151,13 +163,18 @@ exe 尚未进行代码签名，而新的未签名文件总会触发 SmartScreen�
 git clone https://github.com/DuyTaDinh/ipatool-gui.git
 cd ipatool-gui
 ./build.ps1                 # → dist\IpaToolGui.exe
+dotnet test tests/IpaToolGui.Tests
 ```
 
-每次 push 都会由 GitHub Actions 构建。推送 `vX.Y.Z` 标签会发布包含 `IpaToolGui.exe`、其 `.sha256` 文件和来源证明的新版本。
+测试使用 ipatool 和 iPhone 工具的替身（`tests/FakeTools`），因此不需要 Apple ID 或 iPhone。将环境变量 `IPATOOLGUI_DATA` 设为一个空文件夹，即可试用某个构建而不影响真实数据。
+
+每次 push 都会由 GitHub Actions 构建并运行测试。推送 `vX.Y.Z` 标签会发布包含 `IpaToolGui.exe`、其 `.sha256` 文件和来源证明的新版本。iPhone 工具有单独的工作流 [device-tools.yml](.github/workflows/device-tools.yml)，文件开头的注释说明了如何发布新版本。
 
 ```
 src/IpaToolGui/
 ├─ MainWindow.xaml(.cs)   界面与应用流程
+│  ├─ .Purchases.cs       已购项目：缓存、筛选、标签、多选
+│  └─ .Device.cs          iPhone 页面与安装队列
 ├─ Languages/*.json       界面字符串，每种语言一个文件
 ├─ Themes/                Colors.Dark/Light.xaml（配色）+ Theme.xaml（样式）
 ├─ Controls/Spinner       加载动画
@@ -166,6 +183,10 @@ src/IpaToolGui/
    ├─ IpaTool.cs          运行 ipatool（--format json）并解析输出
    ├─ Updater.cs          查找/下载/校验/安装 ipatool；检查 GUI 更新
    ├─ Itunes.cs           iTunes Lookup/Search API：商店信息、截图、备用搜索
+   ├─ DeviceTools.cs      运行 ideviceinfo / ideviceinstaller；下载并校验这些工具
+   ├─ Usbmux.cs           向 Apple 驱动查询已连接的设备
+   ├─ AppStatus.cs        比较版本并决定每个 App 的主按钮
+   ├─ PurchaseCache.cs    按 Apple ID 保存的已购项目列表
    ├─ Loc.cs              本地化 + XAML 标记扩展 {l:Tr key}
    ├─ ThemeManager.cs     深色/浅色/跟随系统主题，深色标题栏
    ├─ FolderPicker.cs     新版 Windows 文件夹选择对话框
@@ -180,11 +201,12 @@ src/IpaToolGui/
 - **文档：** 每份文档都有英文版（`NAME.md`）、越南语版（`NAME.vi.md`）和简体中文版（`NAME.zh-Hans.md`），并在文件开头互相链接。修改其中一个时，请同时更新其他版本。`CHANGELOG.md`、`LICENSE` 和 `THIRD_PARTY_NOTICES.md` 只有英文版。
 - **问题报告：** 使用 [Bug report](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) 模板并附上 **日志**（切勿附上密码）。
 - **ipatool 本身的问题**（命令行也出现同样的错误）：请到 [majd/ipatool](https://github.com/majd/ipatool/issues) 报告。
-- **Pull request：** 确保 `./build.ps1` 能成功运行，描述所做的更改，界面改动请附截图。
+- **Pull request：** 确保 `./build.ps1` 和测试都能通过，描述所做的更改，界面改动请附截图。
 
 ## 许可与致谢
 
 - 本项目基于 **[MIT 许可证](LICENSE)** 发布。
-- [ipatool](https://github.com/majd/ipatool) © Majd Alfhaily，MIT 许可证。本应用 **不** 捆绑 ipatool，而是在运行时下载官方版本。参见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- [ipatool](https://github.com/majd/ipatool) © Majd Alfhaily，MIT 许可证。本应用 **不** 捆绑 ipatool，而是在运行时下载官方版本。
+- 安装到 iPhone 的功能使用 [libimobiledevice](https://libimobiledevice.org) 的命令行工具（LGPL-2.1 / GPL-2.0），同样在需要时下载，并作为独立程序运行。参见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - 本项目与 Apple Inc. **无关联，也未获得其认可或赞助**。Apple、App Store、Apple ID、iPhone、iPad 和 Mac 是 Apple Inc. 的商标。
 - 请只下载你的 Apple ID 有权获取的 App（免费或已购买），并遵守 Apple 的条款。作者不对滥用行为负责。
