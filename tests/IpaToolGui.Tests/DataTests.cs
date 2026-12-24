@@ -43,6 +43,9 @@ namespace IpaToolGui.Tests
                 Assert.IsNull(PurchaseCache.Load(dir, "me@example.com", "macos"));
                 Assert.IsNotNull(PurchaseCache.Load(dir, "other@example.com", ""));
                 PurchaseCache.Delete(dir, "me@example.com"); // nothing left: not an error
+                PurchaseCache.DeleteAll(dir);
+                Assert.IsNull(PurchaseCache.Load(dir, "other@example.com", ""));
+                Directory.CreateDirectory(dir);
             }
             finally { Directory.Delete(dir, true); }
         }

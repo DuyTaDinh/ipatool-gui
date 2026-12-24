@@ -6,6 +6,7 @@ using IpaToolGui.Models;
 
 namespace IpaToolGui.Services
 {
+    /// <summary>In ascending order: with several devices, the one that is closest to being usable counts.</summary>
     public enum DeviceStatus
     {
         /// <summary>Nothing answers on the usbmux port: Apple's driver isn't installed or isn't running.</summary>
@@ -13,9 +14,10 @@ namespace IpaToolGui.Services
         NoDevice,
         /// <summary>A device is plugged in but the iPhone tools haven't been downloaded yet.</summary>
         ToolsMissing,
+        /// <summary>Refused ("Don't Trust") or unreadable. Only asking again on purpose can change that.</summary>
+        Error,
         /// <summary>Locked, or "Trust This Computer" hasn't been tapped.</summary>
         NotTrusted,
-        Error,
         Ready,
     }
 

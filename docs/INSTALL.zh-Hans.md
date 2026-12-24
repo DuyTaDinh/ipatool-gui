@@ -172,7 +172,7 @@ App Store 的 IPA 只能在 **登录了下载所用 Apple ID** 的设备上使�
 
 1. 如果开启过 **添加到开始菜单和 PATH**，请先在 **设置 → ipatool** 中取消勾选。（或者之后从开始菜单删除 `IPA Tool GUI`，并在 Windows 搜索 *编辑账户的环境变量* → **Path** → 删除 `...\IpaToolGui\bin`。）
 2. 删除 `IpaToolGui.exe`。
-3. 删除 `%LOCALAPPDATA%\IpaToolGui`（ipatool、iPhone 工具、设置和已保存的列表）。
+3. 删除 `%LOCALAPPDATA%\IpaToolGui`（ipatool、iPhone 工具、设置和已保存的列表）；如果存在 `%PROGRAMDATA%\IpaToolGui`，也一并删除。
 4. *（可选）* 先在应用中退出登录，或删除 `%USERPROFILE%\.ipatool` 以移除会话。
 5. 已下载的 IPA 文件保留在 `Downloads\IPA` 中，可自行保留或删除。
 
@@ -201,6 +201,6 @@ App Store 的 IPA 只能在 **登录了下载所用 Apple ID** 的设备上使�
 | “Apple 的 USB 驱动未运行” | 未安装 Apple 设备 / iTunes，或从未打开过 | 安装 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k)，打开一次，然后点击 **重新检查** |
 | 已连接 iPhone，但页面仍显示“连接你的 iPhone 或 iPad” | 仅充电线缆、使用了集线器，或 iPhone 已锁定 | 换一根线直接连接电脑，并解锁 iPhone |
 | “你的 iPhone 拒绝了该 App 的签名” | iPhone 登录的 Apple ID 与下载 IPA 的不同，或文件被修改过 | 在 iPhone 的 App Store 中登录同一 Apple ID |
-| “此版本的 App 需要更新的系统” | IPA 需要更新的 iOS | **历史版本** → 选择更早的版本 |
+| “此版本的 App 需要比你的 iPhone 更新的系统” | IPA 要求更高版本的 iOS | **历史版本** → 选择更早的版本 |
 
 仍未解决？打开 **日志 → 复制**，然后创建一个 [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) 并附上日志。日志已隐藏密码、验证码和 iPhone 标识符，但如果不想公开邮箱，请将其删除。

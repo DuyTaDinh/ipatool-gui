@@ -74,9 +74,11 @@ namespace IpaToolGui.Services
             Path.Combine(AccountFolder(folder, account), (string.IsNullOrEmpty(platform) ? "all" : platform) + ".json");
 
         /// <summary>Signing out removes the list: it says what the person bought, and it is quick to load again.</summary>
-        public static void Delete(string folder, string account)
+        public static void Delete(string folder, string account) => DeleteAll(AccountFolder(folder, account));
+
+        public static void DeleteAll(string folder)
         {
-            try { Directory.Delete(AccountFolder(folder, account), true); }
+            try { Directory.Delete(folder, true); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { /* nothing saved, or in use */ }
         }
 

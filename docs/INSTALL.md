@@ -172,7 +172,7 @@ On Windows, ipatool encrypts its session with a *keychain passphrase*. The app g
 
 1. If you turned on **Add to the Start menu and PATH**, untick it in **Settings → ipatool** first. (Or later: delete `IPA Tool GUI` from the Start menu, and Windows search → *Edit environment variables for your account* → **Path** → remove `...\IpaToolGui\bin`.)
 2. Delete `IpaToolGui.exe`.
-3. Delete `%LOCALAPPDATA%\IpaToolGui` (ipatool, the iPhone tools, settings and saved lists).
+3. Delete `%LOCALAPPDATA%\IpaToolGui` (ipatool, the iPhone tools, settings and saved lists) and, if it exists, `%PROGRAMDATA%\IpaToolGui`.
 4. *(Optional)* Sign out in the app first, or delete `%USERPROFILE%\.ipatool` to remove the session.
 5. Downloaded IPA files stay in `Downloads\IPA`; keep or delete them as you like.
 

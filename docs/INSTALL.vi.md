@@ -172,7 +172,7 @@ Trên Windows, ipatool mã hóa phiên đăng nhập bằng một *keychain pass
 
 1. Nếu đã bật **Thêm vào Start Menu và PATH**, bỏ tích trong **Cài đặt → ipatool** trước. (Hoặc làm sau: xoá `IPA Tool GUI` khỏi Start Menu, và tìm *Edit environment variables for your account* trong Windows → **Path** → xoá dòng `...\IpaToolGui\bin`.)
 2. Xóa file `IpaToolGui.exe`.
-3. Xóa thư mục `%LOCALAPPDATA%\IpaToolGui` (chứa ipatool, bộ công cụ iPhone, cài đặt và các danh sách đã lưu).
+3. Xóa thư mục `%LOCALAPPDATA%\IpaToolGui` (chứa ipatool, bộ công cụ iPhone, cài đặt và các danh sách đã lưu) và `%PROGRAMDATA%\IpaToolGui` nếu có.
 4. *(Tùy chọn)* Đăng xuất trong app trước, hoặc xóa `%USERPROFILE%\.ipatool` để xóa phiên đăng nhập.
 5. File IPA đã tải nằm trong `Downloads\IPA`, giữ hay xóa tùy bạn.
 

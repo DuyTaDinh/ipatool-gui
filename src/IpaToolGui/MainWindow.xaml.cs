@@ -117,6 +117,7 @@ namespace IpaToolGui
             SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
             Closed += (s, e) => SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
 
+            if (AppPaths.IsCustomRoot) SetupPathCheck.IsChecked = false; // a trial must not change the real Start menu and PATH
             Bind(LatestVerText, "ipatool_not_checked");
             ApplySettingsToUi();
             SetAccount(null, null);
@@ -720,7 +721,7 @@ namespace IpaToolGui
             if (NavSearch.IsChecked == true) _ = SearchBox.Text.Trim().Length > 0 ? SearchAsync() : LoadChartsAsync();
             else if (NavFavorites.IsChecked == true) _ = RefreshFavoritesAsync(force: true);
             else if (NavPurchases.IsChecked == true && PurchaseLoadButton.IsEnabled) PurchaseLoad_Click(this, null);
-            else if (NavDevice.IsChecked == true) _ = PollDeviceAsync(force: true);
+            else if (NavDevice.IsChecked == true) _ = PollDeviceAsync(Poll.User);
             else if (NavDownloads.IsChecked == true) ScanDownloadFolder();
             return true;
         }
@@ -1468,7 +1469,8 @@ namespace IpaToolGui
             var dup = _jobs.FirstOrDefault(j => j.CanCancel && j.App.BundleText == app.BundleText && j.VersionId == versionId);
             if (dup != null)
             {
-                if (install && !dup.InstallWhenDone)
+                // The latest request decides where it goes, until the installation itself has started.
+                if (install && dup.Install != InstallState.Waiting && dup.Install != InstallState.Running)
                 {
                     dup.InstallWhenDone = true;
                     dup.Target = _device;
@@ -1734,7 +1736,10 @@ namespace IpaToolGui
             }
 
             foreach (var stale in _jobs.Where(j => j.State == JobState.Done && !j.CanCancel && j.OutputPath != null && !File.Exists(j.OutputPath)).ToList())
+            {
                 _jobs.Remove(stale);
+                ForgetJob(stale);
+            }
 
             var known = new HashSet<string>(_jobs.Where(j => j.OutputPath != null).Select(j => j.OutputPath), StringComparer.OrdinalIgnoreCase);
             var added = new List<AppItem>();
@@ -1982,7 +1987,7 @@ namespace IpaToolGui
             try
             {
                 if (Directory.Exists(AppPaths.IpaToolStateDir)) Directory.Delete(AppPaths.IpaToolStateDir, true);
-                PurchaseCache.Delete(AppPaths.PurchasesDir, _accountEmail);
+                PurchaseCache.DeleteAll(AppPaths.PurchasesDir); // the account may already be unknown here
                 SetAccount(null, null);
                 ShowToast(Loc.T("toast_reset"), ToastKind.Success);
                 await RefreshAccountAsync();

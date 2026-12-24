@@ -86,7 +86,12 @@ jobs:
           while read -r package; do
             version=$(pacman -Q "$package" | awk '{print $2}')
             base=$(awk '/^%BASE%$/ { getline; print; exit }' "/var/lib/pacman/local/$package-$version/desc")
-            echo "$package $version  https://repo.msys2.org/mingw/sources/$base-$version.src.tar.zst" >> pkg/SOURCES.txt
+            url="https://repo.msys2.org/mingw/sources/$base-$version.src.tar.zst"
+            echo "$package $version  $url" >> pkg/SOURCES.txt
+            # GPL and LGPL want the source next to the download, not just a link to it. (No grep -q: it can break the pipe.)
+            if pacman -Qi "$package" | grep '^Licenses.*GPL' > /dev/null; then
+              curl -fsSL --retry 3 -o "sources/$base-$version.src.tar.zst" "$url"
+            fi
             short=${package#mingw-w64-ucrt-x86_64-}
             if [ -d "$MINGW_PREFIX/share/licenses/$short" ]; then
               while read -r f; do cp "$f" "pkg/$short-$(basename "$f" .txt).txt"; done < <(find "$MINGW_PREFIX/share/licenses/$short" -type f)

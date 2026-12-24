@@ -136,7 +136,7 @@ internal static class Program
                 var id = long.Parse(After(args, "-i") ?? "0");
                 var app = Apps.FirstOrDefault(a => a.Id == id);
                 if (app?.Behaviour == "download-fails") return Error("temporarily unavailable");
-                for (int p = 0; p <= 100; p += 20) { Console.Write("\rdownloading " + p + "% |####| (" + p + "/100 MB, 25 MB/s)"); Thread.Sleep(60); }
+                for (int p = 0; p <= 100; p += 20) { Console.Write("\rdownloading " + p + "% |####| (" + p + "/100 MB, 25 MB/s)"); Thread.Sleep(On("FAKE_SLOW_DOWNLOAD") ? 1000 : 60); }
                 var version = After(args, "--external-version-id") is string ext ? "1." + ext : app?.Version ?? "1.0";
                 var file = Path.Combine(After(args, "-o"), id + "_" + version + ".ipa");
                 // Tells the fake phone how to react and what it got.
@@ -165,7 +165,7 @@ internal static class Program
 
     private static string S(string s) => "<string>" + WebUtility.HtmlEncode(s) + "</string>";
 
-    /// <summary>Any UDID that starts like a real one is a phone. One that ends in C0C0 waits for "Trust", FFFF isn't there.</summary>
+    /// <summary>Any UDID that starts like a real one is a phone. One that ends in C0C0 waits for "Trust", D0D0 was told "Don't Trust", FFFF isn't there.</summary>
     private static bool IsPhone(string udid) => udid != null && udid.StartsWith("00008120-") && !udid.EndsWith("FFFF");
 
     private static int Info(string[] args)
@@ -174,6 +174,11 @@ internal static class Program
         if (!IsPhone(udid))
         {
             Console.Error.WriteLine("ERROR: Device " + udid + " not found!");
+            return -1;
+        }
+        if (udid.EndsWith("D0D0"))
+        {
+            Console.Error.WriteLine("ERROR: Could not connect to lockdownd: User denied pairing (-18)");
             return -1;
         }
         if (On("FAKE_UNTRUSTED") || udid.EndsWith("C0C0"))

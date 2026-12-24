@@ -18,6 +18,7 @@ namespace IpaToolGui.Tests
         private const string PhoneA = "00008120-000A1B2C3D4E5F60";
         private const string PhoneB = "00008120-00000000000000BB";
         private const string LockedPhone = "00008120-000000000000C0C0";
+        private const string RefusedPhone = "00008120-000000000000D0D0";
 
         // App IDs that don't exist, so the store lookup can't change versions or requirements.
         private const string Apps = @"
@@ -47,10 +48,15 @@ namespace IpaToolGui.Tests
                 () => Named<TextBlock>("DeviceGuideTitle").Text);
             Open("NavPurchases");
             Until(() => Owned.Count() == 8 && Named<Button>("PurchaseLoadButton").IsEnabled, "8 owned apps are loaded", () => Named<TextBlock>("PurchaseInfoText").Text);
-            // The phone forgets what earlier tests installed.
-            foreach (var f in Directory.GetFiles(Data, "phone-*.txt")) File.Delete(f);
-            Do(() => Invoke("PollDeviceAsync", true));
-            Until(() => Named<Border>("PurchaseTabs").IsVisible && App("Beta").OnDevice == null && App("Alpha").OnDevice?.Version == "1.0", "the app list was read again");
+            // The phone forgets what earlier tests installed. Not while the app reads it: the file would be in use.
+            Until(() =>
+            {
+                if (Busy) return false;
+                foreach (var f in Directory.GetFiles(Data, "phone-*.txt")) File.Delete(f);
+                Poll("User");
+                return true;
+            }, "the phone is asked again");
+            Until(() => !Busy && Named<Border>("PurchaseTabs").IsVisible && Owned.Count(a => a.OnDevice != null) == 2, "only Alpha and Eta are on the phone");
         }
 
         [TestCleanup]
@@ -70,6 +76,14 @@ namespace IpaToolGui.Tests
         /// <summary>For the few actions that need a dialog or a mouse in real life.</summary>
         private static void Invoke(string method, params object[] args) =>
             typeof(MainWindow).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(Window, args);
+
+        private static void Poll(string kind) =>
+            Invoke("PollDeviceAsync", Enum.Parse(typeof(MainWindow).GetNestedType("Poll", BindingFlags.NonPublic), kind));
+
+        private static bool Flag(string field) => (bool)typeof(MainWindow).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Window);
+
+        /// <summary>The app is talking to the phone.</summary>
+        private static bool Busy => Flag("_devicePolling") || Flag("_installing");
 
         private static void Install(params string[] names)
         {
@@ -203,6 +217,43 @@ namespace IpaToolGui.Tests
             Do(() => Invoke("InstallFiles", new object[] { new[] { ipa } }));
             Until(() => Job("của tôi").Install == InstallState.Done, "the dropped file is installed", AllJobs);
             StringAssert.StartsWith(File.ReadAllLines(InstallLog).Last(), PhoneA);
+
+            // The name doesn't say which version it is, but it is clear where it went.
+            Assert.IsFalse(Get(() => Job("của tôi").OfferInstall));
+            Driver.Phones = new[] { PhoneB };
+            Until(() => Job("của tôi").OfferInstall, "it can be installed on phone B");
+        }
+
+        [TestMethod]
+        public void A_second_install_of_a_file_that_fails_can_be_tried_again()
+        {
+            var ipa = Ipa("four.ipa");
+            Do(() => Invoke("InstallFiles", new object[] { new[] { ipa } }));
+            Until(() => Job("four").Install == InstallState.Done, "the file is installed", AllJobs);
+            Assert.IsFalse(Get(() => Job("four").OfferInstall));
+            File.WriteAllText(ipa, "too-new");
+            Do(() => Invoke("InstallFiles", new object[] { new[] { ipa } }));
+            Until(() => Job("four").Install == InstallState.Failed, "the phone refuses it now", AllJobs);
+            Assert.IsTrue(Get(() => Job("four").OfferInstall));
+        }
+
+        [TestMethod]
+        public void Asking_again_with_another_phone_during_the_download_installs_it_there()
+        {
+            Environment.SetEnvironmentVariable("FAKE_SLOW_DOWNLOAD", "1");
+            try
+            {
+                Install("Theta");
+                Until(() => Jobs.Any() && Job("Theta").State == JobState.Running, "Theta is being downloaded", AllJobs);
+                Driver.Phones = new[] { PhoneB };
+                Do(() => Poll("Timer"));
+                Until(() => Named<TextBlock>("DeviceName").Text == "Second iPhone", "phone B is ready");
+                Install("Theta");
+                Assert.AreEqual(JobState.Running, Get(() => Job("Theta").State), "still being downloaded");
+                Until(() => Job("Theta").Install == InstallState.Done, "Theta is installed", AllJobs, 30);
+                StringAssert.StartsWith(File.ReadAllLines(InstallLog).Last(), PhoneB);
+            }
+            finally { Environment.SetEnvironmentVariable("FAKE_SLOW_DOWNLOAD", null); }
         }
 
         [TestMethod]
@@ -212,8 +263,43 @@ namespace IpaToolGui.Tests
             Until(() => !Named<Border>("DeviceCard").IsVisible && Named<TextBlock>("DeviceGuideTitle").Text == "Connect your iPhone or iPad", "the phone is gone");
             Driver.Phones = new[] { LockedPhone, PhoneA };
             Until(() => Get(() => App("Alpha").Primary) == PrimaryAction.Update, "the ready phone is used");
-            Driver.Phones = new[] { LockedPhone };
-            Until(() => Named<TextBlock>("DeviceGuideTitle").Text == "Unlock the device and tap Trust", "the page asks for Trust");
+            Driver.Phones = new[] { RefusedPhone, LockedPhone };
+            Until(() => Named<TextBlock>("DeviceGuideTitle").Text == "Unlock the device and tap Trust", "the page asks for Trust, although the other one was refused");
+            Driver.Phones = new[] { RefusedPhone };
+            Until(() => Named<TextBlock>("DeviceGuideTitle").Text == "Couldn't read the device", "the page says that it was refused");
+            Assert.AreEqual(1, Get(() => Named<TextBox>("LogBox").Text).Split(new[] { "User denied pairing" }, StringSplitOptions.None).Length - 1, "it is asked once, not every 3 seconds");
+        }
+
+        [TestMethod]
+        public void One_failed_answer_does_not_drop_a_working_phone()
+        {
+            Environment.SetEnvironmentVariable("FAKE_UNTRUSTED", "1");
+            try
+            {
+                Do(() => Poll("Refresh"));
+                Until(() => !Busy, "the phone was asked");
+                Assert.AreEqual(PrimaryAction.Update, Get(() => App("Alpha").Primary));
+                StringAssert.Contains(Get(() => Named<TextBox>("LogBox").Text), "Pairing dialog response pending");
+                Do(() => Poll("User"));
+                Until(() => App("Alpha").Primary == PrimaryAction.Download, "asking on purpose shows the real state");
+            }
+            finally { Environment.SetEnvironmentVariable("FAKE_UNTRUSTED", null); }
+        }
+
+        [TestMethod]
+        public void The_summary_never_offers_a_job_that_left_the_list()
+        {
+            Install("Delta", "Epsilon", "Beta");
+            Until(() => Named<Border>("BatchBanner").IsVisible, "the summary is shown", AllJobs);
+            Assert.AreEqual("Retry failed (2)", Get(() => (string)Named<Button>("BatchRetry").Content));
+
+            File.Delete(Get(() => Job("Delta").OutputPath)); // the user tidies up in Explorer
+            Open("NavSettings");
+            Open("NavDownloads");
+            Assert.AreEqual("Retry failed (1)", Get(() => (string)Named<Button>("BatchRetry").Content));
+            Assert.IsFalse(Text("BatchText").Contains("Delta"));
+            Do(() => Invoke("JobRemove_Click", new Button { Tag = Job("Epsilon") }, null));
+            Assert.IsFalse(Visible("BatchBanner"));
         }
 
         [TestMethod]

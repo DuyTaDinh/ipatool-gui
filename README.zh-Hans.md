@@ -58,7 +58,7 @@
 | 🌐 **5 种语言** | 自动跟随 Windows 语言；可随时切换，无需重启。 |
 | 🌗 **深色 / 浅色 / 跟随系统** | 默认跟随 Windows，包括窗口标题栏。 |
 | 🔄 **自动更新** | ipatool 会自动更新；IPA Tool GUI 有新版本时会通知你。 |
-| 🧾 **日志** | 记录每条运行过的命令及其输出，并隐藏密码、验证码、密码短语和 iPhone 标识符，方便提交问题报告。 |
+| 🧾 **日志** | 记录运行过的 ipatool 命令及其输出、安装过程和 iPhone 工具的错误，并隐藏密码、验证码、密码短语和 iPhone 标识符，方便提交问题报告。 |
 
 ## 截图
 
@@ -166,9 +166,9 @@ cd ipatool-gui
 dotnet test tests/IpaToolGui.Tests
 ```
 
-测试使用 ipatool 和 iPhone 工具的替身（`tests/FakeTools`），因此不需要 Apple ID 或 iPhone。将环境变量 `IPATOOLGUI_DATA` 设为一个空文件夹，即可试用某个构建而不影响真实数据。
+测试使用 ipatool 和 iPhone 工具的替身（`tests/FakeTools`），因此不需要 Apple ID 或 iPhone。将环境变量 `IPATOOLGUI_DATA` 设为一个空文件夹，可让该构建使用独立的设置和列表。Apple ID 会话（`%USERPROFILE%\.ipatool`）仍是共用的：在其中登录、退出登录或重置会话会影响真实会话。
 
-每次 push 都会由 GitHub Actions 构建并运行测试。推送 `vX.Y.Z` 标签会发布包含 `IpaToolGui.exe`、其 `.sha256` 文件和来源证明的新版本。iPhone 工具有单独的工作流 [device-tools.yml](.github/workflows/device-tools.yml)，文件开头的注释说明了如何发布新版本。
+每个 pull request 以及每次推送到 `main` 都会由 GitHub Actions 构建并运行测试。推送 `vX.Y.Z` 标签会发布包含 `IpaToolGui.exe`、其 `.sha256` 文件和来源证明的新版本。iPhone 工具有单独的工作流 [device-tools.yml](.github/workflows/device-tools.yml)，文件开头的注释说明了如何发布新版本。
 
 ```
 src/IpaToolGui/

@@ -62,6 +62,8 @@ namespace IpaToolGui.Tests
         {
             Environment.SetEnvironmentVariable("FAKE_UNTRUSTED", "1");
             Assert.AreEqual(DeviceStatus.NotTrusted, (await _tools.GetInfoAsync(Udid)).Status);
+            Environment.SetEnvironmentVariable("FAKE_UNTRUSTED", null);
+            Assert.AreEqual(DeviceStatus.Error, (await _tools.GetInfoAsync("00008120-000000000000D0D0")).Status, "refused: don't keep asking");
         }
 
         [TestMethod]

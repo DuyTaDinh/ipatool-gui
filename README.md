@@ -58,7 +58,7 @@
 | 🌐 **5 languages** | Follows your Windows language automatically; switch at any time without restarting. |
 | 🌗 **Dark / Light / System theme** | Follows Windows by default, including the window title bar. |
 | 🔄 **Auto-update** | ipatool updates itself; the app tells you when a new IPA Tool GUI release is out. |
-| 🧾 **Log** | Every command that ran and its output, with passwords, 2FA codes, passphrases and your iPhone's ID hidden. Handy for bug reports. |
+| 🧾 **Log** | The ipatool commands that ran and their output, the installations and any errors of the iPhone tools, with passwords, 2FA codes, passphrases and your iPhone's ID hidden. Handy for bug reports. |
 
 ## Screenshots
 
@@ -165,9 +165,9 @@ cd ipatool-gui
 dotnet test tests/IpaToolGui.Tests
 ```
 
-The tests use stand-ins for ipatool and the iPhone tools (`tests/FakeTools`), so they need neither an Apple ID nor an iPhone. Set `IPATOOLGUI_DATA` to an empty folder to try a build without touching your real settings.
+The tests use stand-ins for ipatool and the iPhone tools (`tests/FakeTools`), so they need neither an Apple ID nor an iPhone. Set `IPATOOLGUI_DATA` to an empty folder to give a build its own settings and lists. The Apple ID session (`%USERPROFILE%\.ipatool`) is still shared: signing in, signing out or resetting it there affects your real one.
 
-GitHub Actions builds and tests every push. Pushing a `vX.Y.Z` tag publishes a release with `IpaToolGui.exe`, its `.sha256` and a provenance attestation. The iPhone tools have their own workflow, [device-tools.yml](.github/workflows/device-tools.yml); the comment at its top explains how to publish a new version.
+GitHub Actions builds and tests every pull request and every push to `main`. Pushing a `vX.Y.Z` tag publishes a release with `IpaToolGui.exe`, its `.sha256` and a provenance attestation. The iPhone tools have their own workflow, [device-tools.yml](.github/workflows/device-tools.yml); the comment at its top explains how to publish a new version.
 
 ```
 src/IpaToolGui/

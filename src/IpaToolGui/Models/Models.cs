@@ -253,7 +253,7 @@ namespace IpaToolGui.Models
         public string DeviceKind { get => _deviceKind; set { Set(ref _deviceKind, value); RaiseState(); } }
 
         private bool _onDevice;
-        /// <summary>The device already has exactly this version.</summary>
+        /// <summary>The device already has what is in this file.</summary>
         public bool OnDevice { get => _onDevice; set { Set(ref _onDevice, value); Raise(nameof(OfferInstall)); } }
 
         private void RaiseState()
@@ -309,8 +309,7 @@ namespace IpaToolGui.Models
         public bool ShowProgress => CanCancel;
         public bool IsIpa => OutputPath != null && OutputPath.EndsWith(".ipa", StringComparison.OrdinalIgnoreCase);
         public bool CanInstall => DeviceKind != null && State == JobState.Done && !Installing && IsIpa;
-        /// <summary>Show the install button, unless the app is on the device. A file that doesn't say its version counts as there once installed.</summary>
-        public bool OfferInstall => CanInstall && !OnDevice && (FileVersion != null || Install != InstallState.Done);
+        public bool OfferInstall => CanInstall && !OnDevice;
         public string InstallLabel => DeviceKind == null ? "" : Loc.F("card_install", DeviceKind);
 
         private double _progress;

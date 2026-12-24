@@ -45,8 +45,9 @@ them as separate processes.
 | `libimobiledevice` (with `ideviceinfo`), `libplist`, `libimobiledevice-glue`, `libusbmuxd`, `libtatsu` | LGPL-2.1-or-later |
 | OpenSSL, libzip and the other libraries they load | see the `*.txt` files in the package |
 
-Each of those releases contains the complete corresponding source (`device-tools-src.tar`), and the package lists
-the exact commits and library versions in `SOURCES.txt` next to the license texts.
+Each of those releases contains the complete corresponding source of the GPL and LGPL components
+(`device-tools-src.tar`). `SOURCES.txt` in the package lists the exact commits and versions, and where to download the
+sources of the other libraries, next to the license texts.
 
 ## Apple services and trademarks
 

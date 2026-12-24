@@ -108,7 +108,7 @@ namespace IpaToolGui.Services
 
         /// <summary>
         /// Reads name, model, OS and storage. The first call on a new PC makes the iPhone ask
-        /// "Trust This Computer?"; until it is accepted this returns <see cref="DeviceStatus.NotTrusted"/>.
+        /// "Trust This Computer?"; until that is answered this returns <see cref="DeviceStatus.NotTrusted"/>.
         /// </summary>
         public async Task<(DeviceStatus Status, DeviceInfo Info, string Detail)> GetInfoAsync(string udid, CancellationToken ct = default)
         {
@@ -117,7 +117,9 @@ namespace IpaToolGui.Services
             if (r.ExitCode != 0 || values.Count == 0)
             {
                 var detail = r.LastError;
-                return (ErrorKey(detail) == "dev_err_trust" ? DeviceStatus.NotTrusted : DeviceStatus.Error, null, detail);
+                // After "Don't Trust" waiting is useless, and asking again would show the prompt again.
+                var waiting = ErrorKey(detail) == "dev_err_trust" && detail.IndexOf("denied", StringComparison.OrdinalIgnoreCase) < 0;
+                return (waiting ? DeviceStatus.NotTrusted : DeviceStatus.Error, null, detail);
             }
 
             var info = new DeviceInfo
@@ -235,6 +237,8 @@ namespace IpaToolGui.Services
                 acl.SetAccessRuleProtection(true, false);
                 acl.AddAccessRule(new FileSystemAccessRule(WindowsIdentity.GetCurrent().User, FileSystemRights.FullControl,
                     InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+                // The parent keeps ProgramData's rights: CreateDirectory would give it the private ones too, and shut out other users.
+                Directory.CreateDirectory(Path.GetDirectoryName(AsciiFolder));
                 Directory.CreateDirectory(AsciiFolder, acl);
             }
             var target = Path.Combine(AsciiFolder, Guid.NewGuid().ToString("N") + ".ipa");
@@ -330,7 +334,11 @@ namespace IpaToolGui.Services
                 }
             }
 
-            if (log) foreach (var l in result.Errors) Output?.Invoke(l);
+            if (log)
+            {
+                foreach (var l in result.Errors) Output?.Invoke(l);
+                if (result.ExitCode != 0 && result.Errors.Count == 0 && !result.Cancelled) Output?.Invoke(result.LastError);
+            }
             return result;
         }
 

@@ -19,8 +19,8 @@ namespace IpaToolGui
         private readonly DeviceTools _deviceTools = new DeviceTools(AppPaths.DeviceToolsDir);
         private DispatcherTimer _deviceTimer;
         private DeviceStatus _deviceStatus = DeviceStatus.NoDevice;
-        /// <summary>The devices that were plugged in when their state was last read.</summary>
-        private string _pluggedIn;
+        /// <summary>Devices that said no or couldn't be read, with the reason. Left alone until they are plugged in again.</summary>
+        private readonly Dictionary<string, string> _refused = new Dictionary<string, string>();
         /// <summary>The device, only while it is ready to use.</summary>
         private DeviceInfo _device;
         /// <summary>User apps on the device by bundle ID; null until the list has been read.</summary>
@@ -50,16 +50,28 @@ namespace IpaToolGui
 
         // ------------------------------------------------------------------ detection
 
-        /// <summary>Asking Apple's driver for the device list is cheap; the tools only run when the answer changed.</summary>
-        private async Task PollDeviceAsync(bool force = false)
+        private enum Poll
+        {
+            /// <summary>Every few seconds: notices devices that come and go.</summary>
+            Timer,
+            /// <summary>The app wants fresh values. A device that works stays, whatever happens.</summary>
+            Refresh,
+            /// <summary>"Check again": forgets what is known and asks everything anew.</summary>
+            User,
+        }
+
+        /// <summary>Asking Apple's driver for the device list is cheap; the tools only run when something may have changed.</summary>
+        private async Task PollDeviceAsync(Poll kind = Poll.Timer)
         {
             if (_devicePolling || _deviceToolsBusy) return;
             _devicePolling = true;
+            if (kind == Poll.User && !_closing) _deviceTimer.Start();
             try
             {
                 var usb = (await Usbmux.ListAsync())?.Where(d => d.IsUsb).Select(d => d.Udid).ToList();
                 if (usb == null || usb.Count == 0)
                 {
+                    _refused.Clear();
                     SetDevice(usb == null ? DeviceStatus.NoDriver : DeviceStatus.NoDevice, null, null);
                     return;
                 }
@@ -70,33 +82,53 @@ namespace IpaToolGui
                     return;
                 }
 
-                if (force) _deviceAppsFailures = 0;
-                else if (_device != null && usb.Contains(_device.Udid))
+                if (kind != Poll.User && _device != null && usb.Contains(_device.Udid))
                 {
-                    if (_deviceApps == null && _deviceAppsFailures < 3) await LoadDeviceAppsAsync();
+                    if (kind == Poll.Refresh)
+                    {
+                        // One failed answer (the phone is busy or locked) is no reason to give up a working device.
+                        var (state, fresh, problem) = await _deviceTools.GetInfoAsync(_device.Udid);
+                        if (state == DeviceStatus.Ready) SetDevice(state, fresh, null);
+                        else AppendLog(Loc.F("log_device_failed", problem));
+                        await LoadDeviceAppsAsync();
+                    }
+                    else if (_deviceApps == null && _deviceAppsFailures < 3) await LoadDeviceAppsAsync();
                     return;
                 }
-                // Refused or unreadable: don't ask again every 3 seconds, or the iPhone keeps showing the Trust prompt.
-                var pluggedIn = string.Join(" ", usb);
-                if (!force && _deviceStatus == DeviceStatus.Error && pluggedIn == _pluggedIn) return;
-                _pluggedIn = pluggedIn;
 
-                // Stay with the current device; otherwise take the first one that is ready, or explain what the first one needs.
+                if (kind == Poll.User)
+                {
+                    _refused.Clear();
+                    _deviceAppsFailures = 0;
+                }
+                foreach (var gone in _refused.Keys.Except(usb).ToList()) _refused.Remove(gone);
+
                 (DeviceStatus Status, DeviceInfo Info, string Detail)? found = null;
                 foreach (var udid in usb.OrderByDescending(u => u == _device?.Udid))
                 {
-                    var answer = await _deviceTools.GetInfoAsync(udid);
-                    if (found == null || answer.Status == DeviceStatus.Ready) found = answer;
-                    if (answer.Status == DeviceStatus.Ready) break;
+                    if (!_refused.TryGetValue(udid, out var detail))
+                    {
+                        var answer = await _deviceTools.GetInfoAsync(udid);
+                        if (answer.Status != DeviceStatus.Error)
+                        {
+                            if (found == null || answer.Status > found.Value.Status) found = answer;
+                            if (answer.Status == DeviceStatus.Ready) break;
+                            continue;
+                        }
+                        // Asking every 3 seconds would keep showing the Trust prompt that was just refused.
+                        _refused[udid] = detail = answer.Detail ?? "";
+                        AppendLog(Loc.F("log_device_failed", detail));
+                    }
+                    if (found == null) found = (DeviceStatus.Error, null, detail);
                 }
-                var (status, info, detail) = found.Value;
-                if (status == DeviceStatus.NotTrusted && (detail ?? "").IndexOf("denied", StringComparison.OrdinalIgnoreCase) >= 0) status = DeviceStatus.Error;
-                SetDevice(status, info, detail);
-                if (status == DeviceStatus.Ready) await LoadDeviceAppsAsync();
+
+                SetDevice(found.Value.Status, found.Value.Info, found.Value.Detail);
+                if (_device != null) await LoadDeviceAppsAsync();
             }
             catch (Exception ex)
             {
-                // Runs on a timer: report it once and wait for "Check again" instead of failing every 3 seconds.
+                // Not foreseen, so don't repeat it every 3 seconds: "Check again" starts the timer again.
+                _deviceTimer.Stop();
                 AppendLog(Loc.F("log_device_failed", ex));
                 SetDevice(DeviceStatus.Error, null, ex.Message);
             }
@@ -128,7 +160,7 @@ namespace IpaToolGui
 
         /// <summary>Apps and storage also change on the device itself, so a page that shows them re-reads old values.</summary>
         private Task RefreshDeviceAsync() =>
-            _device != null && !_installing && DateTime.UtcNow - _deviceAppsAt > TimeSpan.FromMinutes(1) ? PollDeviceAsync(force: true) : Task.CompletedTask;
+            _device != null && !_installing && DateTime.UtcNow - _deviceAppsAt > TimeSpan.FromMinutes(1) ? PollDeviceAsync(Poll.Refresh) : Task.CompletedTask;
 
         private void SetDevice(DeviceStatus status, DeviceInfo info, string detail)
         {
@@ -163,7 +195,10 @@ namespace IpaToolGui
         private void UpdateJobDevice(DownloadJob job)
         {
             job.DeviceKind = _device?.Kind;
-            job.OnDevice = job.FileVersion != null && AppStatus.Find(job.App, _deviceApps)?.Version == job.FileVersion;
+            // A file whose name doesn't say its version counts as present on the device it was installed on.
+            job.OnDevice = job.FileVersion != null
+                ? AppStatus.Find(job.App, _deviceApps)?.Version == job.FileVersion
+                : job.Install == InstallState.Done && _device != null && job.Target?.Udid == _device.Udid;
         }
 
         private static bool CanPutOnDevice(AppItem app) => app.Primary == PrimaryAction.Install || app.Primary == PrimaryAction.Update;
@@ -233,7 +268,7 @@ namespace IpaToolGui
         private async void DeviceRefresh_Click(object sender, RoutedEventArgs e)
         {
             DeviceRefresh.IsEnabled = DeviceRetry.IsEnabled = false;
-            try { await PollDeviceAsync(force: true); }
+            try { await PollDeviceAsync(Poll.User); }
             finally { DeviceRefresh.IsEnabled = DeviceRetry.IsEnabled = true; }
         }
 
@@ -265,7 +300,7 @@ namespace IpaToolGui
                 DeviceToolsButton.IsEnabled = true;
                 DeviceToolsProgress.Visibility = Visibility.Collapsed;
             }
-            await PollDeviceAsync(force: true);
+            await PollDeviceAsync(Poll.User);
         }
 
         // ------------------------------------------------------------------ install IPA files
@@ -361,6 +396,7 @@ namespace IpaToolGui
             job.Indeterminate = true;
             job.Install = InstallState.Waiting;
             job.StatusText = Loc.F("job_install_waiting", target.Kind);
+            UpdateJobDevice(job); // installed before or not: if it fails this time, it can be tried again
             UpdateDownloadBadge();
             _ = ProcessInstallsAsync();
         }
@@ -382,7 +418,7 @@ namespace IpaToolGui
             {
                 _installing = false;
             }
-            if (!_closing) await PollDeviceAsync(force: true); // storage, and what a cancelled install left behind
+            if (!_closing) await PollDeviceAsync(Poll.Refresh); // storage, and what a cancelled install left behind
         }
 
         private async Task RunInstallAsync(DownloadJob job)
@@ -426,6 +462,7 @@ namespace IpaToolGui
                 job.Install = InstallState.Done;
                 job.StatusText = $"{Path.GetFileName(job.OutputPath)}  ·  {Loc.F("job_installed", device.Name ?? device.Kind)}";
                 _installsDone++;
+                UpdateJobDevice(job);
                 if (!InBatch(job)) ShowToast(Loc.F("toast_installed_on", job.App.DisplayName, device.Kind), ToastKind.Success);
                 if (_device?.Udid == device.Udid) await NoteInstalledAsync(job);
             }
@@ -514,7 +551,7 @@ namespace IpaToolGui
         private void ForgetJob(DownloadJob job)
         {
             if (job.Succeeded || !_batch.Remove(job)) return;
-            if (_batch.All(j => j.Succeeded)) BatchBanner.Visibility = Visibility.Collapsed;
+            if (_batch.Count < 2 || _batch.All(j => j.Succeeded)) BatchBanner.Visibility = Visibility.Collapsed; // one job has its own buttons
             else if (BatchBanner.Visibility == Visibility.Visible) UpdateBatchBanner();
         }
 

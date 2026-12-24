@@ -33,7 +33,7 @@ The password only goes to Apple's servers. GitHub is only used to download a pub
 - It reads the device's name, model, iOS version, storage and the names, versions and bundle IDs of the installed apps. That is kept in memory only.
 - It changes only one thing: it installs or updates the apps you choose. It never removes apps or reads their data.
 - The tools it uses, `ideviceinfo` and `ideviceinstaller` from [libimobiledevice](https://libimobiledevice.org), are built from pinned sources by [this repository's CI](.github/workflows/device-tools.yml), downloaded from its GitHub releases the first time you need them, and only used if their SHA-256 matches the one in the app's source code. They are stored in `%LOCALAPPDATA%\IpaToolGui\device-tools`.
-- If the path of an IPA has letters these tools can't read (such as `Nguyễn`), the app gives them a temporary link to the file in `%PROGRAMDATA%\IpaToolGui`, readable only by your Windows account, and removes it after the installation.
+- If the path of an IPA has letters these tools can't read (such as `Nguyễn`), the app gives them a temporary link to the file (or a copy, if the file is on another drive) in `%PROGRAMDATA%\IpaToolGui`, readable only by your Windows account, and removes it after the installation.
 - **Trust This Computer** is an iOS setting: it lets programs on this PC talk to the device. To undo it, use **Settings → General → Transfer or Reset iPhone → Reset → Reset Location & Privacy** on the device.
 
 ## Reporting a vulnerability

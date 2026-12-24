@@ -50,7 +50,7 @@
 | 🌐 **5 ngôn ngữ** | Tự theo ngôn ngữ Windows; đổi bất kỳ lúc nào, không cần khởi động lại. |
 | 🌗 **Tối / Sáng / Theo hệ thống** | Mặc định theo Windows, đổi theo cả thanh tiêu đề cửa sổ. |
 | 🔄 **Tự cập nhật** | ipatool tự cập nhật; app báo khi có bản IPA Tool GUI mới. |
-| 🧾 **Nhật ký** | Mọi lệnh đã chạy và kết quả, với mật khẩu, mã 2FA, passphrase và mã định danh iPhone được ẩn. |
+| 🧾 **Nhật ký** | Các lệnh ipatool đã chạy và kết quả, các lượt cài và lỗi của bộ công cụ iPhone, với mật khẩu, mã 2FA, passphrase và mã định danh iPhone được ẩn. |
 
 ## Ảnh chụp màn hình
 
@@ -153,9 +153,9 @@ cd ipatool-gui
 dotnet test tests/IpaToolGui.Tests
 ```
 
-Test dùng bản giả của ipatool và bộ công cụ iPhone (`tests/FakeTools`), nên không cần Apple ID hay iPhone. Đặt biến môi trường `IPATOOLGUI_DATA` trỏ tới một thư mục trống để chạy thử bản build mà không đụng tới dữ liệu thật.
+Test dùng bản giả của ipatool và bộ công cụ iPhone (`tests/FakeTools`), nên không cần Apple ID hay iPhone. Đặt biến môi trường `IPATOOLGUI_DATA` trỏ tới một thư mục trống để bản build có cài đặt và danh sách riêng. Phiên đăng nhập Apple ID (`%USERPROFILE%\.ipatool`) vẫn dùng chung: đăng nhập, đăng xuất hay đặt lại phiên ở đó sẽ ảnh hưởng tới phiên thật.
 
-GitHub Actions build và chạy test mỗi lần push. Push tag `vX.Y.Z` sẽ phát hành bản mới kèm `IpaToolGui.exe`, file `.sha256` và provenance attestation. Bộ công cụ iPhone có workflow riêng là [device-tools.yml](.github/workflows/device-tools.yml); phần ghi chú đầu file giải thích cách phát hành bản mới.
+GitHub Actions build và chạy test cho mỗi pull request và mỗi lần push lên `main`. Push tag `vX.Y.Z` sẽ phát hành bản mới kèm `IpaToolGui.exe`, file `.sha256` và provenance attestation. Bộ công cụ iPhone có workflow riêng là [device-tools.yml](.github/workflows/device-tools.yml); phần ghi chú đầu file giải thích cách phát hành bản mới.
 
 ```
 src/IpaToolGui/
