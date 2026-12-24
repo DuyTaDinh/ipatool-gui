@@ -13,8 +13,9 @@ using System.Threading;
 ///
 /// fake-apps.txt in the folder above the exe replaces the built-in apps, one per line:
 ///   App ID | bundle ID | name | version Apple serves | version on the phone (empty = not installed) | behaviour
-/// Behaviour: download-fails, too-new (the phone refuses it), unplugged (the cable is pulled halfway),
-/// wait-N (copying to the phone takes N milliseconds).
+/// Behaviour: download-fails, too-new (the phone refuses it), unplugged (the cable is pulled halfway).
+///
+/// While a file named hold-download or hold-copy lies next to it, downloads or copies to the phone don't finish.
 ///
 /// A phone remembers what was installed on it in phone-UDID.txt, next to fake-apps.txt.
 /// </summary>
@@ -72,6 +73,11 @@ internal static class Program
             case "ideviceinstaller": return Installer(args);
             default: return args.FirstOrDefault() == "usbmux" ? Usbmux(args.Length > 1 ? int.Parse(args[1]) : 27015) : 2;
         }
+    }
+
+    private static void WaitWhile(string file)
+    {
+        while (File.Exists(DataFile(file))) Thread.Sleep(50);
     }
 
     private static bool On(string variable) => Environment.GetEnvironmentVariable(variable) == "1";
@@ -136,7 +142,8 @@ internal static class Program
                 var id = long.Parse(After(args, "-i") ?? "0");
                 var app = Apps.FirstOrDefault(a => a.Id == id);
                 if (app?.Behaviour == "download-fails") return Error("temporarily unavailable");
-                for (int p = 0; p <= 100; p += 20) { Console.Write("\rdownloading " + p + "% |####| (" + p + "/100 MB, 25 MB/s)"); Thread.Sleep(On("FAKE_SLOW_DOWNLOAD") ? 1000 : 60); }
+                for (int p = 0; p <= 100; p += 20) { Console.Write("\rdownloading " + p + "% |####| (" + p + "/100 MB, 25 MB/s)"); Thread.Sleep(60); }
+                WaitWhile("hold-download");
                 var version = After(args, "--external-version-id") is string ext ? "1." + ext : app?.Version ?? "1.0";
                 var file = Path.Combine(After(args, "-o"), id + "_" + version + ".ipa");
                 // Tells the fake phone how to react and what it got.
@@ -222,7 +229,8 @@ internal static class Program
         var content = File.ReadAllText(path).Split('\n'); // the path can be a renamed link, so the content decides
         var behaviour = content[0];
         Console.Write("Copying '" + path + "' to device... ");
-        Thread.Sleep(behaviour.StartsWith("wait-") ? int.Parse(behaviour.Substring(5)) : On("FAKE_SLOW") ? 8000 : 150);
+        Thread.Sleep(On("FAKE_SLOW") ? 8000 : 150);
+        WaitWhile("hold-copy");
         Console.WriteLine("DONE.");
 
         var label = verb == "upgrade" ? "Upgrade" : "Install";

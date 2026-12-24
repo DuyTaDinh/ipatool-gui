@@ -27,7 +27,7 @@ namespace IpaToolGui.Tests
 99000000103|com.example.gamma|Gamma|1.0||download-fails
 99000000104|com.example.delta|Delta|1.0||too-new
 99000000105|com.example.epsilon|Epsilon|1.0||unplugged
-99000000106|com.example.zeta|Zeta|1.0||wait-8000
+99000000106|com.example.zeta|Zeta|1.0
 99000000107|com.example.eta|Eta|1.0|1.0
 99000000108|com.example.theta|Theta|1.0";
 
@@ -84,6 +84,20 @@ namespace IpaToolGui.Tests
 
         /// <summary>The app is talking to the phone.</summary>
         private static bool Busy => Flag("_devicePolling") || Flag("_installing");
+
+        /// <summary>Until this is disposed, downloads ("hold-download") or copies to the phone ("hold-copy") don't finish.</summary>
+        private sealed class Hold : IDisposable
+        {
+            private readonly string _file;
+
+            public Hold(string what)
+            {
+                _file = Path.Combine(Data, what);
+                File.WriteAllText(_file, "");
+            }
+
+            public void Dispose() => File.Delete(_file);
+        }
 
         private static void Install(params string[] names)
         {
@@ -144,21 +158,28 @@ namespace IpaToolGui.Tests
         public void A_queued_app_never_goes_to_another_phone()
         {
             if (File.Exists(InstallLog)) File.Delete(InstallLog);
-            Install("Zeta", "Theta"); // Zeta copies for 8 seconds, so Theta is still waiting when the phone changes
-            Until(() => Jobs.Any() && Job("Zeta").Install == InstallState.Running && Job("Theta").Install == InstallState.Waiting, "Zeta is being copied and Theta waits", AllJobs);
-            Driver.Phones = new[] { PhoneB };
-            Until(() => Named<TextBlock>("DeviceName").Text == "Second iPhone", "phone B is ready");
-            Until(() => Job("Theta").Install == InstallState.Failed, "Theta is refused", AllJobs, 30);
+            using (new Hold("hold-copy"))
+            {
+                Install("Zeta", "Theta");
+                Until(() => Jobs.Any(j => j.Install == InstallState.Running) && Jobs.Any(j => j.Install == InstallState.Waiting), "one is being copied and one waits", AllJobs);
+                Driver.Phones = new[] { PhoneB };
+                Until(() => Named<TextBlock>("DeviceName").Text == "Second iPhone", "phone B is ready");
+            }
+            Until(() => Jobs.All(j => !j.CanCancel), "both have ended", AllJobs);
+            Assert.AreEqual(1, Get(() => Jobs.Count(j => j.Install == InstallState.Failed)), Get(AllJobs));
             Assert.IsFalse(File.Exists(InstallLog) && File.ReadAllText(InstallLog).Contains(PhoneB), "something was installed on phone B");
         }
 
         [TestMethod]
         public void Cancelling_an_install_keeps_the_file()
         {
-            Install("Zeta");
-            Until(() => Jobs.Any() && Job("Zeta").Install == InstallState.Running, "Zeta is being copied", AllJobs);
-            Do(() => Job("Zeta").Cts.Cancel());
-            Until(() => Job("Zeta").Install == InstallState.Cancelled, "the install is cancelled", AllJobs, 5);
+            using (new Hold("hold-copy"))
+            {
+                Install("Zeta");
+                Until(() => Jobs.Any() && Job("Zeta").Install == InstallState.Running, "Zeta is being copied", AllJobs);
+                Do(() => Job("Zeta").Cts.Cancel());
+                Until(() => Job("Zeta").Install == InstallState.Cancelled, "the install is cancelled", AllJobs);
+            }
             Assert.IsTrue(File.Exists(Get(() => Job("Zeta").OutputPath)));
             Assert.IsTrue(Get(() => Job("Zeta").CanInstall), "it can be installed later");
         }
@@ -173,14 +194,17 @@ namespace IpaToolGui.Tests
         [TestMethod]
         public void A_cancelled_install_does_not_count_as_installed()
         {
-            Do(() => Invoke("InstallFiles", new object[] { new[] { Ipa("one.ipa", "wait-2000"), Ipa("two.ipa") } }));
-            Until(() => Job("two").Install == InstallState.Running || Job("one").Install == InstallState.Running, "the first file is being copied", AllJobs);
-            // Whichever is still waiting gets cancelled from its row.
-            Do(() =>
+            using (new Hold("hold-copy"))
             {
-                var waiting = Jobs.Single(j => j.Install == InstallState.Waiting);
-                Invoke("JobCancel_Click", new Button { Tag = waiting }, null);
-            });
+                Do(() => Invoke("InstallFiles", new object[] { new[] { Ipa("one.ipa"), Ipa("two.ipa") } }));
+                Until(() => Jobs.Any(j => j.Install == InstallState.Running), "the first file is being copied", AllJobs);
+                // Whichever is still waiting gets cancelled from its row.
+                Do(() =>
+                {
+                    var waiting = Jobs.Single(j => j.Install == InstallState.Waiting);
+                    Invoke("JobCancel_Click", new Button { Tag = waiting }, null);
+                });
+            }
             Until(() => Named<Border>("BatchBanner").IsVisible, "the summary is shown", AllJobs);
             StringAssert.StartsWith(Text("BatchText"), "1 of 2 ");
             Assert.AreEqual("Retry failed (1)", Get(() => (string)Named<Button>("BatchRetry").Content));
@@ -240,20 +264,17 @@ namespace IpaToolGui.Tests
         [TestMethod]
         public void Asking_again_with_another_phone_during_the_download_installs_it_there()
         {
-            Environment.SetEnvironmentVariable("FAKE_SLOW_DOWNLOAD", "1");
-            try
+            using (new Hold("hold-download"))
             {
                 Install("Theta");
                 Until(() => Jobs.Any() && Job("Theta").State == JobState.Running, "Theta is being downloaded", AllJobs);
                 Driver.Phones = new[] { PhoneB };
-                Do(() => Poll("Timer"));
                 Until(() => Named<TextBlock>("DeviceName").Text == "Second iPhone", "phone B is ready");
                 Install("Theta");
-                Assert.AreEqual(JobState.Running, Get(() => Job("Theta").State), "still being downloaded");
-                Until(() => Job("Theta").Install == InstallState.Done, "Theta is installed", AllJobs, 30);
-                StringAssert.StartsWith(File.ReadAllLines(InstallLog).Last(), PhoneB);
             }
-            finally { Environment.SetEnvironmentVariable("FAKE_SLOW_DOWNLOAD", null); }
+            Until(() => Job("Theta").Install == InstallState.Done, "Theta is installed", AllJobs);
+            Assert.AreEqual(1, Get(() => Jobs.Count()), "it was downloaded once");
+            StringAssert.StartsWith(File.ReadAllLines(InstallLog).Last(), PhoneB);
         }
 
         [TestMethod]
