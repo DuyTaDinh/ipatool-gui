@@ -68,6 +68,8 @@ namespace IpaToolGui
         private bool _awaiting2fa;
         private bool _uiReady;
         private bool _applyingSettings;
+        /// <summary>The window is closing: finished work must not start the next job.</summary>
+        private bool _closing;
         private CancellationTokenSource _loginCts;
         private CancellationTokenSource _versionsCts;
         private AppItem _versionsApp;
@@ -136,6 +138,7 @@ namespace IpaToolGui
         {
             AppendLog(Loc.F("log_started", AppVersion, AppPaths.Root));
             Updater.CleanupOldFiles();
+            DeviceTools.CleanupLeftovers();
             RefreshStartMenuShortcut();
             _uiReady = true;
             ScanDownloadFolder();
@@ -511,6 +514,7 @@ namespace IpaToolGui
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
             var r = await _tool.Revoke();
+            PurchaseCache.Delete(AppPaths.PurchasesDir, _accountEmail);
             SetAccount(null, null);
             ShowToast(r.Ok ? Loc.T("toast_signed_out") : Loc.F("toast_signed_out_warn", r.Error), ToastKind.Info);
         }
@@ -675,10 +679,11 @@ namespace IpaToolGui
             if (NavFavorites.IsChecked == true && _uiReady) _ = RefreshFavoritesAsync();
             if ((NavPurchases.IsChecked == true || NavDevice.IsChecked == true) && _uiReady)
             {
+                if (NavDevice.IsChecked == true) PurchasePlatformAll.IsChecked = true; // its numbers are about every app
                 UpdatePurchaseUi();
                 _ = ShowPurchasesAsync();
+                _ = RefreshDeviceAsync();
             }
-            if (NavDevice.IsChecked == true && _uiReady) _ = PollDeviceAsync();
         }
 
         private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -1463,12 +1468,16 @@ namespace IpaToolGui
             var dup = _jobs.FirstOrDefault(j => j.CanCancel && j.App.BundleText == app.BundleText && j.VersionId == versionId);
             if (dup != null)
             {
-                dup.InstallWhenDone |= install;
+                if (install && !dup.InstallWhenDone)
+                {
+                    dup.InstallWhenDone = true;
+                    dup.Target = _device;
+                }
                 ShowToast(Loc.F("toast_in_queue", app.DisplayName), ToastKind.Info);
                 return dup;
             }
 
-            var job = new DownloadJob(app, versionId, label) { State = JobState.Queued, InstallWhenDone = install, DeviceKind = _device?.Kind };
+            var job = new DownloadJob(app, versionId, label) { State = JobState.Queued, InstallWhenDone = install, Target = install ? _device : null, DeviceKind = _device?.Kind };
             _jobs.Insert(0, job);
             ShowToast(Loc.F("toast_queued", app.DisplayName), ToastKind.Info);
             _ = ProcessQueueAsync();
@@ -1481,13 +1490,18 @@ namespace IpaToolGui
             _queueRunning = true;
             try
             {
-                while (true)
+                while (!_closing)
                 {
                     var job = _jobs.LastOrDefault(j => j.State == JobState.Queued); // oldest first
                     if (job == null) break;
                     await RunJobAsync(job);
-                    if (job.State == JobState.Done && job.InstallWhenDone) QueueInstall(job);
-                    else JobEnded(job);
+                    if (job.State != JobState.Done || !job.InstallWhenDone) JobEnded(job);
+                    else if (job.IsIpa) QueueInstall(job, job.Target);
+                    else
+                    {
+                        InstallFailed(job, "dev_err_unsupported", null); // Apple sent a Mac package
+                        JobEnded(job);
+                    }
                 }
             }
             finally
@@ -1514,6 +1528,7 @@ namespace IpaToolGui
             {
                 job.State = JobState.Failed;
                 job.StatusText = problem;
+                ShowToast(Loc.F("toast_download_failed", job.App.DisplayName), ToastKind.Error);
                 return;
             }
 
@@ -1541,6 +1556,7 @@ namespace IpaToolGui
             {
                 job.OutputPath = WithBundlePrefix(done.Str("output"), job.App);
                 job.FileVersion = IpaFileName.Match(Path.GetFileName(job.OutputPath) ?? "") is Match m && m.Success ? m.Groups[3].Value : null;
+                UpdateJobDevice(job);
                 job.Progress = 100;
                 job.Indeterminate = false;
                 job.State = JobState.Done;
@@ -1569,8 +1585,11 @@ namespace IpaToolGui
             if (app.SizeBytes <= 0) return null;
             try
             {
-                var drive = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(_settings.DownloadFolder)));
-                var needed = app.SizeBytes * 3 / 2 + 200L * 1024 * 1024;
+                var folder = new DirectoryInfo(Path.GetFullPath(_settings.DownloadFolder));
+                var drive = new DriveInfo(folder.Root.FullName);
+                // A download that was stopped continues from its .tmp file.
+                var partial = app.Id <= 0 ? 0 : folder.GetFiles($"*{app.Id}_*.tmp").Select(f => f.Length).DefaultIfEmpty(0).Max();
+                var needed = SpaceNeeded(app.SizeBytes, partial);
                 return drive.AvailableFreeSpace >= needed ? null
                     : Loc.F("err_disk", drive.Name, Format.Size(needed), Format.Size(drive.AvailableFreeSpace));
             }
@@ -1579,6 +1598,9 @@ namespace IpaToolGui
                 return null; // network folder or drive that doesn't report its space
             }
         }
+
+        internal static long SpaceNeeded(long appSize, long alreadyDownloaded) =>
+            Math.Max(0, appSize * 3 / 2 - alreadyDownloaded) + 200L * 1024 * 1024;
 
         /// <summary>
         /// Downloading by App ID alone makes ipatool name the file "{id}_{version}.ipa"; restore the usual
@@ -1639,7 +1661,7 @@ namespace IpaToolGui
             }
             else if (job.Install == InstallState.Waiting)
             {
-                job.Install = InstallState.None;
+                job.Install = InstallState.Cancelled;
                 job.StatusText = Loc.T("job_install_cancelled");
                 JobEnded(job);
             }
@@ -1648,7 +1670,9 @@ namespace IpaToolGui
 
         private void JobRetry_Click(object sender, RoutedEventArgs e)
         {
-            if (JobOf(sender) is DownloadJob job) RetryDownload(job);
+            if (!(JobOf(sender) is DownloadJob job)) return;
+            if (job.InstallWhenDone && _device != null) job.Target = _device;
+            RetryDownload(job);
         }
 
         private void RetryDownload(DownloadJob job)
@@ -1674,6 +1698,7 @@ namespace IpaToolGui
             if (job == null || !job.CanRemove) return;
             if (job.OutputPath != null) _dismissedFiles.Add(job.OutputPath);
             _jobs.Remove(job);
+            ForgetJob(job);
         }
 
         private void ClearFinished_Click(object sender, RoutedEventArgs e)
@@ -1682,6 +1707,7 @@ namespace IpaToolGui
             {
                 if (j.OutputPath != null) _dismissedFiles.Add(j.OutputPath);
                 _jobs.Remove(j);
+                ForgetJob(j);
             }
         }
 
@@ -1707,7 +1733,7 @@ namespace IpaToolGui
                 return;
             }
 
-            foreach (var stale in _jobs.Where(j => j.State == JobState.Done && j.OutputPath != null && !File.Exists(j.OutputPath)).ToList())
+            foreach (var stale in _jobs.Where(j => j.State == JobState.Done && !j.CanCancel && j.OutputPath != null && !File.Exists(j.OutputPath)).ToList())
                 _jobs.Remove(stale);
 
             var known = new HashSet<string>(_jobs.Where(j => j.OutputPath != null).Select(j => j.OutputPath), StringComparer.OrdinalIgnoreCase);
@@ -1715,6 +1741,7 @@ namespace IpaToolGui
             foreach (var f in files.OrderBy(f => f.LastWriteTime))
             {
                 if (known.Contains(f.FullName) || _dismissedFiles.Contains(f.FullName)) continue;
+                if (File.Exists(f.FullName + ".tmp")) continue; // ipatool is still writing it, or was stopped while it did
 
                 var job = JobFromFile(f);
                 var app = job.App;
@@ -1745,16 +1772,17 @@ namespace IpaToolGui
             }
             else app.Name = Path.GetFileNameWithoutExtension(f.Name);
 
-            return new DownloadJob(app, null, version != null ? "v" + version : Format.Size(f.Length))
+            var job = new DownloadJob(app, null, version != null ? "v" + version : Format.Size(f.Length))
             {
                 OutputPath = f.FullName,
                 FileVersion = version,
                 Progress = 100,
                 Indeterminate = false,
                 State = JobState.Done,
-                DeviceKind = _device?.Kind,
                 StatusText = $"{f.Name}  ·  {Format.Size(f.Length)}  ·  {f.LastWriteTime.ToString("g", Loc.Instance.Culture)}",
             };
+            UpdateJobDevice(job);
+            return job;
         }
 
         private async Task EnrichScannedAsync(List<AppItem> items)
@@ -1954,6 +1982,7 @@ namespace IpaToolGui
             try
             {
                 if (Directory.Exists(AppPaths.IpaToolStateDir)) Directory.Delete(AppPaths.IpaToolStateDir, true);
+                PurchaseCache.Delete(AppPaths.PurchasesDir, _accountEmail);
                 SetAccount(null, null);
                 ShowToast(Loc.T("toast_reset"), ToastKind.Success);
                 await RefreshAccountAsync();
@@ -2036,6 +2065,8 @@ namespace IpaToolGui
                 return;
             }
 
+            _closing = true;
+            _deviceTimer.Stop();
             foreach (var j in running) j.Cts?.Cancel();
             _loginCts?.Cancel();
             _versionsCts?.Cancel();

@@ -73,6 +73,18 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public void An_ipad_only_app_is_offered_on_an_ipad_only()
+        {
+            var iPad = new DeviceInfo { Udid = "2", ProductType = "iPad13,4", OsVersion = "17.5" };
+            var app = App();
+            app.Platforms = new List<string> { "ipad" };
+            Assert.AreEqual(PrimaryAction.Download, AppStatus.Primary(app, Phone, null));
+            Assert.AreEqual(PrimaryAction.Install, AppStatus.Primary(app, iPad, null));
+            app.Platforms = new List<string> { "iphone" };
+            Assert.AreEqual(PrimaryAction.Install, AppStatus.Primary(app, iPad, null), "iPhone apps run on an iPad");
+        }
+
+        [TestMethod]
         public void Find_ignores_bundle_id_case() =>
             Assert.IsNotNull(AppStatus.Find(App(), AppStatus.Index(new[] { new DeviceApp { BundleId = "COM.Example.App", Version = "1" } })));
     }

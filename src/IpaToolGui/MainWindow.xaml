@@ -176,12 +176,13 @@
                             </StackPanel>
                         </Grid>
                     </Button>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,6,4,0">
-                        <Border x:Name="DeviceChip" Style="{StaticResource Chip}" Background="{DynamicResource SuccessSoftBrush}"
+                    <!-- Stacked, so that a row with both still has room for the name in a narrow window -->
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,6,4,0">
+                        <Border x:Name="DeviceChip" Style="{StaticResource Chip}" HorizontalAlignment="Right" Background="{DynamicResource SuccessSoftBrush}"
                                 Visibility="{Binding HasDeviceBadge, Converter={StaticResource BoolVis}}">
                             <TextBlock x:Name="DeviceChipText" Text="{Binding DeviceBadgeText}" Foreground="{DynamicResource SuccessBrush}" FontWeight="SemiBold" />
                         </Border>
-                        <Border Style="{StaticResource Chip}" Background="{DynamicResource WarningSoftBrush}"
+                        <Border Style="{StaticResource Chip}" HorizontalAlignment="Right" Background="{DynamicResource WarningSoftBrush}"
                                 Visibility="{Binding NotListed, Converter={StaticResource BoolVis}}">
                             <TextBlock Text="{Binding NotListedText}" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold" />
                         </Border>
@@ -621,7 +622,7 @@
                         </Grid>
                         <WrapPanel VerticalAlignment="Center" Margin="0,12,0,-6">
                             <TextBlock Text="{l:Tr filter_platform}" Style="{StaticResource InlineLabel}" Margin="0,0,10,6" />
-                            <RadioButton GroupName="PurchasePlatform" Style="{StaticResource Pill}" Content="{l:Tr platform_all}" Tag="" IsChecked="True" Checked="PurchasePlatform_Checked" />
+                            <RadioButton x:Name="PurchasePlatformAll" GroupName="PurchasePlatform" Style="{StaticResource Pill}" Content="{l:Tr platform_all}" Tag="" IsChecked="True" Checked="PurchasePlatform_Checked" />
                             <RadioButton GroupName="PurchasePlatform" Style="{StaticResource Pill}" Content="iPhone" Tag="iphone" Checked="PurchasePlatform_Checked" />
                             <RadioButton GroupName="PurchasePlatform" Style="{StaticResource Pill}" Content="iPad" Tag="ipad" Checked="PurchasePlatform_Checked" />
                             <RadioButton GroupName="PurchasePlatform" Style="{StaticResource Pill}" Content="Mac" Tag="macos" Checked="PurchasePlatform_Checked" />
@@ -884,7 +885,7 @@
                 </Grid>
                 <Border x:Name="BatchBanner" Grid.Row="1" Style="{StaticResource InfoBanner}" Margin="0,16,0,0" Visibility="Collapsed">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" ToolTip="{l:Tr batch_close}"
+                        <Button x:Name="BatchClose" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" ToolTip="{l:Tr batch_close}"
                                 AutomationProperties.Name="{l:Tr batch_close}" Click="BatchClose_Click" Margin="6,0,0,0" />
                         <Button x:Name="BatchRetry" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" MinHeight="30" Margin="12,0,0,0" Click="BatchRetry_Click" />
                         <TextBlock x:Name="BatchText" VerticalAlignment="Center" TextWrapping="Wrap" />

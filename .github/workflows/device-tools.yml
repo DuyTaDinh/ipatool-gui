@@ -59,7 +59,8 @@ jobs:
             git clone -q "https://github.com/libimobiledevice/$name" "work/$name"
             git -C "work/$name" checkout -q "$commit"
             git -C "work/$name" archive --format=tar.gz --prefix="$name/" -o "$PWD/sources/$name.tar.gz" "$commit"
-            (cd "work/$name" && ./autogen.sh "$@" && make -j"$(nproc)" && make install)
+            # Some of these projects turn warnings into errors, which a newer compiler would then trip over.
+            (cd "work/$name" && ./autogen.sh "$@" CFLAGS="-O2 -Wno-error" && make -j"$(nproc)" && make install)
             for f in "work/$name"/COPYING*; do cp "$f" "pkg/$name-$(basename "$f").txt"; done
             echo "$name  https://github.com/libimobiledevice/$name/tree/$commit" >> pkg/SOURCES.txt
             echo "::endgroup::"
@@ -69,7 +70,10 @@ jobs:
           build libusbmuxd            9e277ffea2f43d95e1c39af5a181958547b88592
           build libtatsu              a4b1627ad28e5e959af438fe5b85f9591141ba85
           build libimobiledevice      d575e482df84eab43d84cbd8670e63892992bd20 --without-cython
-          build ideviceinstaller      1762d5f12fc590b48877aac644ba3bccb72f33f9   # 1.2.0
+          # 64-bit file sizes: without them it refuses every IPA of 2 GB and more, after the whole download.
+          build ideviceinstaller      1762d5f12fc590b48877aac644ba3bccb72f33f9 CPPFLAGS=-D_FILE_OFFSET_BITS=64   # 1.2.0
+          objdump -p "$MINGW_PREFIX/bin/ideviceinstaller.exe" > imports.txt
+          if grep -q stat64i32 imports.txt; then echo "::error::ideviceinstaller was built with 32-bit file sizes"; exit 1; fi
 
           cp "$MINGW_PREFIX/bin/ideviceinfo.exe" "$MINGW_PREFIX/bin/ideviceinstaller.exe" pkg/
           # ldd lists every DLL the tools load; the ones outside the toolchain folder are part of Windows.
@@ -77,12 +81,19 @@ jobs:
           cp "${dlls[@]}" pkg/
           strip pkg/*.exe pkg/*.dll
 
-          # DLLs that come from MSYS2 packages: record the versions and ship their licenses.
-          for package in $(pacman -Qqo "${dlls[@]}" 2>/dev/null | sort -u); do
-            pacman -Q "$package" >> pkg/SOURCES.txt
+          # DLLs that come from MSYS2 packages: ship their licenses and say where their sources are.
+          { pacman -Qqo "${dlls[@]}" 2>/dev/null || true; } | sort -u > packages.txt   # fails for the DLLs built above
+          while read -r package; do
+            version=$(pacman -Q "$package" | awk '{print $2}')
+            base=$(awk '/^%BASE%$/ { getline; print; exit }' "/var/lib/pacman/local/$package-$version/desc")
+            echo "$package $version  https://repo.msys2.org/mingw/sources/$base-$version.src.tar.zst" >> pkg/SOURCES.txt
             short=${package#mingw-w64-ucrt-x86_64-}
-            find "$MINGW_PREFIX/share/licenses/$short" -type f 2>/dev/null | while read -r f; do cp "$f" "pkg/$short-$(basename "$f" .txt).txt"; done
-          done
+            if [ -d "$MINGW_PREFIX/share/licenses/$short" ]; then
+              while read -r f; do cp "$f" "pkg/$short-$(basename "$f" .txt).txt"; done < <(find "$MINGW_PREFIX/share/licenses/$short" -type f)
+            else
+              echo "::warning::$package has no license file; add one by hand"
+            fi
+          done < packages.txt
 
           (cd pkg && zip -q -X -9 ../device-tools-win-x64.zip *)
           tar -cf device-tools-src.tar -C sources .

@@ -9,27 +9,58 @@ using System.Threading;
 
 /// <summary>
 /// Pretends to be ipatool.exe, ideviceinfo.exe or ideviceinstaller.exe (copy it under that name), so the app can be
-/// tested and photographed without an Apple ID or an iPhone. "FakeTools usbmux" plays Apple's driver service.
+/// tested and photographed without an Apple ID or an iPhone. "FakeTools usbmux [port]" plays Apple's driver service.
+///
+/// fake-apps.txt in the folder above the exe replaces the built-in apps, one per line:
+///   App ID | bundle ID | name | version Apple serves | version on the phone (empty = not installed) | behaviour
+/// Behaviour: download-fails, too-new (the phone refuses it), unplugged (the cable is pulled halfway),
+/// wait-N (copying to the phone takes N milliseconds).
+///
+/// A phone remembers what was installed on it in phone-UDID.txt, next to fake-apps.txt.
 /// </summary>
 internal static class Program
 {
     private const string Udid = "00008120-000A1B2C3D4E5F60";
 
-    private static readonly (long Id, string Bundle, string Name, string OnPhone)[] Apps =
+    private sealed class App
     {
-        (686449807, "ph.telegra.Telegraph", "Telegram Messenger", "999.0"),
-        (544007664, "com.google.ios.youtube", "YouTube", "18.1.1"),
-        (324684580, "com.spotify.client", "Spotify", "8.9.0"),
-        (324715238, "org.wikimedia.wikipedia", "Wikipedia", "999.0"),
-        (570060128, "com.duolingo.DuolingoMobile", "Duolingo", null),
-        (310633997, "net.whatsapp.WhatsApp", "WhatsApp Messenger", "999.0"),
-        (284882215, "com.facebook.Facebook", "Facebook", null),
-        (389801252, "com.burbn.instagram", "Instagram", null),
-        (985746746, "com.hammerandchisel.discord", "Discord", null),
-        (1232780281, "notion.id", "Notion", null),
-        (422689480, "com.google.Gmail", "Gmail", null),
-        (999999901, "com.example.removed", "Old Removed Game", null),
-    };
+        public long Id;
+        public string Bundle, Name, Version, OnPhone, Behaviour;
+
+        public App(params string[] f)
+        {
+            Id = long.Parse(f[0]);
+            Bundle = f[1];
+            Name = f[2];
+            Version = f[3];
+            OnPhone = f.Length > 4 ? f[4] : "";
+            Behaviour = f.Length > 5 ? f[5] : "";
+        }
+    }
+
+    // Real, open-source apps, so the store lookup finds their names, icons and requirements.
+    private const string BuiltIn = @"
+686449807|ph.telegra.Telegraph|Telegram Messenger|13.5.1|999.0
+874139669|org.whispersystems.signal|Signal|8.41.1|8.39.0
+650377962|org.videolan.vlc-ios|VLC media player|3.7.4|999.0
+989804926|org.mozilla.ios.Firefox|Firefox|162.1.1|160.0
+663592361|com.duckduckgo.mobile.ios|DuckDuckGo|7.250.0
+324715238|org.wikimedia.wikipedia|Wikipedia|2026.12.15
+1125420102|it.twsweb.Nextcloud|Nextcloud|35.3.1||download-fails
+1436902243|app.ish.iSH|iSH Shell|1.3.2||too-new
+979659905|ch.protonmail.protonmail|Proton Mail|7.12.15
+999999901|com.example.removed|Old Removed Game|1.0";
+
+    private static readonly List<App> Apps = Load();
+
+    private static string DataFile(string name) => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", name);
+
+    private static List<App> Load()
+    {
+        var file = DataFile("fake-apps.txt");
+        var text = File.Exists(file) ? File.ReadAllText(file, Encoding.UTF8) : BuiltIn;
+        return text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).Select(l => new App(l.Split('|'))).ToList();
+    }
 
     private static int Main(string[] args)
     {
@@ -39,9 +70,11 @@ internal static class Program
             case "ipatool": return IpaTool(args);
             case "ideviceinfo": return Info(args);
             case "ideviceinstaller": return Installer(args);
-            default: return args.FirstOrDefault() == "usbmux" ? Usbmux() : 2;
+            default: return args.FirstOrDefault() == "usbmux" ? Usbmux(args.Length > 1 ? int.Parse(args[1]) : 27015) : 2;
         }
     }
+
+    private static bool On(string variable) => Environment.GetEnvironmentVariable(variable) == "1";
 
     private static string After(string[] args, string flag)
     {
@@ -53,34 +86,40 @@ internal static class Program
 
     // ------------------------------------------------------------------ ipatool
 
+    private static int Error(string message)
+    {
+        Console.WriteLine("{\"level\":\"error\",\"error\":" + Q(message) + ",\"success\":false}");
+        return 1;
+    }
+
     private static int IpaTool(string[] args)
     {
         switch (args.FirstOrDefault())
         {
-            case "auth" when Environment.GetEnvironmentVariable("FAKE_SIGNED_OUT") == "1":
-                Console.WriteLine("{\"level\":\"error\",\"error\":\"failed to get account: The specified item could not be found in the keyring\",\"success\":false}");
-                return 1;
+            case "auth" when On("FAKE_SIGNED_OUT"):
+                return Error("failed to get account: The specified item could not be found in the keyring");
 
             case "auth":
                 Console.WriteLine("{\"level\":\"info\",\"name\":\"Demo User\",\"email\":\"demo@example.com\",\"success\":true}");
                 return 0;
 
             case "list-purchases":
-                Thread.Sleep(600);
+                Thread.Sleep(300);
                 var size = int.Parse(After(args, "--max-results") ?? "10");
+                if (size > 100) return Error("max results must not exceed 100");
                 var page = int.Parse(After(args, "--page") ?? "1");
                 // FAKE_PURCHASES pads the list, to try the page with thousands of apps.
                 var pad = int.Parse(Environment.GetEnvironmentVariable("FAKE_PURCHASES") ?? "0");
-                var all = Apps.Select(a => (a.Id, a.Bundle, a.Name)).Concat(Enumerable.Range(1, pad).Select(n => (900000000L + n, "com.example.app" + n, "Sample app " + n))).ToList();
-                var rows = all.Skip((page - 1) * size).Take(size).Select((a, i) =>
-                    "{\"id\":" + a.Item1 + ",\"bundleID\":" + Q(a.Item2) + ",\"name\":" + Q(a.Item3) + ",\"version\":\"1.0\",\"price\":0," +
-                    "\"purchaseDate\":\"2024-0" + (i % 9 + 1) + "-15T08:00:00Z\",\"platforms\":[\"" + (a.Item1 == 999999901 ? "unknown" : "iphone") + "\"]}");
-                Console.WriteLine("{\"level\":\"info\",\"count\":" + size + ",\"totalCount\":" + all.Count + ",\"page\":" + page + ",\"apps\":[" + string.Join(",", rows) + "]}");
+                var all = Apps.Concat(Enumerable.Range(1, pad).Select(n => new App((99000000000L + n).ToString(), "com.example.app" + n, "Sample app " + n, "1.0"))).ToList();
+                var rows = all.Skip((page - 1) * size).Take(size).ToList();
+                Console.WriteLine("{\"level\":\"info\",\"count\":" + rows.Count + ",\"totalCount\":" + all.Count + ",\"page\":" + page + ",\"apps\":[" + string.Join(",", rows.Select((a, i) =>
+                    "{\"id\":" + a.Id + ",\"bundleID\":" + Q(a.Bundle) + ",\"name\":" + Q(a.Name) + ",\"version\":" + Q(a.Version) + ",\"price\":0," +
+                    "\"purchaseDate\":\"2025-0" + (9 - i % 9) + "-15T08:00:00Z\",\"platforms\":[\"" + (a.Id == 999999901 ? "unknown" : "iphone") + "\"]}")) + "]}");
                 return 0;
 
             case "search":
                 Console.WriteLine("{\"level\":\"info\",\"count\":3,\"apps\":[" + string.Join(",", Apps.Take(3).Select(a =>
-                    "{\"id\":" + a.Id + ",\"bundleID\":" + Q(a.Bundle) + ",\"name\":" + Q(a.Name) + ",\"version\":\"\",\"price\":0}")) + "]}");
+                    "{\"id\":" + a.Id + ",\"bundleID\":" + Q(a.Bundle) + ",\"name\":" + Q(a.Name) + ",\"version\":" + Q(a.Version) + ",\"price\":0}")) + "]}");
                 return 0;
 
             case "list-versions":
@@ -94,15 +133,13 @@ internal static class Program
 
             case "download":
                 var id = long.Parse(After(args, "-i") ?? "0");
-                if (id == 985746746) // Discord: one app that always fails, for the batch summary
-                {
-                    Console.WriteLine("{\"level\":\"error\",\"error\":\"temporarily unavailable\",\"success\":false}");
-                    return 1;
-                }
-                for (int p = 0; p <= 100; p += 20) { Console.Write("\rdownloading " + p + "% |####| (" + p + "/100 MB, 25 MB/s)"); Thread.Sleep(120); }
-                var version = After(args, "--external-version-id") is string ext ? "1." + ext : "50.0";
+                var app = Apps.FirstOrDefault(a => a.Id == id);
+                if (app?.Behaviour == "download-fails") return Error("temporarily unavailable");
+                for (int p = 0; p <= 100; p += 20) { Console.Write("\rdownloading " + p + "% |####| (" + p + "/100 MB, 25 MB/s)"); Thread.Sleep(60); }
+                var version = After(args, "--external-version-id") is string ext ? "1." + ext : app?.Version ?? "1.0";
                 var file = Path.Combine(After(args, "-o"), id + "_" + version + ".ipa");
-                File.WriteAllText(file, id == 1232780281 ? "too new" : "fake ipa"); // Notion: the phone refuses it
+                // Tells the fake phone how to react and what it got.
+                File.WriteAllText(file, app?.Behaviour + "\n" + app?.Bundle + "|" + app?.Name + "|" + version);
                 Console.WriteLine("\n{\"level\":\"info\",\"output\":" + Q(file) + ",\"purchased\":false,\"success\":true}");
                 return 0;
 
@@ -112,7 +149,7 @@ internal static class Program
         }
     }
 
-    // ------------------------------------------------------------------ iPhone tools
+    // ------------------------------------------------------------------ iPhone tools (texts and exit codes as in the real ones)
 
     private static string Plist(string body) =>
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n" +
@@ -127,63 +164,86 @@ internal static class Program
 
     private static string S(string s) => "<string>" + WebUtility.HtmlEncode(s) + "</string>";
 
+    /// <summary>Any UDID that starts like a real one is a phone. One that ends in C0C0 waits for "Trust", FFFF isn't there.</summary>
+    private static bool IsPhone(string udid) => udid != null && udid.StartsWith("00008120-") && !udid.EndsWith("FFFF");
+
     private static int Info(string[] args)
     {
-        if (Environment.GetEnvironmentVariable("FAKE_UNTRUSTED") == "1")
+        var udid = After(args, "-u");
+        if (!IsPhone(udid))
+        {
+            Console.Error.WriteLine("ERROR: Device " + udid + " not found!");
+            return -1;
+        }
+        if (On("FAKE_UNTRUSTED") || udid.EndsWith("C0C0"))
         {
             Console.Error.WriteLine("ERROR: Could not connect to lockdownd: Pairing dialog response pending (-19)");
-            return 255;
+            return -1;
         }
-        Console.WriteLine(Plist(args.Contains("com.apple.disk_usage")
+        Console.Write(Plist(args.Contains("com.apple.disk_usage")
             ? Dict("TotalDiskCapacity", "<integer>128000000000</integer>", "AmountDataAvailable", "<integer>41200000000</integer>")
-            : Dict("DeviceName", S("Demo’s iPhone"), "ProductType", S("iPhone15,4"), "ProductVersion", S("17.5"), "DeviceClass", S("iPhone"))));
+            : Dict("DeviceName", S(udid == Udid ? "Demo’s iPhone" : "Second iPhone"), "ProductType", S("iPhone15,4"), "ProductVersion", S("17.5"), "DeviceClass", S("iPhone"))));
         return 0;
     }
 
     private static int Installer(string[] args)
     {
-        if (After(args, "-u") != Udid)
+        var udid = After(args, "-u");
+        if (!IsPhone(udid))
         {
-            Console.Error.WriteLine("No device found with udid " + After(args, "-u") + ".");
+            Console.Error.WriteLine("No device found with udid " + udid + ".");
             return 1;
         }
 
         if (args.Contains("list"))
         {
-            Console.WriteLine(Plist("<array>" + string.Concat(Apps.Where(a => a.OnPhone != null).Select(a =>
-                Dict("CFBundleIdentifier", S(a.Bundle), "CFBundleDisplayName", S(a.Name), "CFBundleShortVersionString", S(a.OnPhone)))) + "</array>"));
+            var onPhone = Apps.Where(a => a.OnPhone.Length > 0).ToDictionary(a => a.Bundle, a => new[] { a.Bundle, a.Name, a.OnPhone });
+            if (File.Exists(DataFile("phone-" + udid + ".txt")))
+                foreach (var a in File.ReadAllLines(DataFile("phone-" + udid + ".txt")).Select(l => l.Split('|'))) onPhone[a[0]] = a;
+            Console.Write(Plist("<array>" + string.Concat(onPhone.Values.Select(a =>
+                Dict("CFBundleIdentifier", S(a[0]), "CFBundleDisplayName", S(a[1]), "CFBundleShortVersionString", S(a[2])))) + "</array>"));
             return 0;
         }
 
         var verb = args.Contains("upgrade") ? "upgrade" : "install";
         var path = After(args, verb);
-        if (!File.Exists(path)) { Console.Error.WriteLine("ERROR: stat: " + path + ": No such file or directory"); return 1; }
+        if (!File.Exists(path))
+        {
+            Console.Error.WriteLine("ERROR: zip_open: " + path + ": 9");
+            return 1;
+        }
+
+        var content = File.ReadAllText(path).Split('\n'); // the path can be a renamed link, so the content decides
+        var behaviour = content[0];
         Console.Write("Copying '" + path + "' to device... ");
-        Thread.Sleep(Environment.GetEnvironmentVariable("FAKE_SLOW") == "1" ? 8000 : 250);
+        Thread.Sleep(behaviour.StartsWith("wait-") ? int.Parse(behaviour.Substring(5)) : On("FAKE_SLOW") ? 8000 : 150);
         Console.WriteLine("DONE.");
 
         var label = verb == "upgrade" ? "Upgrade" : "Install";
-        Console.WriteLine(label + "ing '" + Path.GetFileName(path) + "'");
-        foreach (var p in new[] { 5, 15, 30, 60, 90 }) { Console.Write("\r" + label + ": VerifyingApplication (" + p + "%)"); Thread.Sleep(100); }
-        if (File.ReadAllText(path) == "unplugged")
+        Console.WriteLine(label.Substring(0, label.Length - (verb == "upgrade" ? 1 : 0)) + "ing 'app'");
+        foreach (var p in new[] { 5, 15, 30, 60, 90 }) { Console.Write("\r" + label + ": VerifyingApplication (" + p + "%)"); Thread.Sleep(60); }
+        if (behaviour == "unplugged")
         {
             Console.Error.WriteLine("ideviceinstaller: Device removed");
             return 0; // the real tool does this too
         }
-        if (File.ReadAllText(path) == "too new") // the path can be a renamed link, so the content decides
+        if (behaviour == "too-new")
         {
             Console.Error.WriteLine("ERROR: Install failed. Got error \"DeviceOSVersionTooLow\" with code 0x00000000e8000087: The system version is lower than the minimum OS version specified for bundle.");
             return 128;
         }
         Console.WriteLine("\r" + label + ": Complete");
+        if (content.Length > 1) File.AppendAllText(DataFile("phone-" + udid + ".txt"), content[1] + "\n");
+        // FAKE_INSTALL_LOG records what went where, for tests.
+        if (Environment.GetEnvironmentVariable("FAKE_INSTALL_LOG") is string log) File.AppendAllText(log, udid + " " + Path.GetFileName(path) + "\n");
         return 0;
     }
 
     // ------------------------------------------------------------------ usbmux
 
-    private static int Usbmux()
+    private static int Usbmux(int port)
     {
-        var server = new TcpListener(IPAddress.Loopback, 27015);
+        var server = new TcpListener(IPAddress.Loopback, port);
         server.Start();
         Console.WriteLine("listening");
         while (true)

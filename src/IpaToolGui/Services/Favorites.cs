@@ -16,6 +16,8 @@ namespace IpaToolGui.Services
         public string Seller { get; set; }
         public string Genre { get; set; }
         public string Platform { get; set; }
+        /// <summary>Platforms ipatool reported (1.2.0 and later); null in older files.</summary>
+        public List<string> Platforms { get; set; }
         public string IconUrl { get; set; }
         /// <summary>Latest version seen on the store the last time the Favorites page refreshed.</summary>
         public string Version { get; set; }
@@ -31,6 +33,7 @@ namespace IpaToolGui.Services
                 Seller = Seller,
                 Genre = Genre,
                 Platform = Platform ?? "",
+                Platforms = Platforms ?? new List<string>(),
                 Version = Version,
                 FavoritedAt = AddedAt,
                 IsFavorite = true,
@@ -49,6 +52,7 @@ namespace IpaToolGui.Services
             if (!string.IsNullOrEmpty(app.IconUrl)) IconUrl = app.IconUrl;
             if (!string.IsNullOrEmpty(app.Version)) Version = app.Version;
             if (string.IsNullOrEmpty(Platform)) Platform = app.Platform ?? "";
+            if (app.Platforms.Count > 0) Platforms = app.Platforms;
         }
     }
 

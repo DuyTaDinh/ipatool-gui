@@ -39,7 +39,7 @@ namespace IpaToolGui.Tests
             Directory.Delete(_dir, true);
         }
 
-        private string Ipa(string name, string content = "fake ipa")
+        private string Ipa(string name, string content = "")
         {
             var path = Path.Combine(_dir, name);
             File.WriteAllText(path, content);
@@ -68,7 +68,7 @@ namespace IpaToolGui.Tests
         public async Task Lists_apps()
         {
             var apps = await _tools.ListAppsAsync(Udid);
-            Assert.AreEqual("8.9.0", apps.Single(a => a.BundleId == "com.spotify.client").Version);
+            Assert.AreEqual("8.39.0", apps.Single(a => a.BundleId == "org.whispersystems.signal").Version);
         }
 
         [TestMethod]
@@ -90,7 +90,7 @@ namespace IpaToolGui.Tests
         [TestMethod]
         public async Task A_refused_install_says_why()
         {
-            var r = await _tools.InstallAsync(Udid, Ipa("app.ipa", "too new"), true, null, CancellationToken.None);
+            var r = await _tools.InstallAsync(Udid, Ipa("app.ipa", "too-new"), true, null, CancellationToken.None);
             Assert.IsFalse(r.Ok);
             Assert.AreEqual("dev_err_os", r.ErrorKey);
         }
@@ -137,7 +137,13 @@ namespace IpaToolGui.Tests
         [DataRow("ERROR: Install failed. Got error \"DeviceOSVersionTooLow\" with code 0x1: x", "dev_err_os")]
         [DataRow("ERROR: Install failed. Got error \"ApplicationVerificationFailed\" with code 0x1: Failed to verify code signature", "dev_err_verify")]
         [DataRow("ERROR: Could not connect to lockdownd: Password protected (-17)", "dev_err_trust")]
+        [DataRow("ERROR: Could not connect to lockdownd: Pairing dialog response pending (-19)", "dev_err_trust")]
+        [DataRow("ERROR: Could not connect to lockdownd: SSL error (-5)", "dev_err_install")] // nothing to tap: show the error
         [DataRow("ERROR: Could not connect to lockdownd: Mux error (-8)", "dev_err_gone")]
+        [DataRow("AFC Write error: 18", "dev_err_space")]
+        [DataRow("AFC Write error: 1", "dev_err_gone")]
+        [DataRow("AFC Write error: 32", "dev_err_gone")]
+        [DataRow("AFC Write error: 10", "dev_err_install")]
         [DataRow("No device found with udid 123.", "dev_err_gone")]
         [DataRow("something else", "dev_err_install")]
         public void Maps_errors(string text, string key) => Assert.AreEqual(key, DeviceTools.ErrorKey(text));
@@ -191,6 +197,17 @@ namespace IpaToolGui.Tests
             Assert.AreEqual(2, devices.Count);
             Assert.IsTrue(devices.Single(d => d.Udid == "A").IsUsb);
             Assert.IsFalse(devices.Single(d => d.Udid == "B").IsUsb);
+        }
+
+        [TestMethod]
+        public void Usbmux_adds_the_hyphen_that_some_versions_of_apples_service_leave_out()
+        {
+            string Udid(string serial) => Usbmux.Parse("<plist version=\"1.0\"><dict><key>DeviceList</key><array><dict><key>Properties</key><dict><key>ConnectionType</key>" +
+                "<string>USB</string><key>SerialNumber</key><string>" + serial + "</string></dict></dict></array></dict></plist>").Single().Udid;
+            Assert.AreEqual("00008020-00060D691AD8003A", Udid("0000802000060D691AD8003A"));
+            Assert.AreEqual("00008020-00060D691AD8003A", Udid("00008020-00060D691AD8003A"));
+            var old = new string('a', 40); // up to the iPhone X
+            Assert.AreEqual(old, Udid(old));
         }
 
         [TestMethod]

@@ -16,9 +16,12 @@ namespace IpaToolGui.Services
 
         public Notifier(Window window) => _window = window;
 
+        /// <summary>Tests run the window without popping up notifications on the developer's desktop.</summary>
+        internal static bool Muted { get; set; }
+
         public void Show(string text)
         {
-            if (_window.IsActive) return;
+            if (_window.IsActive || Muted) return;
 
             if (_icon == null)
             {

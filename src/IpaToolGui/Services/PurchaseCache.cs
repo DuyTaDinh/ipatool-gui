@@ -47,8 +47,8 @@ namespace IpaToolGui.Services
     }
 
     /// <summary>
-    /// The owned-apps list of one Apple ID and platform filter. It is only a cache: a missing, old or unreadable
-    /// file means "load it again", never an error. File names are hashed so the folder doesn't reveal the email.
+    /// The owned-apps lists of an Apple ID, one file per platform filter. It is only a cache: a missing, old or
+    /// unreadable file means "load it again", never an error. The folder name is a hash, so it doesn't reveal the email.
     /// </summary>
     public static class PurchaseCache
     {
@@ -61,14 +61,23 @@ namespace IpaToolGui.Services
             public List<PurchaseEntry> Apps { get; set; }
         }
 
-        public static string FilePath(string folder, string account, string platform)
+        private static string AccountFolder(string folder, string account)
         {
-            var key = FavoritesStore.Key(account) + "|" + (platform ?? "");
             using (var sha = SHA256.Create())
             {
-                var hash = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(key))).Replace("-", "").ToLowerInvariant();
-                return Path.Combine(folder, hash.Substring(0, 24) + ".json");
+                var hash = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(FavoritesStore.Key(account) ?? ""))).Replace("-", "").ToLowerInvariant();
+                return Path.Combine(folder, hash.Substring(0, 24));
             }
+        }
+
+        public static string FilePath(string folder, string account, string platform) =>
+            Path.Combine(AccountFolder(folder, account), (string.IsNullOrEmpty(platform) ? "all" : platform) + ".json");
+
+        /// <summary>Signing out removes the list: it says what the person bought, and it is quick to load again.</summary>
+        public static void Delete(string folder, string account)
+        {
+            try { Directory.Delete(AccountFolder(folder, account), true); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { /* nothing saved, or in use */ }
         }
 
         public static FileData Load(string folder, string account, string platform)
@@ -89,8 +98,8 @@ namespace IpaToolGui.Services
         public static void Save(string folder, string account, string platform, IEnumerable<AppItem> apps)
         {
             var data = new FileData { Version = FormatVersion, SavedAt = DateTime.UtcNow, Apps = apps.Select(PurchaseEntry.From).ToList() };
-            Directory.CreateDirectory(folder);
             var path = FilePath(folder, account, platform);
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
             var tmp = path + ".tmp";
             File.WriteAllText(tmp, Json.Serialize(data), Encoding.UTF8);
             if (File.Exists(path)) File.Replace(tmp, path, null);
@@ -98,8 +107,9 @@ namespace IpaToolGui.Services
         }
 
         /// <summary>
-        /// Fills gaps in a freshly loaded list from the cached one: apps removed from the store keep the name,
-        /// icon and developer that were seen while they were still listed.
+        /// Fills gaps in a freshly loaded list from the cached one. ipatool knows only name, version and price; the rest
+        /// comes from the store lookup, which can fail and has nothing for removed apps. Without the known minimum iOS
+        /// and latest version, an app the phone can't run would be offered for installation.
         /// </summary>
         public static void Merge(IEnumerable<AppItem> fresh, IEnumerable<PurchaseEntry> cached)
         {
@@ -112,6 +122,10 @@ namespace IpaToolGui.Services
                 if (string.IsNullOrEmpty(a.Seller)) a.Seller = e.Seller;
                 if (string.IsNullOrEmpty(a.Genre)) a.Genre = e.Genre;
                 if (string.IsNullOrEmpty(a.IconUrl)) a.SetIcon(e.IconUrl);
+                if (string.IsNullOrEmpty(a.MinOs)) a.MinOs = e.MinOs;
+                if (string.IsNullOrEmpty(a.FormattedPrice)) a.FormattedPrice = e.FormattedPrice;
+                if (a.SizeBytes <= 0) a.SizeBytes = e.SizeBytes;
+                if (string.IsNullOrEmpty(a.Version) || AppStatus.CompareVersions(a.Version, e.Version) < 0) a.Version = e.Version;
             }
         }
     }

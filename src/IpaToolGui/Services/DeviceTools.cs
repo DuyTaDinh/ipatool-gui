@@ -5,6 +5,8 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -182,7 +184,8 @@ namespace IpaToolGui.Services
                 if (r.Cancelled) return new DeviceResult { Cancelled = true };
                 // "Complete" is the only proof. Exit code 0 isn't: unplugging the cable halfway ends with 0 as well.
                 if (r.ExitCode == 0 && Completed.IsMatch(r.Out)) return new DeviceResult { Ok = true };
-                return new DeviceResult { ErrorKey = ErrorKey(r.LastError), Detail = r.LastError };
+                // A failed copy says why on one line ("AFC Write error: 18") and ends with a vaguer one.
+                return new DeviceResult { ErrorKey = ErrorKey(r.Errors.LastOrDefault(l => l.StartsWith("AFC Write error")) ?? r.LastError), Detail = r.LastError };
             }
             catch (OperationCanceledException)
             {
@@ -212,9 +215,10 @@ namespace IpaToolGui.Services
             if (Has("DeviceOSVersionTooLow")) return "dev_err_os";
             if (Has("ApplicationVerificationFailed|MismatchedApplicationIdentifier")) return "dev_err_verify";
             if (Has("IncorrectArchitecture|DeviceFamilyNotSupported|DeviceNotSupportedByThinning")) return "dev_err_unsupported";
-            if (Has("Insufficient ?(Storage|Space)|not enough (free )?space|No space left")) return "dev_err_space";
-            if (Has("No device found|Device .*not found|Device removed|Mux error")) return "dev_err_gone";
-            if (Has("trust|pair|password|HostID|lockdown")) return "dev_err_trust";
+            if (Has("Insufficient ?(Storage|Space)|not enough (free )?space|No space left|AFC Write error: 18\\b")) return "dev_err_space";
+            // The AFC codes are what a cable pulled out during the copy looks like: unknown, I/O, timeout, no data, SSL.
+            if (Has("No device found|Device .*not found|Device removed|Mux error|AFC Write error: (1|11|12|30|32|34)\\b")) return "dev_err_gone";
+            if (Has("trust|pair|password|HostID")) return "dev_err_trust";
             return "dev_err_install";
         }
 
@@ -224,11 +228,33 @@ namespace IpaToolGui.Services
         /// </summary>
         private static string AsciiCopy(string path)
         {
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "IpaToolGui");
-            Directory.CreateDirectory(dir);
-            var target = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".ipa");
+            if (!Directory.Exists(AsciiFolder))
+            {
+                // Private: an App Store IPA contains the buyer's Apple ID, and ProgramData is readable by everyone.
+                var acl = new DirectorySecurity();
+                acl.SetAccessRuleProtection(true, false);
+                acl.AddAccessRule(new FileSystemAccessRule(WindowsIdentity.GetCurrent().User, FileSystemRights.FullControl,
+                    InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+                Directory.CreateDirectory(AsciiFolder, acl);
+            }
+            var target = Path.Combine(AsciiFolder, Guid.NewGuid().ToString("N") + ".ipa");
             if (!CreateHardLink(target, path, IntPtr.Zero)) File.Copy(path, target);
             return target;
+        }
+
+        private static string AsciiFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            "IpaToolGui", WindowsIdentity.GetCurrent().User.Value);
+
+        /// <summary>Removes links left behind when the app was killed during an install; they keep the file's disk space in use.</summary>
+        public static void CleanupLeftovers()
+        {
+            try
+            {
+                if (!Directory.Exists(AsciiFolder)) return;
+                foreach (var file in Directory.GetFiles(AsciiFolder, "*.ipa"))
+                    try { File.Delete(file); } catch (IOException) { /* another window is installing it */ }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { /* next time */ }
         }
 
         internal static bool IsAscii(string s) => s.All(c => c < 128);

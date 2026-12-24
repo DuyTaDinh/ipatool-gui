@@ -2,7 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using IpaToolGui.Models;
 using IpaToolGui.Services;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -27,10 +32,17 @@ namespace IpaToolGui.Tests
                 Assert.AreEqual("iphone", app.Platforms.Single());
                 Assert.IsNull(PurchaseCache.Load(dir, "me@example.com", "macos"));
                 Assert.IsNull(PurchaseCache.Load(dir, "other@example.com", ""));
-                Assert.IsFalse(Directory.GetFiles(dir).Any(f => f.IndexOf("example", StringComparison.OrdinalIgnoreCase) >= 0), "the file name must not show the email");
+                Assert.IsFalse(Directory.GetFileSystemEntries(dir, "*", SearchOption.AllDirectories).Any(f => f.IndexOf("example", StringComparison.OrdinalIgnoreCase) >= 0), "the path must not show the email");
 
                 File.WriteAllText(PurchaseCache.FilePath(dir, "me@example.com", ""), "{ broken");
                 Assert.IsNull(PurchaseCache.Load(dir, "me@example.com", ""));
+
+                PurchaseCache.Save(dir, "me@example.com", "macos", new AppItem[0]);
+                PurchaseCache.Save(dir, "other@example.com", "", new AppItem[0]);
+                PurchaseCache.Delete(dir, "Me@example.com");
+                Assert.IsNull(PurchaseCache.Load(dir, "me@example.com", "macos"));
+                Assert.IsNotNull(PurchaseCache.Load(dir, "other@example.com", ""));
+                PurchaseCache.Delete(dir, "me@example.com"); // nothing left: not an error
             }
             finally { Directory.Delete(dir, true); }
         }
@@ -44,6 +56,77 @@ namespace IpaToolGui.Tests
             Assert.AreEqual("Old game", removed.Name);
             Assert.AreEqual("New name", listed.Name);
             Assert.AreEqual("Dev", listed.Seller);
+        }
+
+        [TestMethod]
+        public void Merge_keeps_what_only_the_store_lookup_knows()
+        {
+            // The lookup can fail after this, so these must survive: they decide between "Install" and "Needs iOS 17".
+            var behind = new AppItem { Id = 1, Version = "4.0" };
+            var ahead = new AppItem { Id = 2, Version = "6.0" };
+            var cached = new[] { 1, 2 }.Select(id => new PurchaseEntry { Id = id, Version = "5.2", MinOs = "17.0", SizeBytes = 5, FormattedPrice = "$1" });
+            PurchaseCache.Merge(new[] { behind, ahead }, cached);
+            Assert.AreEqual("5.2", behind.Version);
+            Assert.AreEqual("6.0", ahead.Version);
+            Assert.AreEqual("17.0", behind.MinOs);
+            Assert.AreEqual(5, behind.SizeBytes);
+        }
+
+        [TestMethod]
+        public void Favorites_remember_that_an_app_is_not_for_the_phone()
+        {
+            var entry = new FavoriteEntry();
+            entry.CopyFrom(new AppItem { Id = 1, BundleId = "a.b", Platforms = new List<string> { "macos" } });
+            Assert.IsFalse(AppStatus.IsDeviceApp(Json.Deserialize<FavoriteEntry>(Json.Serialize(entry)).ToAppItem()));
+
+            var from110 = Json.Deserialize<FavoriteEntry>("{\"Id\":1,\"BundleId\":\"a.b\",\"Platform\":\"\"}").ToAppItem();
+            Assert.AreEqual(0, from110.Platforms.Count);
+            Itunes.Apply(from110, new Dictionary<string, object> { ["trackId"] = 1, ["kind"] = "mac-software" });
+            Assert.AreEqual("macos", from110.Platform, "the store says it is a Mac app");
+        }
+
+        [TestMethod]
+        public void A_job_succeeds_only_when_everything_that_was_asked_is_done()
+        {
+            DownloadJob Job(JobState state, InstallState install, bool wanted) => new DownloadJob(new AppItem { Id = 1 }, null, "") { State = state, Install = install, InstallWhenDone = wanted };
+            Assert.IsTrue(Job(JobState.Done, InstallState.None, false).Succeeded);
+            Assert.IsTrue(Job(JobState.Done, InstallState.Done, true).Succeeded);
+            Assert.IsFalse(Job(JobState.Done, InstallState.None, true).Succeeded, "downloaded, never installed");
+            Assert.IsFalse(Job(JobState.Done, InstallState.Cancelled, false).Succeeded);
+            Assert.IsFalse(Job(JobState.Failed, InstallState.None, false).Succeeded);
+        }
+
+        [TestMethod]
+        public void A_resumed_download_needs_less_space()
+        {
+            const long GB = 1L << 30;
+            Assert.IsTrue(MainWindow.SpaceNeeded(4 * GB, 0) > 6 * GB);
+            Assert.IsTrue(MainWindow.SpaceNeeded(4 * GB, 3 * GB) < 4 * GB);
+            Assert.IsTrue(MainWindow.SpaceNeeded(1 * GB, 9 * GB) > 0);
+        }
+
+        [TestMethod]
+        public async Task A_download_that_stops_responding_ends_with_an_error()
+        {
+            var server = new TcpListener(IPAddress.Loopback, 0);
+            server.Start();
+            var client = server.AcceptTcpClientAsync();
+            var file = Path.GetTempFileName();
+            try
+            {
+                var download = Updater.DownloadAsync("http://127.0.0.1:" + ((IPEndPoint)server.LocalEndpoint).Port + "/x", file, null, CancellationToken.None, stallSeconds: 1);
+                var stream = (await client).GetStream();
+                stream.Read(new byte[4096], 0, 4096);
+                var head = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\nabc"); // and then silence
+                stream.Write(head, 0, head.Length);
+                Assert.AreSame(download, await Task.WhenAny(download, Task.Delay(8000)), "still waiting");
+                await Assert.ThrowsExceptionAsync<TimeoutException>(() => download);
+            }
+            finally
+            {
+                server.Stop();
+                File.Delete(file);
+            }
         }
 
         [TestMethod]

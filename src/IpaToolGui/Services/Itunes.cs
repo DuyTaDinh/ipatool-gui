@@ -171,6 +171,8 @@ namespace IpaToolGui.Services
 
             item.LargeIconUrl = r.Str("artworkUrl512") ?? r.Str("artworkUrl100");
             item.SetIcon(r.Str("artworkUrl100") ?? r.Str("artworkUrl512") ?? r.Str("artworkUrl60"));
+            // Found without asking for Mac software: there is no iPhone version, so treat it as the Mac app it is.
+            if (item.Platform.Length == 0 && r.Str("kind") == "mac-software") item.Platform = "macos";
             item.HasStoreInfo = true;
             item.NotListedIn = null;
             item.RefreshAll();

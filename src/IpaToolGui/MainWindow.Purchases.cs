@@ -22,6 +22,8 @@ namespace IpaToolGui
         /// <summary>Apple ID + platform the list was loaded for; null when nothing is loaded.</summary>
         private string _purchasesKey;
         private DateTime? _purchasesUpdated;
+        /// <summary>The last load ended with an error: opening the page tries again.</summary>
+        private bool _purchasesFailed;
         private string _purchaseTab = "all";
         private CancellationTokenSource _purchasesCts;
 
@@ -31,11 +33,15 @@ namespace IpaToolGui
             PurchaseView.Filter = o => o is AppItem app && InTab(app, _purchaseTab) && MatchesText(app, PurchaseFilterBox.Text);
         }
 
-        /// <summary>Shows the cached list at once, then refreshes it. Does nothing when this list is already loaded.</summary>
+        /// <summary>Shows the cached list at once, then refreshes it. Does nothing when this list is loaded or loading.</summary>
         private async Task ShowPurchasesAsync()
         {
             var key = _loggedIn ? FavoritesStore.Key(_accountEmail) + "|" + PurchasePlatform : null;
-            if (key == _purchasesKey) return;
+            if (key == _purchasesKey)
+            {
+                if (key != null && _purchasesFailed) await LoadPurchasesAsync();
+                return;
+            }
 
             _purchasesKey = key;
             _purchasesCts?.Cancel();
@@ -78,9 +84,11 @@ namespace IpaToolGui
             var cached = _purchaseItems.Select(PurchaseEntry.From).ToList();
             var fresh = new List<AppItem>();
 
+            _purchasesFailed = false;
             PurchaseLoadButton.IsEnabled = false;
             PurchaseSpinner.Visibility = Visibility.Visible;
             PurchaseErrorBanner.Visibility = Visibility.Collapsed;
+            UpdatePurchaseEmpty();
             try
             {
                 for (int page = 1; ; page++)
@@ -89,6 +97,7 @@ namespace IpaToolGui
                     if (cts.IsCancellationRequested) return;
                     if (!r.Ok)
                     {
+                        _purchasesFailed = true;
                         PurchaseErrorText.Text = Errors.Friendly(r.Error);
                         PurchaseErrorBanner.Visibility = Visibility.Visible;
                         HandleToolError(r.Error);
@@ -98,8 +107,13 @@ namespace IpaToolGui
                     var ev = r.Last("apps");
                     var items = (ev?.Objects("apps") ?? Enumerable.Empty<Dictionary<string, object>>())
                         .Select(a => FromIpaTool(a, platform == "iphone" || platform == "ipad" ? "" : platform)).ToList();
+                    foreach (var app in items) TagPlatform(app);
                     var total = (int)(ev?.Long("totalCount") ?? 0);
                     fresh.AddRange(items);
+                    // ipatool downloads the whole library again for every page. The newest apps come first, so when the
+                    // first page and the total haven't changed, the rest hasn't either.
+                    if (page == 1 && total > items.Count && cached.Count == total && items.Select(a => a.Id).SequenceEqual(cached.Take(items.Count).Select(c => c.Id)))
+                        fresh.AddRange(cached.Skip(items.Count).Select(c => c.ToAppItem()));
                     if (cached.Count == 0) AddPurchases(items); // nothing on screen yet: show pages as they arrive
                     PurchaseInfoText.Text = Loc.F("purchases_loading", fresh.Count, Math.Max(total, fresh.Count));
                     UpdatePurchaseEmpty();
@@ -130,6 +144,15 @@ namespace IpaToolGui
             }
         }
 
+        /// <summary>
+        /// "All" also lists apps for other platforms. Tagged with theirs, a Mac or Vision Pro app is looked up and
+        /// downloaded as one, instead of failing because no iPhone version exists.
+        /// </summary>
+        private static void TagPlatform(AppItem app)
+        {
+            if (app.Platform.Length == 0 && app.Platforms.Count > 0 && !AppStatus.IsDeviceApp(app)) app.Platform = app.Platforms[0];
+        }
+
         private void SavePurchases(string account, string platform, List<AppItem> items)
         {
             try { PurchaseCache.Save(AppPaths.PurchasesDir, account, platform, items); }
@@ -145,7 +168,7 @@ namespace IpaToolGui
         {
             switch (tab)
             {
-                case "missing": return app.Device != null && app.OnDevice == null && AppStatus.IsDeviceApp(app);
+                case "missing": return app.OnDevice == null && AppStatus.RunsOn(app, app.Device);
                 case "installed": return app.OnDevice != null;
                 case "updates": return app.Primary == PrimaryAction.Update;
                 default: return true;
@@ -166,7 +189,7 @@ namespace IpaToolGui
         {
             if (PurchaseEmpty == null) return; // during InitializeComponent
 
-            var compare = _deviceApps != null && _purchaseItems.Count > 0;
+            var compare = _deviceApps != null && _purchaseItems.Any(AppStatus.IsDeviceApp);
             if (!compare && _purchaseTab != "all") PurchaseTabAll.IsChecked = true;
             PurchaseTabs.Visibility = compare ? Visibility.Visible : Visibility.Collapsed;
             if (compare)
@@ -194,7 +217,8 @@ namespace IpaToolGui
 
         private void UpdatePurchaseEmpty()
         {
-            var empty = PurchaseView.IsEmpty;
+            var failed = _purchaseItems.Count == 0 && PurchaseErrorBanner.Visibility == Visibility.Visible; // the banner says it all
+            var empty = PurchaseView.IsEmpty && !(_loggedIn && failed);
             PurchaseEmpty.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
             if (!empty) return;
 

@@ -209,7 +209,7 @@ namespace IpaToolGui.Models
     public enum JobState { Queued, Running, Done, Failed, Cancelled }
 
     /// <summary>The second half of a job: putting the finished IPA on the device.</summary>
-    public enum InstallState { None, Waiting, Running, Done, Failed }
+    public enum InstallState { None, Waiting, Running, Done, Failed, Cancelled }
 
     public sealed class DownloadJob : Observable
     {
@@ -243,12 +243,18 @@ namespace IpaToolGui.Models
 
         /// <summary>Continue with the installation as soon as the download finishes.</summary>
         public bool InstallWhenDone { get; set; }
+        /// <summary>The device this job was started for. Another one that is plugged in meanwhile must not get the app.</summary>
+        public DeviceInfo Target { get; set; }
         /// <summary>App version inside the downloaded file, read from its name.</summary>
         public string FileVersion { get; set; }
 
         private string _deviceKind;
         /// <summary>"iPhone" / "iPad" while a device is ready, null otherwise.</summary>
         public string DeviceKind { get => _deviceKind; set { Set(ref _deviceKind, value); RaiseState(); } }
+
+        private bool _onDevice;
+        /// <summary>The device already has exactly this version.</summary>
+        public bool OnDevice { get => _onDevice; set { Set(ref _onDevice, value); Raise(nameof(OfferInstall)); } }
 
         private void RaiseState()
         {
@@ -265,7 +271,7 @@ namespace IpaToolGui.Models
             {
                 if (State == JobState.Running || Install == InstallState.Running) return "active";
                 if (State == JobState.Failed || Install == InstallState.Failed) return "bad";
-                return State == JobState.Done && Install != InstallState.Waiting ? "good" : "idle";
+                return State == JobState.Done && Install != InstallState.Waiting && Install != InstallState.Cancelled ? "good" : "idle";
             }
         }
 
@@ -279,6 +285,7 @@ namespace IpaToolGui.Models
                     case InstallState.Running: return Loc.T("job_state_installing");
                     case InstallState.Done: return Loc.T("job_state_installed");
                     case InstallState.Failed: return Loc.T("job_state_install_failed");
+                    case InstallState.Cancelled: return Loc.T("job_state_cancelled");
                 }
 
                 switch (State)
@@ -295,12 +302,15 @@ namespace IpaToolGui.Models
         public bool CanCancel => State == JobState.Queued || State == JobState.Running || Installing;
         public bool CanRetry => State == JobState.Failed || State == JobState.Cancelled;
         public bool CanOpen => State == JobState.Done && !Installing;
-        public bool CanRemove => State != JobState.Running && !Installing;
+        /// <summary>A waiting job is cancelled first, so that it is reported like any other.</summary>
+        public bool CanRemove => !CanCancel;
+        /// <summary>Did everything that was asked: downloaded, and installed when that was wanted.</summary>
+        public bool Succeeded => State == JobState.Done && (Install == InstallState.Done || (Install == InstallState.None && !InstallWhenDone));
         public bool ShowProgress => CanCancel;
         public bool IsIpa => OutputPath != null && OutputPath.EndsWith(".ipa", StringComparison.OrdinalIgnoreCase);
         public bool CanInstall => DeviceKind != null && State == JobState.Done && !Installing && IsIpa;
-        /// <summary>Show the install button: not again right after it worked.</summary>
-        public bool OfferInstall => CanInstall && Install != InstallState.Done;
+        /// <summary>Show the install button, unless the app is on the device. A file that doesn't say its version counts as there once installed.</summary>
+        public bool OfferInstall => CanInstall && !OnDevice && (FileVersion != null || Install != InstallState.Done);
         public string InstallLabel => DeviceKind == null ? "" : Loc.F("card_install", DeviceKind);
 
         private double _progress;

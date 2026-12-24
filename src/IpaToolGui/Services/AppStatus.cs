@@ -86,13 +86,11 @@ namespace IpaToolGui.Services
         /// </summary>
         public static bool IsDeviceApp(AppItem app) =>
             app != null && (string.IsNullOrEmpty(app.Platform) || app.Platform == "iphone" || app.Platform == "ipad") &&
-            (app.Platforms.Count == 0 || app.Platforms.Any(IsDevicePlatform));
+            (app.Platforms.Count == 0 || app.Platforms.Any(p => p == "iphone" || p == "ipad" || p == "unknown"));
 
-        private static bool IsDevicePlatform(string platform)
-        {
-            var p = (platform ?? "").ToLowerInvariant();
-            return p == "iphone" || p == "ipad" || p == "unknown";
-        }
+        /// <summary>iPhone apps also run on an iPad, but an iPad-only app doesn't run on an iPhone.</summary>
+        public static bool RunsOn(AppItem app, DeviceInfo device) =>
+            device != null && IsDeviceApp(app) && (device.IsIpad || app.Platforms.Count == 0 || app.Platforms.Any(p => p == "iphone" || p == "unknown"));
 
         /// <summary>The installed copy of this app, matched by bundle ID; null when it isn't on the device.</summary>
         public static DeviceApp Find(AppItem app, IDictionary<string, DeviceApp> byBundle) =>
@@ -115,7 +113,7 @@ namespace IpaToolGui.Services
 
         public static PrimaryAction Primary(AppItem app, DeviceInfo device, DeviceApp installed)
         {
-            if (device == null || !IsDeviceApp(app) || app.IsPreorder) return PrimaryAction.Download;
+            if (!RunsOn(app, device) || app.IsPreorder) return PrimaryAction.Download;
             if (installed != null && !IsOutdated(app, installed)) return PrimaryAction.Installed;
             if (NeedsNewerOs(app, device)) return PrimaryAction.NeedsOs;
             return installed != null ? PrimaryAction.Update : PrimaryAction.Install;

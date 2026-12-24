@@ -1,0 +1,175 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Threading;
+using IpaToolGui.Services;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace IpaToolGui.Tests
+{
+    /// <summary>Plays Apple's driver: phones can be plugged in, pulled out and swapped while the app runs.</summary>
+    internal sealed class FakeDriver
+    {
+        private readonly TcpListener _server = new TcpListener(IPAddress.Loopback, 0);
+        public volatile string[] Phones = new string[0];
+
+        public int Port => ((IPEndPoint)_server.LocalEndpoint).Port;
+
+        public FakeDriver()
+        {
+            _server.Start();
+            new Thread(Serve) { IsBackground = true }.Start();
+        }
+
+        private void Serve()
+        {
+            while (true)
+            {
+                using (var c = _server.AcceptTcpClient())
+                {
+                    try
+                    {
+                        var s = c.GetStream();
+                        s.Read(new byte[4096], 0, 4096);
+                        var body = Encoding.UTF8.GetBytes("<plist version=\"1.0\"><dict><key>DeviceList</key><array>" + string.Concat(Phones.Select(p =>
+                            "<dict><key>Properties</key><dict><key>ConnectionType</key><string>USB</string><key>SerialNumber</key><string>" + p + "</string></dict></dict>")) +
+                            "</array></dict></plist>");
+                        foreach (var i in new[] { 16 + body.Length, 1, 8, 1 }) s.Write(BitConverter.GetBytes(i), 0, 4);
+                        s.Write(body, 0, body.Length);
+                    }
+                    catch (IOException) { /* client went away */ }
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Runs the real main window off screen, on its own UI thread, with stand-ins for ipatool, the iPhone tools and
+    /// Apple's driver. Everything it writes goes to a temporary folder.
+    /// </summary>
+    [TestClass]
+    public static class UiHost
+    {
+        public static string Data { get; private set; }
+        public static string InstallLog => Path.Combine(Data, "installs.log");
+        /// <summary>Not ASCII on purpose: the iPhone tools can't open such a path directly.</summary>
+        public static string Downloads => Path.Combine(Data, "Tải về");
+        internal static FakeDriver Driver { get; private set; }
+        internal static MainWindow Window { get; private set; }
+        private static Dispatcher _dispatcher;
+        private static Thread _thread;
+        private static readonly List<Exception> Crashes = new List<Exception>();
+
+        /// <summary>The app reads its folder once, so it has to be set before any test touches it.</summary>
+        [AssemblyInitialize]
+        public static void Prepare(TestContext context)
+        {
+            Data = Path.Combine(Path.GetTempPath(), "ipatoolgui-ui-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Data);
+            Driver = new FakeDriver();
+            Environment.SetEnvironmentVariable("IPATOOLGUI_DATA", Data);
+            Environment.SetEnvironmentVariable("IPATOOLGUI_USBMUX_PORT", Driver.Port.ToString());
+            Environment.SetEnvironmentVariable("FAKE_INSTALL_LOG", InstallLog);
+        }
+
+        [AssemblyCleanup]
+        public static void Cleanup()
+        {
+            if (_dispatcher != null)
+            {
+                _dispatcher.Invoke(() => Window.Close());
+                _dispatcher.InvokeShutdown();
+                _thread.Join(TimeSpan.FromSeconds(10));
+            }
+            try { Directory.Delete(Data, true); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { /* temp folder */ }
+        }
+
+        public static void Start(string apps)
+        {
+            if (Window != null) return;
+
+            var fake = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "FakeTools.exe");
+            foreach (var (dir, name) in new[] { ("bin", "ipatool.exe"), ("device-tools", "ideviceinfo.exe"), ("device-tools", "ideviceinstaller.exe") })
+            {
+                Directory.CreateDirectory(Path.Combine(Data, dir));
+                File.Copy(fake, Path.Combine(Data, dir, name));
+            }
+            Directory.CreateDirectory(Downloads);
+            File.WriteAllText(Path.Combine(Data, "bin", "version.txt"), "2.8.3");
+            File.WriteAllText(Path.Combine(Data, "fake-apps.txt"), apps, Encoding.UTF8);
+            File.WriteAllText(Path.Combine(Data, "settings.json"), Json.Serialize(new Dictionary<string, object>
+            {
+                ["AutoUpdate"] = false, ["AutoPurchase"] = true, ["Language"] = "en", ["Theme"] = "dark", ["Country"] = "us",
+                ["DownloadFolder"] = Downloads,
+            }), Encoding.UTF8);
+
+            var ready = new ManualResetEventSlim();
+            _thread = new Thread(() =>
+            {
+                Application.ResourceAssembly = typeof(MainWindow).Assembly;
+                var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                foreach (var name in new[] { "Colors.Dark", "Theme" })
+                    app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/IpaToolGui;component/Themes/" + name + ".xaml") });
+                _dispatcher = Dispatcher.CurrentDispatcher;
+                _dispatcher.UnhandledException += (s, e) =>
+                {
+                    lock (Crashes) Crashes.Add(e.Exception);
+                    e.Handled = true;
+                };
+                Notifier.Muted = true;
+                Window = new MainWindow { WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false };
+                Window.Show();
+                ready.Set();
+                Dispatcher.Run();
+            }) { IsBackground = true };
+            _thread.SetApartmentState(ApartmentState.STA);
+            _thread.Start();
+            Assert.IsTrue(ready.Wait(TimeSpan.FromSeconds(30)), "the window didn't open");
+        }
+
+        public static T Get<T>(Func<T> read) => _dispatcher.Invoke(read);
+
+        public static void Do(Action action) => _dispatcher.Invoke(action);
+
+        internal static T Named<T>(string name) where T : FrameworkElement => (T)Window.FindName(name) ?? throw new AssertFailedException("no element " + name);
+
+        public static void Click(string button) => Do(() =>
+        {
+            var b = Named<ButtonBase>(button);
+            Assert.IsTrue(b.IsVisible && b.IsEnabled, button + " can't be clicked now");
+            b.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        });
+
+        public static void Open(string page) => Do(() => Named<RadioButton>(page).IsChecked = true);
+
+        public static string Text(string block) => Get(() => Named<TextBlock>(block).Text);
+
+        public static bool Visible(string name) => Get(() => Named<FrameworkElement>(name).IsVisible);
+
+        /// <summary>Waits until something is true; the message says what the window showed instead.</summary>
+        public static void Until(Func<bool> condition, string what, Func<string> actual = null, int seconds = 20)
+        {
+            var end = DateTime.UtcNow.AddSeconds(seconds);
+            while (!Get(condition))
+            {
+                NoCrashes();
+                if (DateTime.UtcNow > end) Assert.Fail("Timed out waiting until " + what + ". " + (actual == null ? "" : Get(actual)));
+                Thread.Sleep(40);
+            }
+            NoCrashes();
+        }
+
+        public static void NoCrashes()
+        {
+            lock (Crashes) if (Crashes.Count > 0) Assert.Fail("Unhandled exception in the window: " + Crashes[0]);
+        }
+    }
+}

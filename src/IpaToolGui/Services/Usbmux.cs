@@ -21,17 +21,19 @@ namespace IpaToolGui.Services
     /// </summary>
     public static class Usbmux
     {
-        public const int DefaultPort = 27015;
+        /// <summary>Apple's port. IPATOOLGUI_USBMUX_PORT points at a stand-in, so tests never see a real phone.</summary>
+        public static readonly int DefaultPort =
+            int.TryParse(Environment.GetEnvironmentVariable("IPATOOLGUI_USBMUX_PORT"), out var custom) ? custom : 27015;
         private const int HeaderSize = 16;
         private const int MaxReply = 4 * 1024 * 1024;
 
         /// <summary>Returns the devices, or null when the driver service isn't running.</summary>
-        public static async Task<List<UsbDevice>> ListAsync(int port = DefaultPort, int timeoutMs = 3000)
+        public static async Task<List<UsbDevice>> ListAsync(int? port = null, int timeoutMs = 3000)
         {
             using (var client = new TcpClient())
             using (var cts = new CancellationTokenSource())
             {
-                var work = ExchangeAsync(client, port);
+                var work = ExchangeAsync(client, port ?? DefaultPort);
                 if (await Task.WhenAny(work, Task.Delay(timeoutMs, cts.Token)).ConfigureAwait(false) != work)
                 {
                     client.Close(); // unblocks the pending call; its exception is observed below
@@ -84,6 +86,12 @@ namespace IpaToolGui.Services
             return buffer;
         }
 
+        /// <summary>
+        /// Some versions of Apple's service leave out the hyphen in the 25-character UDIDs of newer devices. The tools
+        /// add it before comparing, so "00008120000A..." would never match the phone they see as "00008120-000A...".
+        /// </summary>
+        private static string Udid(string serial) => serial.Length == 24 && !serial.Contains("-") ? serial.Insert(8, "-") : serial;
+
         /// <summary>A device on both USB and Wi-Fi is listed twice; USB wins.</summary>
         internal static List<UsbDevice> Parse(string xml)
         {
@@ -91,7 +99,7 @@ namespace IpaToolGui.Services
             return root.Objects("DeviceList")
                 .Select(d => d.TryGetValue("Properties", out var p) ? p as Dictionary<string, object> : null)
                 .Where(p => p != null && !string.IsNullOrEmpty(p.Str("SerialNumber")))
-                .Select(p => new UsbDevice { Udid = p.Str("SerialNumber"), IsUsb = p.Str("ConnectionType") != "Network" })
+                .Select(p => new UsbDevice { Udid = Udid(p.Str("SerialNumber")), IsUsb = p.Str("ConnectionType") != "Network" })
                 .GroupBy(d => d.Udid, StringComparer.OrdinalIgnoreCase)
                 .Select(g => g.OrderByDescending(d => d.IsUsb).First())
                 .ToList();
