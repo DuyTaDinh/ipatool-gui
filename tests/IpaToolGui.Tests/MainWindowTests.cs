@@ -51,12 +51,12 @@ namespace IpaToolGui.Tests
             // The phone forgets what earlier tests installed. Not while the app reads it: the file would be in use.
             Until(() =>
             {
-                if (Busy) return false;
+                if (Polling || Flag("_installing")) return false;
                 foreach (var f in Directory.GetFiles(Data, "phone-*.txt")) File.Delete(f);
                 Poll("User");
                 return true;
             }, "the phone is asked again");
-            Until(() => !Busy && Named<Border>("PurchaseTabs").IsVisible && Owned.Count(a => a.OnDevice != null) == 2, "only Alpha and Eta are on the phone");
+            Until(() => !Polling && Named<Border>("PurchaseTabs").IsVisible && Owned.Count(a => a.OnDevice != null) == 2, "only Alpha and Eta are on the phone");
         }
 
         [TestCleanup]
@@ -82,8 +82,21 @@ namespace IpaToolGui.Tests
 
         private static bool Flag(string field) => (bool)typeof(MainWindow).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Window);
 
-        /// <summary>The app is talking to the phone.</summary>
-        private static bool Busy => Flag("_devicePolling") || Flag("_installing");
+        private static bool Polling => Flag("_devicePolling");
+
+        /// <summary>Makes the app look at the connected phones now, instead of within 3 seconds.</summary>
+        private static void Look(string kind = "Timer")
+        {
+            Until(() =>
+            {
+                if (Polling) return false;
+                Poll(kind);
+                return true;
+            }, "the app looks at the phones");
+            Until(() => !Polling, "it has looked");
+        }
+
+        private static int Refusals() => Get(() => Named<TextBox>("LogBox").Text).Split(new[] { "User denied pairing" }, StringSplitOptions.None).Length - 1;
 
         /// <summary>Until this is disposed, downloads ("hold-download") or copies to the phone ("hold-copy") don't finish.</summary>
         private sealed class Hold : IDisposable
@@ -286,9 +299,45 @@ namespace IpaToolGui.Tests
             Until(() => Get(() => App("Alpha").Primary) == PrimaryAction.Update, "the ready phone is used");
             Driver.Phones = new[] { RefusedPhone, LockedPhone };
             Until(() => Named<TextBlock>("DeviceGuideTitle").Text == "Unlock the device and tap Trust", "the page asks for Trust, although the other one was refused");
+            var refusals = Refusals();
             Driver.Phones = new[] { RefusedPhone };
             Until(() => Named<TextBlock>("DeviceGuideTitle").Text == "Couldn't read the device", "the page says that it was refused");
-            Assert.AreEqual(1, Get(() => Named<TextBox>("LogBox").Text).Split(new[] { "User denied pairing" }, StringSplitOptions.None).Length - 1, "it is asked once, not every 3 seconds");
+            Look();
+            Assert.AreEqual(refusals, Refusals(), "it is asked once, not every 3 seconds");
+        }
+
+        [TestMethod]
+        public void A_refused_phone_is_asked_again_after_it_was_unplugged()
+        {
+            var before = Refusals();
+            foreach (var phones in new[] { new[] { RefusedPhone }, new[] { RefusedPhone, PhoneA }, new[] { PhoneA }, new[] { RefusedPhone, PhoneA } })
+            {
+                Driver.Phones = phones;
+                Look();
+            }
+            Assert.AreEqual(before + 1, Refusals(), "it is left alone while another phone is in use");
+            Driver.Phones = new[] { RefusedPhone };
+            Look();
+            Assert.AreEqual(before + 2, Refusals(), "it was unplugged in between");
+        }
+
+        [DataTestMethod]
+        [DataRow("hold-download")]
+        [DataRow("hold-copy")]
+        public void Checking_again_while_apps_are_on_their_way_keeps_the_phone(string stage)
+        {
+            using (new Hold(stage))
+            {
+                Install("Beta", "Theta");
+                Until(() => Jobs.Any(j => stage == "hold-copy" ? j.Install == InstallState.Running : j.State == JobState.Running), "the first app is on its way", AllJobs);
+                Environment.SetEnvironmentVariable("FAKE_UNTRUSTED", "1"); // the phone doesn't answer just now
+                try { Look("User"); }
+                finally { Environment.SetEnvironmentVariable("FAKE_UNTRUSTED", null); }
+            }
+            Until(() => Named<Border>("BatchBanner").IsVisible, "the summary is shown", AllJobs);
+            StringAssert.StartsWith(Text("BatchText"), "2 of 2 ");
+            Do(() => Invoke("ClearFinished_Click", null, null));
+            Assert.IsFalse(Visible("BatchBanner"), "the summary goes with the apps it is about");
         }
 
         [TestMethod]
@@ -298,13 +347,93 @@ namespace IpaToolGui.Tests
             try
             {
                 Do(() => Poll("Refresh"));
-                Until(() => !Busy, "the phone was asked");
+                Until(() => !Polling, "the phone was asked");
                 Assert.AreEqual(PrimaryAction.Update, Get(() => App("Alpha").Primary));
                 StringAssert.Contains(Get(() => Named<TextBox>("LogBox").Text), "Pairing dialog response pending");
                 Do(() => Poll("User"));
                 Until(() => App("Alpha").Primary == PrimaryAction.Download, "asking on purpose shows the real state");
             }
             finally { Environment.SetEnvironmentVariable("FAKE_UNTRUSTED", null); }
+        }
+
+        [TestMethod]
+        public void Apps_added_to_a_running_batch_do_not_hide_an_earlier_failure()
+        {
+            using (new Hold("hold-copy"))
+            {
+                Install("Beta", "Gamma");
+                Until(() => Jobs.Any() && Job("Gamma").State == JobState.Failed && Job("Beta").Install == InstallState.Running, "Gamma failed while Beta is being copied", AllJobs);
+                Install("Zeta", "Theta");
+            }
+            Until(() => Named<Border>("BatchBanner").IsVisible, "the summary is shown", AllJobs);
+            StringAssert.StartsWith(Text("BatchText"), "3 of 4 ");
+            StringAssert.Contains(Text("BatchText"), "Gamma");
+        }
+
+        private static void InstallFromRow(string name) => Do(() =>
+        {
+            Named<TextBlock>("ToastText").Text = "";
+            Invoke("JobInstall_Click", new Button { Tag = Job(name) }, null);
+        });
+
+        [TestMethod]
+        public void An_app_tried_again_from_its_row_reports_itself_and_corrects_the_summary()
+        {
+            Install("Beta", "Delta");
+            Until(() => Named<Border>("BatchBanner").IsVisible, "the summary is shown", AllJobs);
+            StringAssert.StartsWith(Text("BatchText"), "1 of 2 ");
+            File.WriteAllText(Get(() => Job("Delta").OutputPath), ""); // now the phone accepts it
+            InstallFromRow("Delta");
+            Until(() => Job("Delta").Install == InstallState.Done && !Flag("_installing"), "Delta is installed", AllJobs);
+            Assert.AreEqual("“Delta” is now on your iPhone.", Text("ToastText"));
+            Assert.AreEqual("2 of 2 apps are now on the device.", Text("BatchText"));
+            Assert.IsFalse(Visible("BatchRetry"));
+        }
+
+        [TestMethod]
+        public void The_end_of_a_batch_is_announced_on_other_pages()
+        {
+            using (new Hold("hold-copy"))
+            {
+                Install("Beta", "Delta");
+                Open("NavPurchases");
+            }
+            Until(() => Named<TextBlock>("ToastText").Text == "1 of 2 apps are now on the device.", "a message says how it went", () => Named<TextBlock>("ToastText").Text);
+        }
+
+        [TestMethod]
+        public void A_closed_summary_stays_closed()
+        {
+            Install("Beta", "Delta");
+            Until(() => Named<Border>("BatchBanner").IsVisible, "the summary is shown", AllJobs);
+            Click("BatchClose");
+            InstallFromRow("Delta");
+            Until(() => Job("Delta").Install == InstallState.Failed && !Flag("_installing"), "the phone refuses it again", AllJobs);
+            Assert.AreEqual("“Delta” wasn't installed. See Downloads for the reason.", Text("ToastText"));
+            Assert.IsFalse(Visible("BatchBanner"));
+        }
+
+        [TestMethod]
+        public void A_retry_that_fails_at_once_does_not_bring_the_summary_back_early()
+        {
+            Install("Gamma", "Delta");
+            Until(() => Named<Border>("BatchBanner").IsVisible, "the summary is shown", AllJobs);
+            var gamma = Get(() => Job("Gamma").App);
+            var size = gamma.SizeBytes;
+            gamma.SizeBytes = 1L << 60; // no drive has room for it
+            try
+            {
+                using (new Hold("hold-copy"))
+                {
+                    Click("BatchRetry");
+                    Until(() => Job("Delta").Install == InstallState.Running, "Delta is being copied", AllJobs);
+                    Assert.AreEqual(JobState.Failed, Get(() => Job("Gamma").State));
+                    Assert.IsFalse(Visible("BatchBanner"), "Delta hasn't ended yet");
+                }
+                Until(() => Named<Border>("BatchBanner").IsVisible, "the second summary is shown", AllJobs);
+                Assert.AreEqual("Retry failed (2)", Get(() => (string)Named<Button>("BatchRetry").Content));
+            }
+            finally { gamma.SizeBytes = size; }
         }
 
         [TestMethod]

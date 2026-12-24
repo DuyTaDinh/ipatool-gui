@@ -51,6 +51,15 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public void A_download_that_will_be_installed_has_not_ended()
+        {
+            var job = new DownloadJob(new AppItem(), null, "") { State = JobState.Done, InstallWhenDone = true };
+            Assert.IsTrue(job.CanCancel, "it is about to join the install queue");
+            job.Install = InstallState.Failed;
+            Assert.IsFalse(job.CanCancel);
+        }
+
+        [TestMethod]
         public void Merge_only_fills_gaps()
         {
             var removed = new AppItem { Id = 1 };

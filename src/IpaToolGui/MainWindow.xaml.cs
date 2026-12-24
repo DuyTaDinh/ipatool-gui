@@ -1674,14 +1674,18 @@ namespace IpaToolGui
         {
             if (!(JobOf(sender) is DownloadJob job)) return;
             if (job.InstallWhenDone && _device != null) job.Target = _device;
-            RetryDownload(job);
+            RetryDownloads(job);
         }
 
-        private void RetryDownload(DownloadJob job)
+        /// <summary>All of them are queued before the first one starts, because that one can fail at once (no room on the drive).</summary>
+        private void RetryDownloads(params DownloadJob[] jobs)
         {
-            job.State = JobState.Queued;
-            job.Indeterminate = true;
-            job.StatusText = Loc.T("job_waiting");
+            foreach (var job in jobs)
+            {
+                job.State = JobState.Queued;
+                job.Indeterminate = true;
+                job.StatusText = Loc.T("job_waiting");
+            }
             UpdateDownloadBadge();
             _ = ProcessQueueAsync();
         }
@@ -1711,6 +1715,7 @@ namespace IpaToolGui
                 _jobs.Remove(j);
                 ForgetJob(j);
             }
+            if (SummaryShown) CloseBatch(); // the apps it is about are gone from the list
         }
 
         /// <summary>

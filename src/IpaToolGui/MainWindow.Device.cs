@@ -35,7 +35,10 @@ namespace IpaToolGui
         private bool _installing;
         private Notifier _notifier;
 
-        /// <summary>Jobs started together ("Update all", several selected apps); reported once all of them have ended.</summary>
+        /// <summary>
+        /// Jobs started together ("Update all", several selected apps). The batch is running until its summary is on
+        /// screen; after that the list only serves "Retry failed".
+        /// </summary>
         private List<DownloadJob> _batch = new List<DownloadJob>();
         private readonly List<DownloadJob> _sinceIdle = new List<DownloadJob>();
 
@@ -82,9 +85,13 @@ namespace IpaToolGui
                     return;
                 }
 
-                if (kind != Poll.User && _device != null && usb.Contains(_device.Udid))
+                foreach (var gone in _refused.Keys.Except(usb).ToList()) _refused.Remove(gone);
+
+                // "Check again" shows it when the phone can't be read, but not while apps are on their way to it: they would all fail.
+                var keep = kind != Poll.User || _jobs.Any(j => j.CanCancel && j.Target != null);
+                if (keep && _device != null && usb.Contains(_device.Udid))
                 {
-                    if (kind == Poll.Refresh)
+                    if (kind != Poll.Timer)
                     {
                         // One failed answer (the phone is busy or locked) is no reason to give up a working device.
                         var (state, fresh, problem) = await _deviceTools.GetInfoAsync(_device.Udid);
@@ -101,7 +108,6 @@ namespace IpaToolGui
                     _refused.Clear();
                     _deviceAppsFailures = 0;
                 }
-                foreach (var gone in _refused.Keys.Except(usb).ToList()) _refused.Remove(gone);
 
                 (DeviceStatus Status, DeviceInfo Info, string Detail)? found = null;
                 foreach (var udid in usb.OrderByDescending(u => u == _device?.Udid))
@@ -348,7 +354,6 @@ namespace IpaToolGui
             }
             StartBatch(jobs);
             foreach (var job in jobs) QueueInstall(job, _device);
-            UpdateBatchBanner();
             NavDownloads.IsChecked = true;
         }
 
@@ -386,8 +391,8 @@ namespace IpaToolGui
         {
             if (apps.Count == 0 || !RequireDevice()) return;
             StartBatch(apps.Select(a => InstallApp(a)).Where(j => j != null).ToList());
-            UpdateBatchBanner(); // all of them can have failed already: no disk space, say
             NavDownloads.IsChecked = true;
+            UpdateBatchBanner(); // all of them can have failed already: no disk space, say
         }
 
         private void QueueInstall(DownloadJob job, DeviceInfo target)
@@ -495,9 +500,19 @@ namespace IpaToolGui
 
         // ------------------------------------------------------------------ summary and notification
 
+        private bool SummaryShown => BatchBanner.Visibility == Visibility.Visible;
+
+        /// <summary>What is started while a batch is running joins it, so that one summary reports everything.</summary>
         private void StartBatch(List<DownloadJob> jobs)
         {
-            _batch = _batch.Where(j => j.CanCancel).Concat(jobs).Distinct().ToList();
+            if (jobs.Count == 0) return;
+            if (SummaryShown) CloseBatch();
+            _batch = _batch.Union(jobs).ToList();
+        }
+
+        private void CloseBatch()
+        {
+            _batch.Clear();
             BatchBanner.Visibility = Visibility.Collapsed;
         }
 
@@ -507,7 +522,7 @@ namespace IpaToolGui
             if (_closing) return;
             UpdateDownloadBadge();
             if (!_sinceIdle.Contains(job)) _sinceIdle.Add(job);
-            if (InBatch(job)) UpdateBatchBanner();
+            if (_batch.Contains(job)) UpdateBatchBanner();
             if (_jobs.Any(j => j.CanCancel)) return;
 
             var ok = _sinceIdle.Count(j => j.Succeeded);
@@ -517,20 +532,30 @@ namespace IpaToolGui
             if (total > 0) _notifier.Show(Loc.F(install ? "notify_installed" : "notify_downloaded", ok, total));
         }
 
-        /// <summary>Its result is part of a summary, so it gets no message of its own.</summary>
-        private bool InBatch(DownloadJob job) => _batch.Count >= 2 && _batch.Contains(job);
+        /// <summary>Its result will be in the summary, so it gets no message of its own.</summary>
+        private bool InBatch(DownloadJob job) => !SummaryShown && _batch.Count >= 2 && _batch.Contains(job);
 
-        /// <summary>Shows the summary once every job of the batch has ended.</summary>
+        /// <summary>Shows the summary once every job of the batch has ended, and keeps it right when some are tried again one by one.</summary>
         private void UpdateBatchBanner()
         {
-            if (_batch.Count < 2 || _batch.Any(j => j.CanCancel)) return;
-            var failed = _batch.Where(j => !j.Succeeded).ToList();
+            var active = _batch.Any(j => j.CanCancel);
+            if (active && !SummaryShown) return;
+            if (_batch.Count < 2)
+            {
+                _batch.Clear(); // a single job has reported itself
+                return;
+            }
+
+            var failed = _batch.Where(j => !j.Succeeded && !j.CanCancel).ToList();
+            var result = Loc.F("batch_done", _batch.Count(j => j.Succeeded), _batch.Count);
             var reasons = failed.GroupBy(j => j.StatusText.Split('\n')[0].Trim()).OrderByDescending(g => g.Count())
                 .Select(g => "•  " + string.Join(", ", g.Take(4).Select(j => j.App.DisplayName)) + (g.Count() > 4 ? "…" : "") + ": " + g.Key);
-            BatchText.Text = string.Join(Environment.NewLine, new[] { Loc.F("batch_done", _batch.Count - failed.Count, _batch.Count) }.Concat(reasons));
+            BatchText.Text = string.Join(Environment.NewLine, new[] { result }.Concat(reasons));
             BatchRetry.Content = Loc.F("batch_retry", failed.Count);
             BatchRetry.Visibility = failed.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (!SummaryShown && NavDownloads.IsChecked != true) ShowToast(result, failed.Count > 0 ? ToastKind.Warning : ToastKind.Success);
             BatchBanner.Visibility = Visibility.Visible;
+            if (failed.Count == 0 && !active) _batch.Clear();
         }
 
         private void BatchRetry_Click(object sender, RoutedEventArgs e)
@@ -538,23 +563,19 @@ namespace IpaToolGui
             if (!RequireDevice()) return;
             var failed = _batch.Where(j => !j.Succeeded && !j.CanCancel).ToList(); // not the ones retried from their own row
             StartBatch(failed);
-            foreach (var job in failed)
-            {
-                job.Target = _device;
-                if (job.State == JobState.Done) QueueInstall(job, _device);
-                else RetryDownload(job);
-            }
-            UpdateBatchBanner();
+            foreach (var job in failed) job.Target = _device;
+            foreach (var job in failed.Where(j => j.State == JobState.Done)) QueueInstall(job, _device);
+            RetryDownloads(failed.Where(j => j.State != JobState.Done).ToArray());
         }
 
         /// <summary>A job that left the list can't be retried, so the summary must not offer it.</summary>
         private void ForgetJob(DownloadJob job)
         {
-            if (job.Succeeded || !_batch.Remove(job)) return;
-            if (_batch.Count < 2 || _batch.All(j => j.Succeeded)) BatchBanner.Visibility = Visibility.Collapsed; // one job has its own buttons
-            else if (BatchBanner.Visibility == Visibility.Visible) UpdateBatchBanner();
+            if (job.Succeeded || !_batch.Remove(job) || !SummaryShown) return;
+            if (_batch.Count < 2 || _batch.All(j => j.Succeeded)) CloseBatch(); // one job has its own buttons
+            else UpdateBatchBanner();
         }
 
-        private void BatchClose_Click(object sender, RoutedEventArgs e) => BatchBanner.Visibility = Visibility.Collapsed;
+        private void BatchClose_Click(object sender, RoutedEventArgs e) => CloseBatch();
     }
 }

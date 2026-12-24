@@ -262,7 +262,9 @@ namespace IpaToolGui.Models
                                          nameof(ShowProgress), nameof(OfferInstall), nameof(InstallLabel) }) Raise(name);
         }
 
-        private bool Installing => Install == InstallState.Waiting || Install == InstallState.Running;
+        /// <summary>Also between the end of the download and joining the install queue, or the job would count as ended there.</summary>
+        private bool Installing => Install == InstallState.Waiting || Install == InstallState.Running ||
+                                   (State == JobState.Done && InstallWhenDone && Install == InstallState.None);
 
         /// <summary>Colour of the state chip: idle, active, good or bad.</summary>
         public string Tone
