@@ -175,12 +175,7 @@ dotnet test tests/IpaToolGui.Tests
 
 ## Участие в проекте
 
-Будем рады сообщениям об ошибках и pull request, особенно **улучшениям перевода**.
-
-- **Русский перевод** лежит в `src/IpaToolGui/Languages/ru.json`. Заметили неточность? Исправьте файл или просто создайте [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose).
-- **Сообщения об ошибках:** используйте шаблон [Bug report](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) и приложите **Журнал** (но никогда не пароль). Можно писать по-русски.
-- **Ошибки самого ipatool** (то же самое происходит в командной строке) сообщайте в [majd/ipatool](https://github.com/majd/ipatool/issues).
-- Остальное, включая правила для документации и pull request, см. в [английском README](README.md#contributing).
+Будем рады сообщениям об ошибках и pull request, особенно **улучшениям перевода** (`src/IpaToolGui/Languages/ru.json`). Как сообщить об ошибке, собрать и протестировать программу, добавить язык и открыть pull request, описано в [CONTRIBUTING.ru.md](CONTRIBUTING.ru.md). Все участники соблюдают [Кодекс поведения](CODE_OF_CONDUCT.ru.md).
 
 ## Лицензия и благодарности
 

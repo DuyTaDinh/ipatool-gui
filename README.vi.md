@@ -188,13 +188,7 @@ src/IpaToolGui/
 
 ## Đóng góp
 
-Rất hoan nghênh issue và pull request: sửa lỗi, chỉnh giao diện, và nhất là **bản dịch**.
-
-- **Thêm hoặc sửa ngôn ngữ:** chép `src/IpaToolGui/Languages/en.json` thành `<mã>.json`, dịch phần giá trị (giữ nguyên `{0}`, `{1}`), rồi thêm ngôn ngữ vào `Loc.Languages` trong `Services/Loc.cs` và một nút ở trang Cài đặt trong `MainWindow.xaml`. Mọi file ngôn ngữ phải có đủ các key như `en.json`.
-- **Tài liệu:** mỗi tài liệu có bản tiếng Anh (`TÊN.md`), bản tiếng Việt (`TÊN.vi.md`), bản tiếng Trung giản thể (`TÊN.zh-Hans.md`) và bản tiếng Nga (`TÊN.ru.md`), liên kết qua lại ở đầu file. Sửa một bản thì cập nhật cả các bản còn lại. `CHANGELOG.md`, `LICENSE` và `THIRD_PARTY_NOTICES.md` chỉ có tiếng Anh.
-- **Báo lỗi:** dùng mẫu [Bug report](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) và đính kèm **Nhật ký** (không bao giờ kèm mật khẩu).
-- **Lỗi của chính ipatool** (CLI cũng lỗi y như vậy): báo tại [majd/ipatool](https://github.com/majd/ipatool/issues).
-- **Pull request:** đảm bảo `./build.ps1` và test đều chạy thành công, mô tả thay đổi, và kèm ảnh chụp nếu đổi giao diện.
+Rất hoan nghênh issue và pull request: sửa lỗi, chỉnh giao diện, và nhất là **bản dịch**. [CONTRIBUTING.vi.md](CONTRIBUTING.vi.md) hướng dẫn cách báo lỗi, build và chạy test, thêm ngôn ngữ và mở pull request. Mọi người tham gia đều tuân theo [Quy tắc ứng xử](CODE_OF_CONDUCT.vi.md).
 
 ## Giấy phép & ghi nhận
 
