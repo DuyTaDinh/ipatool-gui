@@ -511,8 +511,7 @@ namespace IpaToolGui
                 return;
             }
 
-            if (MessageBox.Show(this, Loc.F("signout_confirm", _accountEmail), Loc.T("signout_title"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (!Ask(Loc.F("signout_confirm", _accountEmail), Loc.T("signout_title"))) return;
 
             var r = await _tool.Revoke();
             PurchaseCache.Delete(AppPaths.PurchasesDir, _accountEmail);
@@ -683,8 +682,9 @@ namespace IpaToolGui
                 if (NavDevice.IsChecked == true) PurchasePlatformAll.IsChecked = true; // its numbers are about every app
                 UpdatePurchaseUi();
                 _ = ShowPurchasesAsync();
-                _ = RefreshDeviceAsync();
             }
+            // Every page with apps compares them with the device.
+            if (_uiReady && NavLog.IsChecked != true && NavSettings.IsChecked != true) _ = RefreshDeviceAsync();
         }
 
         private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -1434,7 +1434,7 @@ namespace IpaToolGui
             if (!((sender as FrameworkElement)?.Tag is VersionItem v) || _versionsApp == null) return;
             var id = v.IsLatest ? null : v.Id;
             var label = v.IsLatest ? Loc.F("version_latest_prefix", v.Label) : v.Label;
-            if (VersionsInstallCheck.IsChecked == true && _device != null) InstallApp(_versionsApp, id, label);
+            if (VersionsInstallCheck.IsChecked == true) InstallApp(_versionsApp, id, label); // says so if the device is gone by now
             else EnqueueDownload(_versionsApp, id, label);
         }
 
@@ -1466,7 +1466,9 @@ namespace IpaToolGui
                 return null;
             }
 
-            var dup = _jobs.FirstOrDefault(j => j.CanCancel && j.App.BundleText == app.BundleText && j.VersionId == versionId);
+            // A file that is being installed is not what was asked for when it is an older version.
+            var dup = _jobs.FirstOrDefault(j => j.CanCancel && j.App.BundleText == app.BundleText && j.App.Platform == app.Platform && j.VersionId == versionId &&
+                !(versionId == null && j.State == JobState.Done && AppStatus.CompareVersions(j.FileVersion, app.LatestVersion) < 0));
             if (dup != null)
             {
                 // The latest request decides where it goes, until the installation itself has started.
@@ -1523,6 +1525,7 @@ namespace IpaToolGui
             {
                 job.State = JobState.Failed;
                 job.StatusText = Loc.F("job_folder_error", ex.Message);
+                ShowToast(Loc.F("toast_download_failed", job.App.DisplayName), ToastKind.Error);
                 return;
             }
 
@@ -1535,6 +1538,7 @@ namespace IpaToolGui
             }
 
             job.Cts = new CancellationTokenSource();
+            job.Account = _accountEmail;
             job.State = JobState.Running;
             job.Indeterminate = true;
             job.Progress = 0;
@@ -1559,6 +1563,11 @@ namespace IpaToolGui
                 job.OutputPath = WithBundlePrefix(done.Str("output"), job.App);
                 job.FileVersion = IpaFileName.Match(Path.GetFileName(job.OutputPath) ?? "") is Match m && m.Success ? m.Groups[3].Value : null;
                 UpdateJobDevice(job);
+                foreach (var old in _jobs.Where(j => j != job && string.Equals(j.OutputPath, job.OutputPath, StringComparison.OrdinalIgnoreCase)))
+                {
+                    old.Account = job.Account; // its file has just been replaced
+                    old.Refused = false;
+                }
                 job.Progress = 100;
                 job.Indeterminate = false;
                 job.State = JobState.Done;
@@ -1673,7 +1682,12 @@ namespace IpaToolGui
         private void JobRetry_Click(object sender, RoutedEventArgs e)
         {
             if (!(JobOf(sender) is DownloadJob job)) return;
-            if (job.InstallWhenDone && _device != null) job.Target = _device;
+            if (job.InstallWhenDone && _device != null)
+            {
+                var device = _device;
+                if (!MayUse(device, job)) return;
+                job.Target = device;
+            }
             RetryDownloads(job);
         }
 
@@ -1687,6 +1701,7 @@ namespace IpaToolGui
                 job.StatusText = Loc.T("job_waiting");
             }
             UpdateDownloadBadge();
+            if (SummaryShown) UpdateBatchBanner();
             _ = ProcessQueueAsync();
         }
 
@@ -1709,7 +1724,8 @@ namespace IpaToolGui
 
         private void ClearFinished_Click(object sender, RoutedEventArgs e)
         {
-            foreach (var j in _jobs.Where(j => !j.CanCancel).ToList())
+            // What failed in a batch that is still running stays: nothing has been said about it yet.
+            foreach (var j in _jobs.Where(j => !j.CanCancel && (j.Succeeded || !InBatch(j))).ToList())
             {
                 if (j.OutputPath != null) _dismissedFiles.Add(j.OutputPath);
                 _jobs.Remove(j);
@@ -1986,8 +2002,7 @@ namespace IpaToolGui
                 return;
             }
 
-            if (MessageBox.Show(this, Loc.F("reset_confirm", AppPaths.IpaToolStateDir), Loc.T("reset_title"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+            if (!Ask(Loc.F("reset_confirm", AppPaths.IpaToolStateDir), Loc.T("reset_title"), MessageBoxImage.Warning)) return;
 
             try
             {
@@ -2050,6 +2065,12 @@ namespace IpaToolGui
             _toastTimer.Start();
         }
 
+        /// <summary>Tests answer the questions themselves: a dialog would wait for a click forever.</summary>
+        internal static Func<string, bool> Answer { get; set; }
+
+        private bool Ask(string question, string title = "IPA Tool GUI", MessageBoxImage icon = MessageBoxImage.Question) =>
+            Answer?.Invoke(question) ?? MessageBox.Show(this, question, title, MessageBoxButton.YesNo, icon) == MessageBoxResult.Yes;
+
         private static SolidColorBrush Brush(string hex) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
 
         private void OpenPath(string target)
@@ -2067,9 +2088,7 @@ namespace IpaToolGui
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
             var running = _jobs.Where(j => j.CanCancel).ToList();
-            if (running.Count > 0 &&
-                MessageBox.Show(this, Loc.F("close_confirm", running.Count), "IPA Tool GUI",
-                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            if (running.Count > 0 && !Ask(Loc.F("close_confirm", running.Count)))
             {
                 e.Cancel = true;
                 return;

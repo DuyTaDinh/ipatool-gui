@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 - **iPhone page**: connect an iPhone or iPad with a cable to see its model, iOS version and free space, and install IPA files by picking them or dropping them anywhere on the window. The page explains what is missing (Apple's USB driver, the toolkit, **Trust**). Installing uses `ideviceinfo` and `ideviceinstaller` from libimobiledevice, downloaded on first use and checked against a SHA-256 in the source.
 - **One main button per app** that follows the connected device: **Install**, **Update**, **Needs iOS N** (opens the older versions) or **Download IPA**. Copy bundle ID and Open in the App Store moved to a **…** menu.
-- **Owned apps** loads the whole list instead of 50 apps per page, saves it so it opens at once, and has a filter, the tabs **Not on iPhone** / **On iPhone** / **Updates**, multi-select and **Update all**. After a batch, **Downloads** says how many worked, groups the rest by reason and offers **Retry failed**.
+- **Owned apps** loads the whole list instead of 50 apps per page, saves it so it opens at once, and has a filter, the tabs **Not on iPhone** / **On iPhone** / **Updates**, multi-select and **Update all**. After installing several apps, **Downloads** says how many worked, groups the rest by reason and offers **Retry failed**.
 - **Older versions** can be installed on the device as soon as they are downloaded.
 - Search by name works without signing in (iPhone/iPad and Mac), and the Search page starts with the top free apps of the selected store.
 - A Windows notification when downloads or installations finish while you are in another window.

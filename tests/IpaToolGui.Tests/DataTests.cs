@@ -51,6 +51,20 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public void The_notification_counts_installs_and_downloads_apart()
+        {
+            DownloadJob Job(JobState state, InstallState install = InstallState.None, bool wanted = false) => new DownloadJob(new AppItem(), null, "") { State = state, Install = install, InstallWhenDone = wanted };
+
+            var installed = Job(JobState.Done, InstallState.Done, true);
+            var refused = Job(JobState.Done, InstallState.Failed, true);
+            var downloaded = Job(JobState.Done);
+            var cancelled = Job(JobState.Cancelled);
+            Assert.AreEqual(Loc.F("notify_installed", 1, 2) + Environment.NewLine + Loc.F("notify_downloaded", 1, 1), MainWindow.EndedText(new[] { installed, downloaded, refused, cancelled }));
+            Assert.AreEqual(Loc.F("notify_downloaded", 0, 1), MainWindow.EndedText(new[] { Job(JobState.Failed) }));
+            Assert.AreEqual("", MainWindow.EndedText(new[] { cancelled }));
+        }
+
+        [TestMethod]
         public void A_download_that_will_be_installed_has_not_ended()
         {
             var job = new DownloadJob(new AppItem(), null, "") { State = JobState.Done, InstallWhenDone = true };

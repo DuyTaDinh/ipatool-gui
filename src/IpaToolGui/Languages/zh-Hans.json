@@ -356,6 +356,7 @@
   "toast_gui_latest": "IPA Tool GUI v{0} 已是最新版本。",
   "toast_gui_failed": "无法检查 GUI 更新：{0}",
   "close_confirm": "还有 {0} 个下载或安装尚未完成。退出将取消它们（下载稍后可继续）。\n\n仍要退出吗？",
+  "other_device_confirm": "此次安装原本针对 {0}，但应用现在使用的是 {1}。要安装到 {1} 吗？\n\n如果不要，请连接 {0} 并拔下 {1}，然后重试。",
   "crash_message": "发生意外错误：\n\n{0}\n\n详情已写入 {1} 中的 crash.log",
   "duration_min": "{0} 分 {1} 秒",
   "duration_sec": "{0} 秒",

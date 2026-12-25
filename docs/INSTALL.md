@@ -104,7 +104,7 @@ Click **Cancel** to stop; **Retry** resumes from where it stopped instead of sta
 
 - **Filter** by name, developer, bundle ID or App ID, or pick a platform.
 - With an iPhone connected, the tabs **Not on iPhone**, **On iPhone** and **Updates** compare the list with it, and **Update all** updates everything that is out of date.
-- **Tick several apps** to download or install them together. Afterwards **Downloads** shows how many worked, what went wrong with the others, grouped by reason, and a **Retry failed** button.
+- **Tick several apps** to download or install them together. After installing, **Downloads** shows how many worked, what went wrong with the others, grouped by reason, and a **Retry failed** button.
 - The **…** menu of an app has its older versions, the bundle ID and the App Store page.
 
 Signing out deletes the saved list from your PC.

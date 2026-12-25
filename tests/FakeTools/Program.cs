@@ -13,9 +13,11 @@ using System.Threading;
 ///
 /// fake-apps.txt in the folder above the exe replaces the built-in apps, one per line:
 ///   App ID | bundle ID | name | version Apple serves | version on the phone (empty = not installed) | behaviour
-/// Behaviour: download-fails, too-new (the phone refuses it), unplugged (the cable is pulled halfway).
+/// Behaviour: download-fails, too-new (the phone refuses it, but takes an older version), other-account (the phone refuses
+/// the signature), unplugged (the cable is pulled halfway).
 ///
-/// While a file named hold-download or hold-copy lies next to it, downloads or copies to the phone don't finish.
+/// While a file named hold-download, hold-copy, hold-info or hold-list lies next to it, that step doesn't finish:
+/// downloading, copying to the phone, reading the phone, reading its apps.
 ///
 /// A phone remembers what was installed on it in phone-UDID.txt, next to fake-apps.txt.
 /// </summary>
@@ -144,10 +146,11 @@ internal static class Program
                 if (app?.Behaviour == "download-fails") return Error("temporarily unavailable");
                 for (int p = 0; p <= 100; p += 20) { Console.Write("\rdownloading " + p + "% |####| (" + p + "/100 MB, 25 MB/s)"); Thread.Sleep(60); }
                 WaitWhile("hold-download");
-                var version = After(args, "--external-version-id") is string ext ? "1." + ext : app?.Version ?? "1.0";
+                var older = After(args, "--external-version-id");
+                var version = older != null ? "1." + older : app?.Version ?? "1.0";
                 var file = Path.Combine(After(args, "-o"), id + "_" + version + ".ipa");
                 // Tells the fake phone how to react and what it got.
-                File.WriteAllText(file, app?.Behaviour + "\n" + app?.Bundle + "|" + app?.Name + "|" + version);
+                File.WriteAllText(file, (older != null && app?.Behaviour == "too-new" ? "" : app?.Behaviour) + "\n" + app?.Bundle + "|" + app?.Name + "|" + version);
                 Console.WriteLine("\n{\"level\":\"info\",\"output\":" + Q(file) + ",\"purchased\":false,\"success\":true}");
                 return 0;
 
@@ -172,7 +175,7 @@ internal static class Program
 
     private static string S(string s) => "<string>" + WebUtility.HtmlEncode(s) + "</string>";
 
-    /// <summary>Any UDID that starts like a real one is a phone. One that ends in C0C0 waits for "Trust", D0D0 was told "Don't Trust", FFFF isn't there.</summary>
+    /// <summary>Any UDID that starts like a real one is a phone. One that ends in C0C0 waits for "Trust", D0D0 was told "Don't Trust", E0E0 can't be read, FFFF isn't there.</summary>
     private static bool IsPhone(string udid) => udid != null && udid.StartsWith("00008120-") && !udid.EndsWith("FFFF");
 
     private static int Info(string[] args)
@@ -181,6 +184,12 @@ internal static class Program
         if (!IsPhone(udid))
         {
             Console.Error.WriteLine("ERROR: Device " + udid + " not found!");
+            return -1;
+        }
+        WaitWhile("hold-info");
+        if (udid.EndsWith("E0E0"))
+        {
+            Console.Error.WriteLine("ERROR: Could not connect to lockdownd: SSL error (-5)");
             return -1;
         }
         if (udid.EndsWith("D0D0"))
@@ -210,6 +219,7 @@ internal static class Program
 
         if (args.Contains("list"))
         {
+            WaitWhile("hold-list");
             var onPhone = Apps.Where(a => a.OnPhone.Length > 0).ToDictionary(a => a.Bundle, a => new[] { a.Bundle, a.Name, a.OnPhone });
             if (File.Exists(DataFile("phone-" + udid + ".txt")))
                 foreach (var a in File.ReadAllLines(DataFile("phone-" + udid + ".txt")).Select(l => l.Split('|'))) onPhone[a[0]] = a;
@@ -240,6 +250,11 @@ internal static class Program
         {
             Console.Error.WriteLine("ideviceinstaller: Device removed");
             return 0; // the real tool does this too
+        }
+        if (behaviour == "other-account")
+        {
+            Console.Error.WriteLine("ERROR: Install failed. Got error \"ApplicationVerificationFailed\" with code 0x00000000e8008015: Failed to verify code signature of app");
+            return 128;
         }
         if (behaviour == "too-new")
         {

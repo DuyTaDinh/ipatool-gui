@@ -13,6 +13,9 @@ namespace IpaToolGui.Services
     {
         public string Udid { get; set; }
         public bool IsUsb { get; set; }
+        /// <summary>Apple's service numbers the connections, so a device that was unplugged for a moment gets another one.</summary>
+        public long Number { get; set; }
+        public string Connection => Udid + "/" + Number;
     }
 
     /// <summary>
@@ -99,7 +102,7 @@ namespace IpaToolGui.Services
             return root.Objects("DeviceList")
                 .Select(d => d.TryGetValue("Properties", out var p) ? p as Dictionary<string, object> : null)
                 .Where(p => p != null && !string.IsNullOrEmpty(p.Str("SerialNumber")))
-                .Select(p => new UsbDevice { Udid = Udid(p.Str("SerialNumber")), IsUsb = p.Str("ConnectionType") != "Network" })
+                .Select(p => new UsbDevice { Udid = Udid(p.Str("SerialNumber")), IsUsb = p.Str("ConnectionType") != "Network", Number = p.Long("DeviceID") })
                 .GroupBy(d => d.Udid, StringComparer.OrdinalIgnoreCase)
                 .Select(g => g.OrderByDescending(d => d.IsUsb).First())
                 .ToList();

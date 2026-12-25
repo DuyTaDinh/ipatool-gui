@@ -356,6 +356,7 @@
   "toast_gui_latest": "IPA Tool GUI v{0} en son sürüm.",
   "toast_gui_failed": "GUI güncellemeleri denetlenemedi: {0}",
   "close_confirm": "{0} indirme veya yükleme henüz bitmedi. Çıkarsanız iptal edilirler (indirmeler daha sonra devam ettirilebilir).\n\nYine de çıkılsın mı?",
+  "other_device_confirm": "Bu yükleme {0} için başlatılmıştı, ancak uygulama şu anda {1} cihazını kullanıyor. {1} cihazına yüklensin mi?\n\nAksi hâlde {0} cihazını bağlayın, {1} cihazını çıkarın ve yeniden deneyin.",
   "crash_message": "Beklenmeyen hata:\n\n{0}\n\nAyrıntılar {1} içindeki crash.log dosyasına yazıldı",
   "duration_min": "{0} dk {1} sn",
   "duration_sec": "{0} sn",

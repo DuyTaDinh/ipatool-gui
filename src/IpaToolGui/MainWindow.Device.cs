@@ -19,7 +19,7 @@ namespace IpaToolGui
         private readonly DeviceTools _deviceTools = new DeviceTools(AppPaths.DeviceToolsDir);
         private DispatcherTimer _deviceTimer;
         private DeviceStatus _deviceStatus = DeviceStatus.NoDevice;
-        /// <summary>Devices that said no or couldn't be read, with the reason. Left alone until they are plugged in again.</summary>
+        /// <summary>Connections of devices that said no or couldn't be read, with the reason. Left alone until they are plugged in again.</summary>
         private readonly Dictionary<string, string> _refused = new Dictionary<string, string>();
         /// <summary>The device, only while it is ready to use.</summary>
         private DeviceInfo _device;
@@ -30,7 +30,8 @@ namespace IpaToolGui
         /// <summary>Counts finished installs, to notice one that ended while the app list was being read.</summary>
         private int _installsDone;
         private string _deviceDetail;
-        private bool _devicePolling;
+        private Task _poll = Task.CompletedTask;
+        private bool _checkAgain;
         private bool _deviceToolsBusy;
         private bool _installing;
         private Notifier _notifier;
@@ -63,15 +64,27 @@ namespace IpaToolGui
             User,
         }
 
-        /// <summary>Asking Apple's driver for the device list is cheap; the tools only run when something may have changed.</summary>
+        /// <summary>One at a time: "Check again" waits for its turn, the others leave it to the one that is running.</summary>
         private async Task PollDeviceAsync(Poll kind = Poll.Timer)
         {
-            if (_devicePolling || _deviceToolsBusy) return;
-            _devicePolling = true;
-            if (kind == Poll.User && !_closing) _deviceTimer.Start();
+            if (kind == Poll.User)
+            {
+                if (_checkAgain) return;
+                _checkAgain = true;
+                while (!_poll.IsCompleted) await Task.WhenAny(_poll);
+                _checkAgain = false;
+            }
+            if (_closing || _deviceToolsBusy || !_poll.IsCompleted) return;
+            await (_poll = ReadDevicesAsync(kind));
+        }
+
+        /// <summary>Asking Apple's driver for the device list is cheap; the tools only run when something may have changed.</summary>
+        private async Task ReadDevicesAsync(Poll kind)
+        {
+            if (kind == Poll.User) _deviceTimer.Start();
             try
             {
-                var usb = (await Usbmux.ListAsync())?.Where(d => d.IsUsb).Select(d => d.Udid).ToList();
+                var usb = (await Usbmux.ListAsync())?.Where(d => d.IsUsb).ToList();
                 if (usb == null || usb.Count == 0)
                 {
                     _refused.Clear();
@@ -85,13 +98,11 @@ namespace IpaToolGui
                     return;
                 }
 
-                foreach (var gone in _refused.Keys.Except(usb).ToList()) _refused.Remove(gone);
+                foreach (var gone in _refused.Keys.Except(usb.Select(d => d.Connection)).ToList()) _refused.Remove(gone);
 
-                // "Check again" shows it when the phone can't be read, but not while apps are on their way to it: they would all fail.
-                var keep = kind != Poll.User || _jobs.Any(j => j.CanCancel && j.Target != null);
-                if (keep && _device != null && usb.Contains(_device.Udid))
+                if (kind != Poll.User && _device != null && usb.Any(d => d.Udid == _device.Udid))
                 {
-                    if (kind != Poll.Timer)
+                    if (kind == Poll.Refresh)
                     {
                         // One failed answer (the phone is busy or locked) is no reason to give up a working device.
                         var (state, fresh, problem) = await _deviceTools.GetInfoAsync(_device.Udid);
@@ -110,11 +121,18 @@ namespace IpaToolGui
                 }
 
                 (DeviceStatus Status, DeviceInfo Info, string Detail)? found = null;
-                foreach (var udid in usb.OrderByDescending(u => u == _device?.Udid))
+                foreach (var usbDevice in usb.OrderByDescending(d => d.Udid == _device?.Udid))
                 {
-                    if (!_refused.TryGetValue(udid, out var detail))
+                    if (!_refused.TryGetValue(usbDevice.Connection, out var detail))
                     {
+                        var udid = usbDevice.Udid;
                         var answer = await _deviceTools.GetInfoAsync(udid);
+                        if (answer.Status != DeviceStatus.Ready && udid == _device?.Udid && _jobs.Any(j => j.CanCancel && j.Target?.Udid == udid))
+                        {
+                            // Apps are on their way to this phone. Giving it up now would make all of them fail.
+                            AppendLog(Loc.F("log_device_failed", answer.Detail));
+                            return;
+                        }
                         if (answer.Status != DeviceStatus.Error)
                         {
                             if (found == null || answer.Status > found.Value.Status) found = answer;
@@ -122,7 +140,7 @@ namespace IpaToolGui
                             continue;
                         }
                         // Asking every 3 seconds would keep showing the Trust prompt that was just refused.
-                        _refused[udid] = detail = answer.Detail ?? "";
+                        _refused[usbDevice.Connection] = detail = answer.Detail ?? "";
                         AppendLog(Loc.F("log_device_failed", detail));
                     }
                     if (found == null) found = (DeviceStatus.Error, null, detail);
@@ -137,10 +155,6 @@ namespace IpaToolGui
                 _deviceTimer.Stop();
                 AppendLog(Loc.F("log_device_failed", ex));
                 SetDevice(DeviceStatus.Error, null, ex.Message);
-            }
-            finally
-            {
-                _devicePolling = false;
             }
         }
 
@@ -170,7 +184,7 @@ namespace IpaToolGui
 
         private void SetDevice(DeviceStatus status, DeviceInfo info, string detail)
         {
-            var changed = status != _deviceStatus || info?.Udid != _device?.Udid;
+            var changed = status != _deviceStatus || detail != _deviceDetail || info?.Udid != _device?.Udid;
             var before = _device?.Udid;
             _deviceStatus = status;
             _deviceDetail = detail;
@@ -350,7 +364,9 @@ namespace IpaToolGui
                     _jobs.Insert(0, job);
                     if (job.App.Id > 0) _ = EnrichScannedAsync(new List<AppItem> { job.App });
                 }
-                if (job.CanInstall) jobs.Add(job);
+                if (!job.CanInstall) continue;
+                jobs.Add(job);
+                ReplaceFailed(job);
             }
             StartBatch(jobs);
             foreach (var job in jobs) QueueInstall(job, _device);
@@ -373,19 +389,26 @@ namespace IpaToolGui
         {
             if (!RequireDevice()) return null;
 
-            var local = versionId == null ? LocalFile(app) : null;
-            if (local != null)
+            var job = versionId == null ? LocalFile(app) : null;
+            if (job != null)
             {
-                QueueInstall(local, _device);
+                QueueInstall(job, _device);
                 ShowToast(Loc.F("toast_install_queued", app.DisplayName), ToastKind.Info);
-                return local;
             }
-            return EnqueueDownload(app, versionId, label ?? LatestLabel(app), install: true);
+            else job = EnqueueDownload(app, versionId, label ?? LatestLabel(app), install: true);
+
+            if (job != null) ReplaceFailed(job);
+            return job;
         }
 
+        /// <summary>
+        /// App Store files only work for the Apple ID that downloaded them. For a file from an earlier session that is
+        /// unknown until the device refuses it; after that the app is downloaded again.
+        /// </summary>
         private DownloadJob LocalFile(AppItem app) => string.IsNullOrEmpty(app.LatestVersion) ? null : _jobs.FirstOrDefault(j =>
-            j.CanInstall && j.FileVersion == app.LatestVersion && File.Exists(j.OutputPath) &&
-            (app.Id > 0 ? j.App.Id == app.Id : app.HasBundle && j.App.BundleId == app.BundleId));
+            j.CanInstall && j.FileVersion == app.LatestVersion && File.Exists(j.OutputPath) && AppStatus.IsDeviceApp(j.App) &&
+            (app.Id > 0 ? j.App.Id == app.Id : app.HasBundle && j.App.BundleId == app.BundleId) &&
+            (!_loggedIn || (j.Account != null ? j.Account == _accountEmail : !j.Refused)));
 
         private void InstallMany(List<AppItem> apps)
         {
@@ -403,6 +426,7 @@ namespace IpaToolGui
             job.StatusText = Loc.F("job_install_waiting", target.Kind);
             UpdateJobDevice(job); // installed before or not: if it fails this time, it can be tried again
             UpdateDownloadBadge();
+            if (SummaryShown) UpdateBatchBanner();
             _ = ProcessInstallsAsync();
         }
 
@@ -417,6 +441,8 @@ namespace IpaToolGui
                 {
                     await RunInstallAsync(job);
                     JobEnded(job);
+                    // After reporting it, because this can take a while.
+                    if (job.Install == InstallState.Done && _device?.Udid == job.Target.Udid) await NoteInstalledAsync(job);
                 }
             }
             finally
@@ -460,6 +486,7 @@ namespace IpaToolGui
             }
             else if (!r.Ok)
             {
+                job.Refused = r.ErrorKey == "dev_err_verify";
                 InstallFailed(job, r.ErrorKey, r.Detail);
             }
             else
@@ -469,7 +496,6 @@ namespace IpaToolGui
                 _installsDone++;
                 UpdateJobDevice(job);
                 if (!InBatch(job)) ShowToast(Loc.F("toast_installed_on", job.App.DisplayName, device.Kind), ToastKind.Success);
-                if (_device?.Udid == device.Udid) await NoteInstalledAsync(job);
             }
         }
 
@@ -495,7 +521,21 @@ namespace IpaToolGui
         private void JobInstall_Click(object sender, RoutedEventArgs e)
         {
             var job = JobOf(sender);
-            if (job != null && job.CanInstall && RequireDevice()) QueueInstall(job, _device);
+            if (job == null || !job.CanInstall || !RequireDevice()) return;
+            var device = _device;
+            if (MayUse(device, job)) QueueInstall(job, device);
+        }
+
+        /// <summary>
+        /// When a cable slips, the app goes on with another device that is plugged in. What was meant for the first one
+        /// doesn't go there without asking. _device can change while the question is open, so callers keep the one it was about.
+        /// </summary>
+        private bool MayUse(DeviceInfo device, params DownloadJob[] jobs)
+        {
+            string Name(DeviceInfo d) => string.IsNullOrWhiteSpace(d.Name) ? d.Kind : $"{d.Name} ({DeviceModels.Name(d.ProductType)})";
+
+            var other = jobs.FirstOrDefault(j => !j.Succeeded && j.Target != null && j.Target.Udid != device.Udid)?.Target;
+            return other == null || Ask(Loc.F("other_device_confirm", Name(other), Name(device)));
         }
 
         // ------------------------------------------------------------------ summary and notification
@@ -525,14 +565,21 @@ namespace IpaToolGui
             if (_batch.Contains(job)) UpdateBatchBanner();
             if (_jobs.Any(j => j.CanCancel)) return;
 
-            var ok = _sinceIdle.Count(j => j.Succeeded);
-            var install = _sinceIdle.Any(j => j.InstallWhenDone || j.Install != InstallState.None);
-            var total = _sinceIdle.Count(j => j.State != JobState.Cancelled && j.Install != InstallState.Cancelled); // the user knows about those
+            var text = EndedText(_sinceIdle);
             _sinceIdle.Clear();
-            if (total > 0) _notifier.Show(Loc.F(install ? "notify_installed" : "notify_downloaded", ok, total));
+            if (text.Length > 0) _notifier.Show(text);
         }
 
-        /// <summary>Its result will be in the summary, so it gets no message of its own.</summary>
+        /// <summary>One line for installations and one for plain downloads. Cancelled ones don't count: the user knows about them.</summary>
+        internal static string EndedText(IEnumerable<DownloadJob> jobs)
+        {
+            var ended = jobs.Where(j => j.State != JobState.Cancelled && j.Install != InstallState.Cancelled)
+                .ToLookup(j => j.InstallWhenDone || j.Install != InstallState.None);
+            return string.Join(Environment.NewLine, new[] { true, false }.Where(installs => ended[installs].Any())
+                .Select(installs => Loc.F(installs ? "notify_installed" : "notify_downloaded", ended[installs].Count(j => j.Succeeded), ended[installs].Count())));
+        }
+
+        /// <summary>The result of its installation will be in the summary, so there is no message about it now.</summary>
         private bool InBatch(DownloadJob job) => !SummaryShown && _batch.Count >= 2 && _batch.Contains(job);
 
         /// <summary>Shows the summary once every job of the batch has ended, and keeps it right when some are tried again one by one.</summary>
@@ -561,11 +608,24 @@ namespace IpaToolGui
         private void BatchRetry_Click(object sender, RoutedEventArgs e)
         {
             if (!RequireDevice()) return;
-            var failed = _batch.Where(j => !j.Succeeded && !j.CanCancel).ToList(); // not the ones retried from their own row
-            StartBatch(failed);
-            foreach (var job in failed) job.Target = _device;
-            foreach (var job in failed.Where(j => j.State == JobState.Done)) QueueInstall(job, _device);
+            var device = _device;
+            var failed = _batch.Where(j => !j.Succeeded && !j.CanCancel).ToArray(); // not the ones retried from their own row
+            if (!MayUse(device, failed)) return;
+            StartBatch(failed.ToList());
+            foreach (var job in failed) job.Target = device;
+            foreach (var job in failed.Where(j => j.State == JobState.Done)) QueueInstall(job, device);
             RetryDownloads(failed.Where(j => j.State != JobState.Done).ToArray());
+        }
+
+        /// <summary>A new attempt takes the place of the app's failed one, so that the summary counts every app once.</summary>
+        private void ReplaceFailed(DownloadJob job)
+        {
+            if (!job.App.HasBundle && job.App.Id <= 0) return; // a file that doesn't say which app it is
+            var old = _batch.FindIndex(j => j != job && !j.Succeeded && !j.CanCancel && j.App.BundleText == job.App.BundleText);
+            if (old < 0) return;
+            if (_batch.Contains(job)) _batch.RemoveAt(old);
+            else _batch[old] = job;
+            if (SummaryShown) UpdateBatchBanner();
         }
 
         /// <summary>A job that left the list can't be retried, so the summary must not offer it.</summary>

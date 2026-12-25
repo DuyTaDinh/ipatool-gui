@@ -356,6 +356,7 @@
   "toast_gui_latest": "IPA Tool GUI v{0} is the latest version.",
   "toast_gui_failed": "Couldn't check for GUI updates: {0}",
   "close_confirm": "{0} downloads or installations haven't finished. Quitting cancels them (downloads can resume later).\n\nQuit anyway?",
+  "other_device_confirm": "This was meant for {0}, but the app is now using {1}. Install on {1}?\n\nOtherwise connect {0}, unplug {1} and try again.",
   "crash_message": "Unexpected error:\n\n{0}\n\nDetails were written to crash.log in {1}",
   "duration_min": "{0} min {1} s",
   "duration_sec": "{0} s",

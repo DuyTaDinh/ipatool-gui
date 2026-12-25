@@ -247,6 +247,10 @@ namespace IpaToolGui.Models
         public DeviceInfo Target { get; set; }
         /// <summary>App version inside the downloaded file, read from its name.</summary>
         public string FileVersion { get; set; }
+        /// <summary>The Apple ID that downloaded the file; null for files from an earlier session.</summary>
+        public string Account { get; set; }
+        /// <summary>A device refused the signature: it isn't signed in with the Apple ID that downloaded the file.</summary>
+        public bool Refused { get; set; }
 
         private string _deviceKind;
         /// <summary>"iPhone" / "iPad" while a device is ready, null otherwise.</summary>

@@ -356,6 +356,7 @@
   "toast_gui_latest": "IPA Tool GUI v{0} đã là bản mới nhất.",
   "toast_gui_failed": "Không kiểm tra được bản GUI mới: {0}",
   "close_confirm": "Còn {0} lượt tải hoặc cài chưa xong. Thoát sẽ huỷ các lượt này (lượt tải có thể tiếp tục sau).\n\nVẫn thoát?",
+  "other_device_confirm": "Lượt cài này dành cho {0}, nhưng app đang dùng {1}. Cài vào {1}?\n\nNếu không, hãy cắm {0}, rút {1} rồi thử lại.",
   "crash_message": "Có lỗi không mong muốn:\n\n{0}\n\nChi tiết đã được ghi vào crash.log trong {1}",
   "duration_min": "{0} phút {1} giây",
   "duration_sec": "{0} giây",

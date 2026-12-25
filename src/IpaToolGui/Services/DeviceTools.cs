@@ -187,7 +187,8 @@ namespace IpaToolGui.Services
                 // "Complete" is the only proof. Exit code 0 isn't: unplugging the cable halfway ends with 0 as well.
                 if (r.ExitCode == 0 && Completed.IsMatch(r.Out)) return new DeviceResult { Ok = true };
                 // A failed copy says why on one line ("AFC Write error: 18") and ends with a vaguer one.
-                return new DeviceResult { ErrorKey = ErrorKey(r.Errors.LastOrDefault(l => l.StartsWith("AFC Write error")) ?? r.LastError), Detail = r.LastError };
+                var error = r.Errors.LastOrDefault(l => l.StartsWith("AFC Write error")) ?? r.LastError;
+                return new DeviceResult { ErrorKey = ErrorKey(error.Replace(path, "")), Detail = r.LastError }; // a file name can contain "trust"
             }
             catch (OperationCanceledException)
             {

@@ -104,7 +104,7 @@ Mục **App đã sở hữu** liệt kê mọi app mà Apple ID đã từng tả
 
 - **Lọc** theo tên, nhà phát triển, bundle ID, App ID, hoặc chọn nền tảng.
 - Khi đang cắm iPhone, các tab **Chưa có trên iPhone**, **Đã có trên iPhone** và **Cần cập nhật** so danh sách với máy; nút **Cập nhật tất cả** cập nhật mọi app đã cũ.
-- **Tích nhiều app** để tải hoặc cài cùng lúc. Xong việc, mục **Tải xuống** cho biết bao nhiêu app thành công, gom các app lỗi theo từng nguyên nhân, và có nút **Thử lại app lỗi**.
+- **Tích nhiều app** để tải hoặc cài cùng lúc. Cài xong, mục **Tải xuống** cho biết bao nhiêu app thành công, gom các app lỗi theo từng nguyên nhân, và có nút **Thử lại app lỗi**.
 - Menu **…** của mỗi app có phiên bản cũ, bundle ID và trang App Store.
 
 Khi đăng xuất, app xoá danh sách đã lưu khỏi máy.

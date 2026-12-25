@@ -20,6 +20,8 @@ namespace IpaToolGui.Tests
     {
         private readonly TcpListener _server = new TcpListener(IPAddress.Loopback, 0);
         public volatile string[] Phones = new string[0];
+        /// <summary>Apple's service gives every connection a new number, so this changes when a cable is unplugged for a moment.</summary>
+        public volatile int Connection = 1;
 
         public int Port => ((IPEndPoint)_server.LocalEndpoint).Port;
 
@@ -40,7 +42,7 @@ namespace IpaToolGui.Tests
                         var s = c.GetStream();
                         s.Read(new byte[4096], 0, 4096);
                         var body = Encoding.UTF8.GetBytes("<plist version=\"1.0\"><dict><key>DeviceList</key><array>" + string.Concat(Phones.Select(p =>
-                            "<dict><key>Properties</key><dict><key>ConnectionType</key><string>USB</string><key>SerialNumber</key><string>" + p + "</string></dict></dict>")) +
+                            "<dict><key>Properties</key><dict><key>ConnectionType</key><string>USB</string><key>DeviceID</key><integer>" + Connection + "</integer><key>SerialNumber</key><string>" + p + "</string></dict></dict>")) +
                             "</array></dict></plist>");
                         foreach (var i in new[] { 16 + body.Length, 1, 8, 1 }) s.Write(BitConverter.GetBytes(i), 0, 4);
                         s.Write(body, 0, body.Length);
@@ -63,6 +65,11 @@ namespace IpaToolGui.Tests
         /// <summary>Not ASCII on purpose: the iPhone tools can't open such a path directly.</summary>
         public static string Downloads => Path.Combine(Data, "Tải về");
         internal static FakeDriver Driver { get; private set; }
+        /// <summary>What the window asked, and the answer it gets.</summary>
+        public static readonly List<string> Questions = new List<string>();
+        public static bool Answer { get; set; } = true;
+        /// <summary>Something that happens while the window waits for an answer.</summary>
+        public static Action WhileAsking { get; set; }
         internal static MainWindow Window { get; private set; }
         private static Dispatcher _dispatcher;
         private static Thread _thread;
@@ -85,6 +92,7 @@ namespace IpaToolGui.Tests
         {
             if (_dispatcher != null)
             {
+                Answer = true; // yes, also when a failed test left something running
                 _dispatcher.Invoke(() => Window.Close());
                 _dispatcher.InvokeShutdown();
                 _thread.Join(TimeSpan.FromSeconds(10));
@@ -125,6 +133,12 @@ namespace IpaToolGui.Tests
                     e.Handled = true;
                 };
                 Notifier.Muted = true;
+                MainWindow.Answer = question =>
+                {
+                    Questions.Add(question);
+                    WhileAsking?.Invoke();
+                    return Answer;
+                };
                 Window = new MainWindow { WindowStartupLocation = WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowActivated = false, ShowInTaskbar = false };
                 Window.Show();
                 ready.Set();

@@ -98,6 +98,14 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public async Task A_file_name_does_not_decide_what_an_error_means()
+        {
+            var r = await _tools.InstallAsync(Udid, @"C:\not there\com.sixdays.trust_1_1.0.ipa", false, null, CancellationToken.None);
+            Assert.AreEqual("dev_err_install", r.ErrorKey);
+            StringAssert.Contains(r.Detail, "trust"); // the detail still shows which file
+        }
+
+        [TestMethod]
         public async Task Unplugging_halfway_is_not_a_success_although_the_tool_exits_with_0()
         {
             var r = await _tools.InstallAsync(Udid, Ipa("app.ipa", "unplugged"), false, null, CancellationToken.None);
