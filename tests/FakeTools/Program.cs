@@ -14,10 +14,16 @@ using System.Threading;
 /// fake-apps.txt in the folder above the exe replaces the built-in apps, one per line:
 ///   App ID | bundle ID | name | version Apple serves | version on the phone (empty = not installed) | behaviour
 /// Behaviour: download-fails, too-new (the phone refuses it, but takes an older version), other-account (the phone refuses
-/// the signature), unplugged (the cable is pulled halfway).
+/// the signature), unplugged (the cable is pulled halfway), only:EMAIL (every other Apple ID needs a license), signed:EMAIL
+/// (the phone refuses the signature of every other Apple ID).
 ///
-/// While a file named hold-download, hold-copy, hold-info or hold-list lies next to it, that step doesn't finish:
-/// downloading, copying to the phone, reading the phone, reading its apps.
+/// While a file named hold-download, hold-copy, hold-info, hold-list or hold-login lies next to it, that step doesn't finish:
+/// downloading, copying to the phone, reading the phone, reading its apps, signing in.
+///
+/// ipatool keeps its session like the real one, in HOMEDRIVE + HOMEPATH\.ipatool, but only when that is inside the folder
+/// above the exe. Started by hand it is always signed in and never touches the real session. Signing in: the password
+/// "wrong" is refused, an email that starts with "2fa" needs a code, and "alias-x@y" turns out to be x@y. A file named
+/// expired-EMAIL ends the session of that Apple ID; a file named ignore-home makes it use one folder for everybody.
 ///
 /// A phone remembers what was installed on it in phone-UDID.txt, next to fake-apps.txt.
 /// </summary>
@@ -100,12 +106,79 @@ internal static class Program
         return 1;
     }
 
+    private const string NoSession = "failed to get account: failed to get item: The specified item could not be found in the keyring";
+
+    /// <summary>The session file, or null when this isn't a test: name, email and passphrase, one per line.</summary>
+    private static string Session()
+    {
+        var home = Environment.GetEnvironmentVariable("HOMEDRIVE") + Environment.GetEnvironmentVariable("HOMEPATH");
+        var data = Path.GetFullPath(DataFile("."));
+        if (!Path.GetFullPath(home + "\\").StartsWith(data, StringComparison.OrdinalIgnoreCase)) return null;
+        if (File.Exists(DataFile("ignore-home"))) home = DataFile("home");
+        return Path.Combine(Directory.CreateDirectory(Path.Combine(home, ".ipatool")).FullName, "account");
+    }
+
+    private static int Auth(string[] args, string file)
+    {
+        var pass = After(args, "--keychain-passphrase");
+        switch (args[1])
+        {
+            case "login":
+                WaitWhile("hold-login");
+                var email = After(args, "-e");
+                if (After(args, "-p") == "wrong") return Error("invalid credentials");
+                if (email.StartsWith("2fa") && After(args, "--auth-code") == null)
+                {
+                    Console.WriteLine("{\"level\":\"info\",\"message\":\"2FA code is required; run the command again and supply a code using the `--auth-code` flag\"}");
+                    return 0;
+                }
+                email = email.Replace("alias-", "");
+                File.WriteAllLines(file, new[] { "Name of " + email.Split('@')[0], email, pass });
+                break;
+            case "revoke":
+                if (!File.Exists(file)) return Error(NoSession);
+                File.Delete(file);
+                Console.WriteLine("{\"level\":\"info\",\"success\":true}");
+                return 0;
+        }
+
+        if (!File.Exists(file)) return Error(NoSession);
+        var session = File.ReadAllLines(file);
+        if (session[2] != "*" && session[2] != pass) return Error("failed to get account: failed to get item: aes.KeyUnwrap(): integrity check failed.");
+        Console.WriteLine("{\"level\":\"info\",\"name\":" + Q(session[0]) + ",\"email\":" + Q(session[1]) + ",\"success\":true}");
+        return 0;
+    }
+
+    /// <summary>Commands run at the same time and share the file.</summary>
+    private static void Append(string file, string text)
+    {
+        for (int i = 0; ; i++)
+        {
+            try { File.AppendAllText(file, text); return; }
+            catch (IOException) when (i < 50) { Thread.Sleep(10); }
+        }
+    }
+
     private static int IpaTool(string[] args)
     {
+        var session = args.Length == 0 || args[0].StartsWith("-") ? null : Session();
+        string me = null;
+        if (session != null)
+        {
+            // FAKE_COMMAND_LOG records which folder a command used, and whether it was told about another one.
+            if (Environment.GetEnvironmentVariable("FAKE_COMMAND_LOG") is string log)
+                Append(log, Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(session))) + " " + args[0] + (args[0] == "auth" ? " " + args[1] : "") +
+                    (Environment.GetEnvironmentVariable("XDG_STATE_HOME") != null ? " XDG" : "") + "\n");
+            if (args[0] == "auth") return Auth(args, session);
+            if (!File.Exists(session)) return Error(NoSession);
+            me = File.ReadAllLines(session)[1];
+            if (args[0] != "search" && File.Exists(DataFile("expired-" + me))) return Error("auth code is required");
+        }
+
         switch (args.FirstOrDefault())
         {
             case "auth" when On("FAKE_SIGNED_OUT"):
-                return Error("failed to get account: The specified item could not be found in the keyring");
+                return Error(NoSession);
 
             case "auth":
                 Console.WriteLine("{\"level\":\"info\",\"name\":\"Demo User\",\"email\":\"demo@example.com\",\"success\":true}");
@@ -144,13 +217,16 @@ internal static class Program
                 var id = long.Parse(After(args, "-i") ?? "0");
                 var app = Apps.FirstOrDefault(a => a.Id == id);
                 if (app?.Behaviour == "download-fails") return Error("temporarily unavailable");
+                if (app?.Behaviour.StartsWith("only:") == true && app.Behaviour != "only:" + me) return Error("license is required");
                 for (int p = 0; p <= 100; p += 20) { Console.Write("\rdownloading " + p + "% |####| (" + p + "/100 MB, 25 MB/s)"); Thread.Sleep(60); }
                 WaitWhile("hold-download");
+                var behaviour = app?.Behaviour ?? "";
+                if (behaviour.StartsWith("signed:")) behaviour = behaviour == "signed:" + me ? "" : "other-account";
                 var older = After(args, "--external-version-id");
                 var version = older != null ? "1." + older : app?.Version ?? "1.0";
                 var file = Path.Combine(After(args, "-o"), id + "_" + version + ".ipa");
                 // Tells the fake phone how to react and what it got.
-                File.WriteAllText(file, (older != null && app?.Behaviour == "too-new" ? "" : app?.Behaviour) + "\n" + app?.Bundle + "|" + app?.Name + "|" + version);
+                File.WriteAllText(file, (older != null && behaviour == "too-new" ? "" : behaviour) + "\n" + app?.Bundle + "|" + app?.Name + "|" + version);
                 Console.WriteLine("\n{\"level\":\"info\",\"output\":" + Q(file) + ",\"purchased\":false,\"success\":true}");
                 return 0;
 

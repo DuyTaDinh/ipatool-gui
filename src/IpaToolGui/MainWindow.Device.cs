@@ -410,7 +410,7 @@ namespace IpaToolGui
         private DownloadJob LocalFile(AppItem app) => string.IsNullOrEmpty(app.LatestVersion) ? null : _jobs.FirstOrDefault(j =>
             j.CanInstall && j.FileVersion == app.LatestVersion && File.Exists(j.OutputPath) && AppStatus.IsDeviceApp(j.App) &&
             (app.Id > 0 ? j.App.Id == app.Id : app.HasBundle && j.App.BundleId == app.BundleId) &&
-            (!_loggedIn || (j.Account != null ? j.Account == _accountEmail : !j.Refused)));
+            (_accountEmail == null || (j.Account != null ? SameEmail(j.Account, _accountEmail) : !j.Refused)));
 
         private void InstallMany(List<AppItem> apps)
         {
@@ -488,7 +488,7 @@ namespace IpaToolGui
             }
             else if (!r.Ok)
             {
-                job.Refused = r.ErrorKey == "dev_err_verify";
+                job.Refused = job.WrongAccount = r.ErrorKey == "dev_err_verify";
                 InstallFailed(job, r.ErrorKey, r.Detail);
             }
             else

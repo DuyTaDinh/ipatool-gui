@@ -62,6 +62,11 @@ namespace IpaToolGui.Tests
     {
         public static string Data { get; private set; }
         public static string InstallLog => Path.Combine(Data, "installs.log");
+        /// <summary>Which folder every ipatool command used: "home" for ipatool's own one.</summary>
+        public static string CommandLog => Path.Combine(Data, "commands.log");
+        /// <summary>Stands for the user's home folder, so that no test comes near the real session.</summary>
+        public static string Home => Path.Combine(Data, "home");
+        public static string DefaultSession => Path.Combine(Home, ".ipatool", "account");
         /// <summary>Not ASCII on purpose: the iPhone tools can't open such a path directly.</summary>
         public static string Downloads => Path.Combine(Data, "Tải về");
         internal static FakeDriver Driver { get; private set; }
@@ -85,6 +90,12 @@ namespace IpaToolGui.Tests
             Environment.SetEnvironmentVariable("IPATOOLGUI_DATA", Data);
             Environment.SetEnvironmentVariable("IPATOOLGUI_USBMUX_PORT", Driver.Port.ToString());
             Environment.SetEnvironmentVariable("FAKE_INSTALL_LOG", InstallLog);
+            Environment.SetEnvironmentVariable("FAKE_COMMAND_LOG", CommandLog);
+            Environment.SetEnvironmentVariable("HOMEDRIVE", Path.GetPathRoot(Home).TrimEnd('\\'));
+            Environment.SetEnvironmentVariable("HOMEPATH", Home.Substring(2));
+            foreach (var name in new[] { "XDG_STATE_HOME", "XDG_DATA_HOME" }) Environment.SetEnvironmentVariable(name, null);
+            Directory.CreateDirectory(Path.GetDirectoryName(DefaultSession));
+            File.WriteAllLines(DefaultSession, new[] { "Demo User", "demo@example.com", "*" }); // "*": opens with any passphrase
         }
 
         [AssemblyCleanup]

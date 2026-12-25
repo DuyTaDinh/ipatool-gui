@@ -226,7 +226,10 @@ namespace IpaToolGui.Models
         public string VersionLabel { get; }
         public CancellationTokenSource Cts { get; set; }
         /// <summary>A dropped file whose name doesn't say which app it is has no ID to show.</summary>
-        public string Detail => App.HasBundle || App.Id > 0 ? $"{App.BundleText}  ·  {VersionLabel}" : VersionLabel;
+        public string Detail => (App.HasBundle || App.Id > 0 ? $"{App.BundleText}  ·  {VersionLabel}" : VersionLabel) +
+                                (ShowAccounts && Account != null ? "  ·  " + Account : "");
+        /// <summary>Several Apple IDs are saved, so it matters which one a job belongs to.</summary>
+        public static bool ShowAccounts { get; set; }
 
         private JobState _state;
         public JobState State
@@ -248,8 +251,12 @@ namespace IpaToolGui.Models
         public DeviceInfo Target { get; set; }
         /// <summary>App version inside the downloaded file, read from its name.</summary>
         public string FileVersion { get; set; }
-        /// <summary>The Apple ID that downloaded the file; null for files from an earlier session.</summary>
-        public string Account { get; set; }
+        private string _account;
+        /// <summary>The Apple ID the job runs with, from the moment it is queued; null for files from an earlier session.</summary>
+        public string Account { get => _account; set { Set(ref _account, value); Raise(nameof(Detail)); } }
+        /// <summary>It failed for a reason that another Apple ID may not have: its country, or an app it doesn't own. Set before the state.</summary>
+        public bool WrongAccount { get; set; }
+        public bool OfferOtherAccount => WrongAccount && (State == JobState.Failed || Install == InstallState.Failed) && (App.Id > 0 || App.HasBundle);
         /// <summary>A device refused the signature: it isn't signed in with the Apple ID that downloaded the file.</summary>
         public bool Refused { get; set; }
 
@@ -264,7 +271,7 @@ namespace IpaToolGui.Models
         private void RaiseState()
         {
             foreach (var name in new[] { nameof(StateLabel), nameof(Tone), nameof(CanCancel), nameof(CanRetry), nameof(CanOpen), nameof(CanRemove),
-                                         nameof(ShowProgress), nameof(OfferInstall), nameof(InstallLabel) }) Raise(name);
+                                         nameof(ShowProgress), nameof(OfferInstall), nameof(InstallLabel), nameof(OfferOtherAccount) }) Raise(name);
         }
 
         /// <summary>Also between the end of the download and joining the install queue, or the job would count as ended there.</summary>

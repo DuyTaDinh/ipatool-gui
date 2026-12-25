@@ -56,23 +56,16 @@ namespace IpaToolGui
         private readonly ObservableCollection<VersionItem> _versions = new ObservableCollection<VersionItem>();
         private readonly DispatcherTimer _toastTimer;
         private readonly DispatcherTimer _loginTimer;
-        private DateTime _loginStarted;
-        private bool _loginVerifying;
-        private bool _loginFirstRun;
 
-        private bool _loggedIn;
-        private string _accountName;
-        private string _accountEmail;
         private bool _queueRunning;
         private bool _updating;
-        private bool _awaiting2fa;
         private bool _uiReady;
         private bool _applyingSettings;
         /// <summary>The window is closing: finished work must not start the next job.</summary>
         private bool _closing;
-        private CancellationTokenSource _loginCts;
         private CancellationTokenSource _versionsCts;
         private AppItem _versionsApp;
+        private Account _versionsAccount;
         /// <summary>The device the list of versions was opened for.</summary>
         private DeviceInfo _versionsDevice;
         private AppItem _detailApp;
@@ -91,7 +84,7 @@ namespace IpaToolGui
 
             InitializeComponent();
 
-            _tool = new IpaTool(() => _settings.GetPassphrase());
+            _tool = new IpaTool(account => account.IsDefault ? _settings.GetPassphrase() : account.ReadPassphrase());
             _tool.Output += line => Dispatcher.BeginInvoke(new Action(() => AppendLog(line)));
 
             SearchResults.ItemsSource = _searchItems;
@@ -122,8 +115,8 @@ namespace IpaToolGui
             if (AppPaths.IsCustomRoot) SetupPathCheck.IsChecked = false; // a trial must not change the real Start menu and PATH
             Bind(LatestVerText, "ipatool_not_checked");
             ApplySettingsToUi();
-            SetAccount(null, null);
-            AccountEmail.Text = Loc.T("account_checking");
+            UpdateAccountUi();
+            if (_accounts.All.Count == 0) AccountEmail.Text = Loc.T("account_checking");
             SetLoginTexts();
             ApplyLanguageTexts();
         }
@@ -151,6 +144,8 @@ namespace IpaToolGui
                 ShowToast(Loc.T("toast_fav_load_failed"), ToastKind.Warning);
             }
 
+            if (_accounts.LoadError != null) AppendLog(Loc.F("log_accounts_load_failed", _accounts.LoadError));
+
             UpdateDeviceUi();
             _deviceTimer.Start();
             _ = PollDeviceAsync();
@@ -163,7 +158,7 @@ namespace IpaToolGui
             else
             {
                 UpdateToolVersionUi();
-                await RefreshAccountAsync();
+                await RefreshAccountsAsync();
                 if (_settings.AutoUpdate) await CheckForUpdatesAsync(auto: true);
                 else SetToolStatus("tool_status_autooff", "#6B7086");
             }
@@ -206,7 +201,7 @@ namespace IpaToolGui
             DownloadFolderInfo.Text = Loc.F("downloads_saving_to", _settings.DownloadFolder);
             AboutText.Text = Loc.F("about_text", AppVersion);
             if (_guiRelease != null) GuiUpdateText.Text = Loc.F("about_update_available", _guiRelease.Version, AppVersion);
-            if (_uiReady) SetAccount(_accountName, _accountEmail);
+            if (_uiReady) UpdateAccountUi();
             UpdateToolVersionUi();
             ToolStatusText.Text = Loc.F(_toolStatusKey, _toolStatusArg);
             SetLoginTexts();
@@ -284,7 +279,7 @@ namespace IpaToolGui
                 ShowToast(Loc.F("toast_installed", rel.Version), ToastKind.Success);
                 AppendLog(Loc.F("log_installed", rel.Version, AppPaths.BinDir));
                 if (SetupPathCheck.IsChecked == true) SetToolOnPath(true, quiet: true);
-                await RefreshAccountAsync();
+                await RefreshAccountsAsync();
             }
             catch (Exception ex)
             {
@@ -321,7 +316,7 @@ namespace IpaToolGui
                 SetToolStatus("tool_status_custom", "#F5A524");
                 ShowToast(Loc.F("toast_using", version), ToastKind.Success);
                 if (firstRun && SetupPathCheck.IsChecked == true) SetToolOnPath(true, quiet: true);
-                await RefreshAccountAsync();
+                await RefreshAccountsAsync();
             }
             catch (Exception ex)
             {
@@ -397,6 +392,7 @@ namespace IpaToolGui
                 SetToolStatus("tool_status_latest", "#3DD68C");
                 ShowToast(Loc.F("toast_updated", installed, rel.Version), ToastKind.Success);
                 AppendLog(Loc.F("toast_updated", installed, rel.Version));
+                await RefreshAccountsAsync(); // does the new version still keep the Apple IDs apart?
             }
             catch (Exception ex)
             {
@@ -457,209 +453,6 @@ namespace IpaToolGui
         private void GuiUpdate_Click(object sender, RoutedEventArgs e) => OpenPath(_guiRelease?.PageUrl ?? Updater.GuiRepoUrl + "/releases/latest");
         private void OpenProject_Click(object sender, RoutedEventArgs e) => OpenPath(Updater.GuiRepoUrl);
         private void OpenIpaToolRepo_Click(object sender, RoutedEventArgs e) => OpenPath("https://github.com/" + Updater.Repo);
-
-        // =====================================================================
-        // Account
-        // =====================================================================
-
-        private async Task RefreshAccountAsync()
-        {
-            AccountEmail.Text = Loc.T("account_checking");
-            var r = await _tool.AuthInfo();
-            var acc = r.Last("email");
-            if (r.Ok && acc != null) SetAccount(acc.Str("name"), acc.Str("email"));
-            else SetAccount(null, null);
-        }
-
-        private void SetAccount(string name, string email)
-        {
-            _accountName = name;
-            _accountEmail = email;
-            _loggedIn = !string.IsNullOrEmpty(email);
-            AccountName.Text = _loggedIn ? (string.IsNullOrWhiteSpace(name) ? email : name) : Loc.T("account_signed_out");
-            AccountEmail.Text = _loggedIn ? email : Loc.T("account_signed_out_hint");
-            AvatarText.Text = _loggedIn ? Initials(string.IsNullOrWhiteSpace(name) ? email : name) : "?";
-            AvatarCircle.Fill = _loggedIn
-                ? (Brush)new LinearGradientBrush((Color)ColorConverter.ConvertFromString("#6C8BFF"), (Color)ColorConverter.ConvertFromString("#9257FF"), 45)
-                : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#363A4C"));
-            AccountButton.Content = Loc.T(_loggedIn ? "account_sign_out" : "account_sign_in");
-            SearchLoginBanner.Visibility = _loggedIn ? Visibility.Collapsed : Visibility.Visible;
-            OnFavoritesAccountChanged();
-            if (!_loggedIn || (_uiReady && (NavPurchases.IsChecked == true || NavDevice.IsChecked == true))) _ = ShowPurchasesAsync();
-        }
-
-        private static string Initials(string text)
-        {
-            var words = (text ?? "").Split(new[] { ' ', '@', '.' }, StringSplitOptions.RemoveEmptyEntries);
-            if (words.Length == 0) return "?";
-            var s = words.Length >= 2 && !text.Contains("@") ? $"{words[0][0]}{words[words.Length - 1][0]}" : words[0].Substring(0, 1);
-            return s.ToUpperInvariant();
-        }
-
-        private void HandleToolError(string error)
-        {
-            if (Errors.IsNotLoggedIn(error) && _loggedIn)
-            {
-                SetAccount(null, null);
-                ShowToast(Loc.T("toast_session_expired"), ToastKind.Warning);
-            }
-        }
-
-        private async void AccountButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (!_loggedIn)
-            {
-                ShowLogin();
-                return;
-            }
-
-            if (!Ask(Loc.F("signout_confirm", _accountEmail), Loc.T("signout_title"))) return;
-
-            var r = await _tool.Revoke();
-            PurchaseCache.Delete(AppPaths.PurchasesDir, _accountEmail);
-            SetAccount(null, null);
-            ShowToast(r.Ok ? Loc.T("toast_signed_out") : Loc.F("toast_signed_out_warn", r.Error), ToastKind.Info);
-        }
-
-        private void ShowLogin_Click(object sender, RoutedEventArgs e) => ShowLogin();
-
-        private void ShowLogin()
-        {
-            SetLogin2fa(false);
-            LoginEmail.Text = _settings.LastEmail ?? "";
-            LoginPassword.Clear();
-            LoginErrorBox.Visibility = Visibility.Collapsed;
-            LoginProgressPanel.Visibility = Visibility.Collapsed;
-            LoginOverlay.Visibility = Visibility.Visible;
-            Dispatcher.BeginInvoke(new Action(() =>
-            {
-                if (string.IsNullOrEmpty(LoginEmail.Text)) LoginEmail.Focus();
-                else LoginPassword.Focus();
-            }), DispatcherPriority.Input);
-        }
-
-        private void SetLogin2fa(bool on)
-        {
-            _awaiting2fa = on;
-            LoginCredPanel.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
-            Login2faPanel.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            LoginBackButton.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            SetLoginTexts();
-            Login2faCode.Text = "";
-            if (on) Dispatcher.BeginInvoke(new Action(() => Login2faCode.Focus()), DispatcherPriority.Input);
-        }
-
-        private void SetLoginTexts()
-        {
-            LoginSubmitText.Text = Loc.T(_awaiting2fa ? "login_verify" : "login_submit");
-            LoginTitle.Text = Loc.T(_awaiting2fa ? "login_2fa_title" : "login_title");
-            LoginSubtitle.Text = _awaiting2fa ? Loc.F("login_2fa_subtitle", LoginEmail.Text.Trim()) : Loc.T("login_subtitle");
-        }
-
-        private void SetLoginBusy(bool busy, bool verifying = false)
-        {
-            LoginSubmit.IsEnabled = !busy;
-            LoginSpinner.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
-            LoginEmail.IsEnabled = LoginPassword.IsEnabled = Login2faCode.IsEnabled = !busy;
-            LoginProgressPanel.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
-
-            if (!busy)
-            {
-                _loginTimer.Stop();
-                return;
-            }
-
-            LoginErrorBox.Visibility = Visibility.Collapsed;
-            _loginVerifying = verifying;
-            _loginFirstRun = !verifying && !AppPaths.IpaToolCacheReady();
-            _loginStarted = DateTime.UtcNow;
-            UpdateLoginProgress();
-            _loginTimer.Start();
-        }
-
-        /// <summary>
-        /// ipatool prints nothing between "preparing authentication" and the result, so the
-        /// status is picked from the elapsed time, and the elapsed time shows the app is still working.
-        /// </summary>
-        private void UpdateLoginProgress()
-        {
-            var elapsed = DateTime.UtcNow - _loginStarted;
-            LoginElapsedText.Text = $"{(int)elapsed.TotalMinutes}:{elapsed.Seconds:00}";
-
-            string key;
-            // The 2FA call runs a full ipatool login again, so it gets the same allowance.
-            if (elapsed.TotalSeconds >= 180) key = "login_stage_slow";
-            else if (_loginVerifying) key = "login_busy_code";
-            else if (elapsed.TotalSeconds < 8) key = "login_busy";
-            else key = _loginFirstRun ? "login_stage_download" : "login_stage_setup";
-            LoginStatusText.Text = Loc.T(key);
-        }
-
-        private void ShowLoginError(string text)
-        {
-            LoginErrorText.Text = text;
-            LoginErrorBox.Visibility = Visibility.Visible;
-        }
-
-        private void LoginField_KeyDown(object sender, KeyEventArgs e)
-        {
-            if (e.Key == Key.Enter) LoginSubmit_Click(sender, e);
-        }
-
-        private void LoginBack_Click(object sender, RoutedEventArgs e)
-        {
-            SetLogin2fa(false);
-            LoginErrorBox.Visibility = Visibility.Collapsed;
-        }
-
-        private void LoginClose_Click(object sender, RoutedEventArgs e)
-        {
-            _loginCts?.Cancel();
-            SetLoginBusy(false);
-            LoginPassword.Clear();
-            LoginOverlay.Visibility = Visibility.Collapsed;
-        }
-
-        private async void LoginSubmit_Click(object sender, RoutedEventArgs e)
-        {
-            if (!LoginSubmit.IsEnabled) return;
-            var email = LoginEmail.Text.Trim();
-            var password = LoginPassword.Password;
-            var code = _awaiting2fa ? Login2faCode.Text.Trim() : null;
-
-            if (email.Length == 0) { ShowLoginError(Loc.T("login_need_email")); LoginEmail.Focus(); return; }
-            if (password.Length == 0) { SetLogin2fa(false); ShowLoginError(Loc.T("login_need_password")); LoginPassword.Focus(); return; }
-            if (_awaiting2fa && !Regex.IsMatch(code, @"^\d{6}$")) { ShowLoginError(Loc.T("login_need_code")); Login2faCode.Focus(); return; }
-
-            _loginCts?.Cancel();
-            _loginCts = new CancellationTokenSource();
-            SetLoginBusy(true, _awaiting2fa);
-
-            var r = await _tool.Login(email, password, code, _loginCts.Token);
-            SetLoginBusy(false);
-            if (r.Cancelled) return;
-
-            if (r.HasMessage("2FA code is required"))
-            {
-                SetLogin2fa(true);
-                return;
-            }
-
-            var ok = r.Events.LastOrDefault(ev => ev.Bool("success") == true && ev.ContainsKey("email"));
-            if (r.Ok && ok != null)
-            {
-                _settings.LastEmail = email;
-                _settings.Save();
-                LoginPassword.Clear();
-                LoginOverlay.Visibility = Visibility.Collapsed;
-                SetAccount(ok.Str("name"), ok.Str("email"));
-                ShowToast(Loc.F("toast_signed_in", ok.Str("email")), ToastKind.Success);
-                return;
-            }
-
-            ShowLoginError(Errors.Friendly(r.Error ?? Loc.T("login_failed")));
-            if (_awaiting2fa) Login2faCode.SelectAll();
-        }
 
         // =====================================================================
         // Navigation
@@ -804,7 +597,7 @@ namespace IpaToolGui
                 }
                 else
                 {
-                    var r = await _tool.Search(q, platform, SearchLimit);
+                    var r = await _tool.Search(_accounts.Active, q, platform, SearchLimit);
                     if (r.Ok)
                     {
                         items = (r.Last("apps")?.Objects("apps") ?? Enumerable.Empty<Dictionary<string, object>>())
@@ -814,7 +607,7 @@ namespace IpaToolGui
                     }
                     else
                     {
-                        HandleToolError(r.Error);
+                        HandleToolError(r);
                         var fallback = Errors.IsNotLoggedIn(r.Error) ? null : await SearchStoreFallback(q, platform);
                         if (fallback == null)
                         {
@@ -1110,7 +903,7 @@ namespace IpaToolGui
         // Favorites (kept per Apple ID in favorites.json)
         // =====================================================================
 
-        private string FavoriteAccount => _loggedIn ? FavoritesStore.Key(_accountEmail) : null;
+        private string FavoriteAccount => FavoritesStore.Key(_accountEmail);
 
         /// <summary>Rebuilds the Favorites list when the signed-in Apple ID changes (not on a language refresh).</summary>
         private void OnFavoritesAccountChanged()
@@ -1334,6 +1127,7 @@ namespace IpaToolGui
             var ct = _versionsCts.Token;
 
             _versionsApp = app;
+            _versionsAccount = _accounts.Active;
             _versionsDevice = _device;
             _versions.Clear();
             VersionsAppName.Text = $"{app.DisplayName}  ·  {app.BundleText}";
@@ -1346,7 +1140,7 @@ namespace IpaToolGui
             if (canInstall) VersionsInstallCheck.Content = Loc.F("versions_install", _device.Kind);
             VersionsOverlay.Visibility = Visibility.Visible;
 
-            var r = await _tool.ListVersions(app, ct);
+            var r = await _tool.ListVersions(_versionsAccount, app, ct);
             if (ct.IsCancellationRequested) return;
             VersionsSpinner.Visibility = Visibility.Collapsed;
 
@@ -1354,7 +1148,7 @@ namespace IpaToolGui
             {
                 var err = Errors.Friendly(r.Error);
                 SetVersionsInfo(() => err);
-                HandleToolError(r.Error);
+                HandleToolError(r);
                 return;
             }
 
@@ -1395,7 +1189,7 @@ namespace IpaToolGui
         private async Task LoadVersionDetailAsync(AppItem app, VersionItem v, CancellationToken ct)
         {
             v.Loading = true;
-            var r = await _tool.VersionMetadata(app, v.Id, ct);
+            var r = await _tool.VersionMetadata(_versionsAccount, app, v.Id, ct);
             v.Loading = false;
             if (r.Cancelled) return;
 
@@ -1489,7 +1283,11 @@ namespace IpaToolGui
                 return dup;
             }
 
-            var job = new DownloadJob(app, versionId, label) { State = JobState.Queued, InstallWhenDone = install, Target = install ? _device : null, DeviceKind = _device?.Kind };
+            var job = new DownloadJob(app, versionId, label) 
+            {
+                State = JobState.Queued, InstallWhenDone = install, Target = install ? _device : null, DeviceKind = _device?.Kind,
+                Account = _accountEmail, // from now on, whichever is in use when its turn comes
+            };
             _jobs.Insert(0, job);
             ShowToast(Loc.F("toast_queued", app.DisplayName), ToastKind.Info);
             _ = ProcessQueueAsync();
@@ -1504,9 +1302,10 @@ namespace IpaToolGui
             {
                 while (!_closing)
                 {
-                    var job = _jobs.LastOrDefault(j => j.State == JobState.Queued); // oldest first
+                    var job = _jobs.LastOrDefault(j => j.State == JobState.Queued && !WaitsForSignIn(j)); // oldest first
                     if (job == null) break;
                     await RunJobAsync(job);
+                    if (job.State == JobState.Queued) continue; // it has to wait for a sign-in
                     if (job.State != JobState.Done || !job.InstallWhenDone) JobEnded(job);
                     else if (job.IsIpa) QueueInstall(job, job.Target);
                     else
@@ -1525,6 +1324,17 @@ namespace IpaToolGui
 
         private async Task RunJobAsync(DownloadJob job)
         {
+            job.WrongAccount = false;
+            var account = _accounts.Find(job.Account);
+            if (account == null)
+            {
+                // Never with another one: this can add a license to an Apple ID, which nobody can take back.
+                job.State = JobState.Failed;
+                job.StatusText = job.Account == null ? Loc.T("err_not_logged_in") : Loc.F("job_account_gone", job.Account);
+                ShowToast(Loc.F("toast_download_failed", job.App.DisplayName), ToastKind.Error);
+                return;
+            }
+
             try
             {
                 Directory.CreateDirectory(_settings.DownloadFolder);
@@ -1546,7 +1356,6 @@ namespace IpaToolGui
             }
 
             job.Cts = new CancellationTokenSource();
-            job.Account = _accountEmail;
             job.State = JobState.Running;
             job.Indeterminate = true;
             job.Progress = 0;
@@ -1554,7 +1363,7 @@ namespace IpaToolGui
             UpdateDownloadBadge();
 
             var sw = Stopwatch.StartNew();
-            var r = await _tool.Download(job.App, _settings.DownloadFolder, _settings.AutoPurchase, job.VersionId,
+            var r = await _tool.Download(account, job.App, _settings.DownloadFolder, _settings.AutoPurchase, job.VersionId,
                 line => Dispatcher.BeginInvoke(new Action(() => ApplyProgress(job, line))), job.Cts.Token);
             sw.Stop();
 
@@ -1574,8 +1383,9 @@ namespace IpaToolGui
                 foreach (var old in _jobs.Where(j => j != job && string.Equals(j.OutputPath, job.OutputPath, StringComparison.OrdinalIgnoreCase)))
                 {
                     old.Account = job.Account; // its file has just been replaced
-                    old.Refused = false;
+                    old.Refused = old.WrongAccount = false;
                 }
+                job.Refused = false;
                 job.Progress = 100;
                 job.Indeterminate = false;
                 job.State = JobState.Done;
@@ -1585,12 +1395,20 @@ namespace IpaToolGui
                 job.StatusText = $"{Path.GetFileName(job.OutputPath)}  ·  {Format.Size(size)}  ·  {Format.Duration(sw.Elapsed)}{purchased}";
                 if (!job.InstallWhenDone) ShowToast(Loc.F("toast_downloaded", job.App.DisplayName), ToastKind.Success);
             }
+            else if (Errors.IsNotLoggedIn(r.Error) && _accounts.All.Contains(account))
+            {
+                job.State = JobState.Queued;
+                job.Indeterminate = true;
+                HandleToolError(r);
+                UpdateWaitingJobs();
+                if (account.Expired) _notifier.Show(Loc.F("toast_session_expired", account.Email));
+            }
             else
             {
+                job.WrongAccount = Errors.IsWrongAccount(r.Error);
                 job.State = JobState.Failed;
                 job.Indeterminate = false;
                 job.StatusText = Errors.Friendly(r.Error ?? Loc.T("job_failed_default"));
-                HandleToolError(r.Error);
                 ShowToast(Loc.F("toast_download_failed", job.App.DisplayName), ToastKind.Error);
             }
         }
@@ -1672,12 +1490,7 @@ namespace IpaToolGui
         {
             var job = JobOf(sender);
             if (job == null) return;
-            if (job.State == JobState.Queued)
-            {
-                job.State = JobState.Cancelled;
-                job.StatusText = Loc.T("job_cancelled_short");
-                JobEnded(job);
-            }
+            if (job.State == JobState.Queued) CancelWaiting(job);
             else if (job.Install == InstallState.Waiting)
             {
                 job.Install = InstallState.Cancelled;
@@ -1689,14 +1502,7 @@ namespace IpaToolGui
 
         private void JobRetry_Click(object sender, RoutedEventArgs e)
         {
-            if (!(JobOf(sender) is DownloadJob job)) return;
-            if (job.InstallWhenDone && _device != null)
-            {
-                var device = _device;
-                if (!MayUse(device, job)) return;
-                job.Target = device;
-            }
-            RetryDownloads(job);
+            if (JobOf(sender) is DownloadJob job) RetryWith(job, _accounts.Find(job.Account));
         }
 
         /// <summary>All of them are queued before the first one starts, because that one can fail at once (no room on the drive).</summary>
@@ -1704,10 +1510,12 @@ namespace IpaToolGui
         {
             foreach (var job in jobs)
             {
+                if (_accounts.Find(job.Account) == null) job.Account = _accountEmail; // signed out since, and the user asked for it again
+                job.Install = InstallState.None;
                 job.State = JobState.Queued;
                 job.Indeterminate = true;
-                job.StatusText = Loc.T("job_waiting");
             }
+            UpdateWaitingJobs();
             UpdateDownloadBadge();
             if (SummaryShown) UpdateBatchBanner();
             _ = ProcessQueueAsync();
@@ -1961,6 +1769,11 @@ namespace IpaToolGui
 
             _settings.Country = store.Value;
             _settings.Save();
+            if (_accounts.Active is Account account)
+            {
+                account.Country = store.Value;
+                SaveAccounts();
+            }
             ShowToast(Loc.F("toast_country", store.Code), ToastKind.Success);
 
             var other = sender == SearchCountryBox ? CountryBox : SearchCountryBox;
@@ -1995,11 +1808,19 @@ namespace IpaToolGui
         {
             var p = PassphraseBox.Password;
             if (string.IsNullOrEmpty(p)) { PassphraseBox.Focus(); return; }
+            // It is for the session in ipatool's own folder. A wrong one must not replace the one that opens it now.
+            var r = await _tool.AuthInfo(_accounts.Default ?? new Account(), p);
+            if (EmailIn(r) == null)
+            {
+                ShowToast(Loc.T("toast_pass_bad"), ToastKind.Warning);
+                return;
+            }
             _settings.SetPassphrase(p);
             PassphraseBox.Clear();
             PassphraseEditPanel.Visibility = Visibility.Collapsed;
-            await RefreshAccountAsync();
-            ShowToast(Loc.T(_loggedIn ? "toast_pass_ok" : "toast_pass_bad"), _loggedIn ? ToastKind.Success : ToastKind.Warning);
+            await RefreshAccountsAsync();
+            if (_accounts.Default is Account first && first != _accounts.Active) Use(first);
+            ShowToast(Loc.T("toast_pass_ok"), ToastKind.Success);
         }
 
         private async void ResetSession_Click(object sender, RoutedEventArgs e)
@@ -2010,15 +1831,17 @@ namespace IpaToolGui
                 return;
             }
 
-            if (!Ask(Loc.F("reset_confirm", AppPaths.IpaToolStateDir), Loc.T("reset_title"), MessageBoxImage.Warning)) return;
+            if (!Ask(Loc.F("reset_confirm", Math.Max(1, _accounts.All.Count), AppPaths.IpaToolStateDir), Loc.T("reset_title"), MessageBoxImage.Warning)) return;
 
             try
             {
+                CancelQueued(j => true);
                 if (Directory.Exists(AppPaths.IpaToolStateDir)) Directory.Delete(AppPaths.IpaToolStateDir, true);
+                if (Directory.Exists(AppPaths.AccountsDir)) Directory.Delete(AppPaths.AccountsDir, true);
                 PurchaseCache.DeleteAll(AppPaths.PurchasesDir); // the account may already be unknown here
-                SetAccount(null, null);
+                _accounts.Clear();
+                Use(null);
                 ShowToast(Loc.T("toast_reset"), ToastKind.Success);
-                await RefreshAccountAsync();
             }
             catch (Exception ex)
             {
