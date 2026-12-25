@@ -104,6 +104,7 @@ namespace IpaToolGui
             DownloadList.ItemsSource = _jobs;
             VersionsList.ItemsSource = _versions;
             _jobs.CollectionChanged += (s, e) => UpdateDownloadBadge();
+            InitQueueStore();
 
             _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
             _toastTimer.Tick += (s, e) =>
@@ -182,6 +183,7 @@ namespace IpaToolGui
                 else SetToolStatus("tool_status_autooff", "#6B7086");
             }
 
+            OfferRestoredQueue();
             if (_settings.AutoUpdate) await CheckGuiUpdateAsync(auto: true);
         }
 
@@ -2178,6 +2180,7 @@ namespace IpaToolGui
                 return;
             }
 
+            SaveQueueNow(); // before the downloads are stopped: the next start offers to continue them
             _closing = true;
             _deviceTimer.Stop();
             foreach (var j in running) j.Cts?.Cancel();

@@ -24,6 +24,8 @@ namespace IpaToolGui.Services
         public static string VersionFile => Path.Combine(BinDir, "version.txt");
         public static string SettingsFile => Path.Combine(Root, "settings.json");
         public static string FavoritesFile => Path.Combine(Root, "favorites.json");
+        /// <summary>Downloads that hadn't finished when the app was closed (see <see cref="QueueStore"/>).</summary>
+        public static string QueueFile => Path.Combine(Root, "queue.json");
         /// <summary>The saved Apple IDs (see <see cref="AccountStore"/>).</summary>
         public static string AccountsFile => Path.Combine(Root, "accounts.json");
         /// <summary>One folder per Apple ID after the first, which uses <see cref="IpaToolStateDir"/>.</summary>

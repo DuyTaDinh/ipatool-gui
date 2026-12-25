@@ -939,14 +939,25 @@
                         </Button>
                     </StackPanel>
                 </Grid>
-                <Border x:Name="BatchBanner" Grid.Row="1" Style="{StaticResource InfoBanner}" Margin="0,16,0,0" Visibility="Collapsed">
-                    <DockPanel>
-                        <Button x:Name="BatchClose" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" ToolTip="{l:Tr batch_close}"
-                                AutomationProperties.Name="{l:Tr batch_close}" Click="BatchClose_Click" Margin="6,0,0,0" />
-                        <Button x:Name="BatchRetry" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" MinHeight="34" Margin="12,0,0,0" Click="BatchRetry_Click" />
-                        <TextBlock x:Name="BatchText" VerticalAlignment="Center" TextWrapping="Wrap" />
-                    </DockPanel>
-                </Border>
+                <StackPanel Grid.Row="1">
+                    <Border x:Name="RestoreBanner" Style="{StaticResource InfoBanner}" Margin="0,16,0,0" Visibility="Collapsed">
+                        <DockPanel>
+                            <Button x:Name="RestoreDiscard" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" MinHeight="34" Margin="8,0,0,0"
+                                    Content="{l:Tr queue_restore_discard}" Click="RestoreDiscard_Click" />
+                            <Button x:Name="RestoreContinue" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" MinHeight="34" Margin="12,0,0,0"
+                                    Content="{l:Tr queue_restore_continue}" Click="RestoreContinue_Click" />
+                            <TextBlock x:Name="RestoreText" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Border>
+                    <Border x:Name="BatchBanner" Style="{StaticResource InfoBanner}" Margin="0,16,0,0" Visibility="Collapsed">
+                        <DockPanel>
+                            <Button x:Name="BatchClose" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" ToolTip="{l:Tr batch_close}"
+                                    AutomationProperties.Name="{l:Tr batch_close}" Click="BatchClose_Click" Margin="6,0,0,0" />
+                            <Button x:Name="BatchRetry" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" MinHeight="34" Margin="12,0,0,0" Click="BatchRetry_Click" />
+                            <TextBlock x:Name="BatchText" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
                 <Grid Grid.Row="2" Margin="0,20,0,0">
                     <ScrollViewer VerticalScrollBarVisibility="Visible" Margin="0,0,-14,0">
                         <ItemsControl x:Name="DownloadList" ItemTemplate="{StaticResource DownloadTemplate}" Margin="0,0,6,20" />
