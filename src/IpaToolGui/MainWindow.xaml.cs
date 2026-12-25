@@ -1725,7 +1725,7 @@ namespace IpaToolGui
         private void ClearFinished_Click(object sender, RoutedEventArgs e)
         {
             // What failed in a batch that is still running stays: nothing has been said about it yet.
-            foreach (var j in _jobs.Where(j => !j.CanCancel && (j.Succeeded || !InBatch(j))).ToList())
+            foreach (var j in _jobs.Where(j => !j.CanCancel && !(InBatch(j) && (j.State == JobState.Failed || j.Install == InstallState.Failed))).ToList())
             {
                 if (j.OutputPath != null) _dismissedFiles.Add(j.OutputPath);
                 _jobs.Remove(j);

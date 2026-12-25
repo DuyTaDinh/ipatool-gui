@@ -126,10 +126,12 @@ namespace IpaToolGui
                     if (!_refused.TryGetValue(usbDevice.Connection, out var detail))
                     {
                         var udid = usbDevice.Udid;
+                        bool IsBusy() => udid == _device?.Udid && _jobs.Any(j => j.CanCancel && j.Target?.Udid == udid);
+                        var busy = IsBusy();
                         var answer = await _deviceTools.GetInfoAsync(udid);
-                        if (answer.Status != DeviceStatus.Ready && udid == _device?.Udid && _jobs.Any(j => j.CanCancel && j.Target?.Udid == udid))
+                        if (answer.Status != DeviceStatus.Ready && (busy || IsBusy()))
                         {
-                            // Apps are on their way to this phone. Giving it up now would make all of them fail.
+                            // Apps are on their way to this phone, or were when it was asked. Giving it up would make the next ones fail.
                             AppendLog(Loc.F("log_device_failed", answer.Detail));
                             return;
                         }
@@ -625,7 +627,9 @@ namespace IpaToolGui
             if (old < 0) return;
             if (_batch.Contains(job)) _batch.RemoveAt(old);
             else _batch[old] = job;
-            if (SummaryShown) UpdateBatchBanner();
+            if (!SummaryShown) return;
+            if (_batch.Count < 2) CloseBatch();
+            else UpdateBatchBanner();
         }
 
         /// <summary>A job that left the list can't be retried, so the summary must not offer it.</summary>

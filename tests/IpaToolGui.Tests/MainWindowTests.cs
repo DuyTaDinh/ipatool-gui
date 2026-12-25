@@ -432,6 +432,26 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public void An_install_that_ends_while_checking_again_keeps_the_phone()
+        {
+            using (new SilentPhone())
+            {
+                using (new Hold("hold-info"))
+                {
+                    using (new Hold("hold-copy"))
+                    {
+                        Install("Beta");
+                        Until(() => Jobs.Any() && Job("Beta").Install == InstallState.Running, "Beta is being copied", AllJobs);
+                        StartLooking("User");
+                    }
+                    Until(() => Job("Beta").Install == InstallState.Done && !Flag("_installing"), "Beta is installed", AllJobs);
+                }
+                Until(() => !Polling, "the answer is in");
+                Assert.AreEqual(PrimaryAction.Update, Get(() => App("Alpha").Primary), "it didn't answer because it was busy");
+            }
+        }
+
+        [TestMethod]
         public void Every_page_with_apps_reads_an_old_app_list_again()
         {
             File.WriteAllText(Path.Combine(Data, "phone-" + PhoneA + ".txt"), "com.example.beta|Beta|1.0\n"); // installed on the phone itself
@@ -579,6 +599,31 @@ namespace IpaToolGui.Tests
                 Assert.AreEqual(2, Get(() => Jobs.Count()), Get(AllJobs));
             }
             StringAssert.StartsWith(Summary(), "1 of 2 ");
+        }
+
+        [TestMethod]
+        public void Clearing_during_a_batch_removes_what_was_cancelled()
+        {
+            using (new Hold("hold-copy"))
+            {
+                Install("Beta", "Theta");
+                Until(() => Jobs.Any(j => j.Install == InstallState.Running) && Jobs.Any(j => j.Install == InstallState.Waiting), "one is being copied and one waits", AllJobs);
+                Do(() => Invoke("JobCancel_Click", new Button { Tag = Jobs.Single(j => j.Install == InstallState.Waiting) }, null));
+                Do(() => Invoke("ClearFinished_Click", null, null));
+                Assert.AreEqual(InstallState.Running, Get(() => Jobs.Single().Install), Get(AllJobs));
+            }
+        }
+
+        [TestMethod]
+        public void A_summary_that_is_down_to_one_app_goes_away()
+        {
+            Drop(Ipa("com.example.theta_99000000108_0.9.ipa", "too-new"), Ipa("com.example.theta_99000000108_1.0.ipa", "too-new"));
+            StringAssert.StartsWith(Summary(), "0 of 2 ");
+            Ipa("com.example.theta_99000000108_1.0.ipa", "\ncom.example.theta|Theta|1.0"); // now the phone accepts it
+            InstallCard("Theta"); // uses that file, and leaves one app to report
+            Assert.IsFalse(Visible("BatchBanner"));
+            Until(() => Jobs.Any(j => j.Install == InstallState.Done), "Theta is installed", AllJobs);
+            StringAssert.EndsWith(Text("ToastText"), " is now on your iPhone.", "it reports itself");
         }
 
         [TestMethod]
