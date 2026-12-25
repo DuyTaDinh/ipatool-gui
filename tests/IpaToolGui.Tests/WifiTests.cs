@@ -336,6 +336,30 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public void Rests_after_a_loss_whoever_is_in_a_hurry()
+        {
+            using (var phone = new FakePhone())
+            using (phone.Announce(Udid))
+            using (var link = new WifiLink(Udid))
+            {
+                link.Search(true);
+                Until(() => link.Device != null, "it is connected");
+                WifiLink.RestAfterLoss = TimeSpan.FromSeconds(2);
+                link.Drop();
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                Until(() => { link.Hurry(); return link.Device != null; }, "it is back");
+                Assert.IsTrue(watch.ElapsedMilliseconds > 1900, "after " + watch.ElapsedMilliseconds + " ms");
+
+                WifiLink.RestAfterLoss = TimeSpan.FromSeconds(20);
+                link.Drop();
+                Thread.Sleep(300);
+                watch.Restart();
+                link.Dispose();
+                Assert.IsTrue(watch.ElapsedMilliseconds < 900, "closing doesn't wait for it");
+            }
+        }
+
+        [TestMethod]
         public void Does_not_trust_a_device_with_another_key()
         {
             using (var phone = new FakePhone(impostor: true))

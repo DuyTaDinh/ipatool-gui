@@ -55,6 +55,7 @@ namespace IpaToolGui.Services
         private readonly string _udid;
         private readonly DeviceMux _mux = new DeviceMux();
         private readonly AutoResetEvent _wake = new AutoResetEvent(false);
+        private readonly ManualResetEvent _ended = new ManualResetEvent(false);
         private readonly object _lock = new object();
         private IPAddress _address;
         private UsbDevice _device;
@@ -129,9 +130,7 @@ namespace IpaToolGui.Services
                 try { linked = TryLink(); }
                 catch (Exception ex) { Report(ex.ToString()); } // not foreseen, and nobody else would catch it here
                 pause = linked ? 0 : Math.Min(Math.Max(pause * 2, 3), 30);
-                if (!linked) continue;
-                _wake.Reset(); // from the time when there was nothing to look for
-                if (!_closed) _wake.WaitOne(RestAfterLoss);
+                if (linked) _ended.WaitOne(RestAfterLoss); // nobody can hurry this
             }
         }
 
@@ -228,11 +227,11 @@ namespace IpaToolGui.Services
             lost.Cancel();
             if (!_closed) Changed?.Invoke();
         }
-        private static TcpClient Dial(IPAddress address, int port)
+        private TcpClient Dial(IPAddress address, int port)
         {
             var client = new TcpClient { NoDelay = true };
             var dial = client.BeginConnect(address, port, null, null);
-            if (dial.AsyncWaitHandle.WaitOne(3000) && client.Connected)
+            if (WaitHandle.WaitAny(new[] { dial.AsyncWaitHandle, _ended }, 3000) == 0 && client.Connected)
             {
                 client.EndConnect(dial);
                 return client;
@@ -340,6 +339,7 @@ namespace IpaToolGui.Services
             _closed = true;
             lock (_lock) _heartbeat?.Dispose();
             _wake.Set();
+            _ended.Set();
             _mux.Dispose();
             _thread.Join(1000); // it takes the key out of Windows' key store, also when the app is about to end
         }

@@ -139,7 +139,7 @@ namespace IpaToolGui
             _settings.WifiDevices.RemoveAll(d => udids.Contains(d.Udid));
             _settings.Save();
             foreach (var udid in udids)
-                if (_links.TryRemove(udid, out var link)) link.Dispose();
+                if (_links.TryRemove(udid, out var link)) _ = Task.Run(() => link.Dispose()); // it waits for its thread
             UpdateDeviceUi();
             ContinueInstalls(); // what was waiting for it has no reason to wait any more
             _ = PollDeviceAsync();
@@ -153,10 +153,11 @@ namespace IpaToolGui
         private bool IsHere(string udid) => _device?.Udid == udid && (_deviceOnUsb || LinkOf(udid)?.Device != null);
 
         /// <summary>
-        /// On Wi-Fi a device comes and goes, so its apps wait for it. One that is only used on a cable was unplugged by
-        /// somebody, and its apps fail with that reason.
+        /// On Wi-Fi a device comes and goes, so its apps wait for it. They also wait for one that is plugged in while another
+        /// one is in use. Otherwise a device that is only used on a cable was unplugged by somebody, and its apps fail with that reason.
         /// </summary>
-        private bool IsPaused(DownloadJob job) => job.Install == InstallState.Waiting && UsesWifi(job.Target.Udid) && !IsHere(job.Target.Udid);
+        private bool IsPaused(DownloadJob job) => job.Install == InstallState.Waiting && !IsHere(job.Target.Udid) &&
+            (UsesWifi(job.Target.Udid) || (_device != null && _plugged.Contains(job.Target.Udid)));
 
         /// <summary>Apps wait for this device, so it is the one to use as soon as it is there.</summary>
         private bool IsAwaited(string udid) => _jobs.Any(j => j.Target?.Udid == udid && IsPaused(j));

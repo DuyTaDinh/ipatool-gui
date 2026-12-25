@@ -21,6 +21,8 @@ namespace IpaToolGui
         private DeviceStatus _deviceStatus = DeviceStatus.NoDevice;
         /// <summary>Connections of devices that said no or couldn't be read, with the reason. Left alone until they are plugged in again.</summary>
         private readonly Dictionary<string, string> _refused = new Dictionary<string, string>();
+        /// <summary>The other ones on a cable, at the last look.</summary>
+        private List<string> _plugged = new List<string>();
         /// <summary>The device, only while it is ready to use.</summary>
         private DeviceInfo _device;
         /// <summary>User apps on the device by bundle ID; null until the list has been read.</summary>
@@ -94,6 +96,7 @@ namespace IpaToolGui
             try
             {
                 var here = (await Usbmux.ListAsync())?.Where(d => d.IsUsb).ToList();
+                _plugged = here?.Where(d => !_refused.ContainsKey(d.Connection)).Select(d => d.Udid).ToList() ?? new List<string>();
                 if (here != null) AddWifiDevices(here);
                 if (here == null || here.Count == 0)
                 {
@@ -149,6 +152,7 @@ namespace IpaToolGui
                         var udid = candidate.Udid;
                         var busy = IsBusy(udid);
                         var answer = await _deviceTools.GetInfoAsync(udid);
+                        if (candidate != current && current != null && IsBusy(current.Udid)) return; // somebody has just started to install on that one
                         if (!candidate.IsUsb && LinkOf(udid)?.Device?.Connection != candidate.Connection) continue; // gone meanwhile
                         if (answer.Status != DeviceStatus.Ready && (busy || IsBusy(udid)))
                         {
@@ -461,9 +465,11 @@ namespace IpaToolGui
         /// unknown until the device refuses it; after that the app is downloaded again.
         /// </summary>
         private DownloadJob LocalFile(AppItem app) => string.IsNullOrEmpty(app.LatestVersion) ? null : _jobs.FirstOrDefault(j =>
-            j.CanInstall && j.FileVersion == app.LatestVersion && File.Exists(j.OutputPath) && AppStatus.IsDeviceApp(j.App) &&
-            (app.Id > 0 ? j.App.Id == app.Id : app.HasBundle && j.App.BundleId == app.BundleId) &&
-            (_accountEmail == null || (j.Account != null ? SameEmail(j.Account, _accountEmail) : !j.Refused)));
+            j.CanInstall && j.FileVersion == app.LatestVersion && AppStatus.IsDeviceApp(j.App) &&
+            (app.Id > 0 ? j.App.Id == app.Id : app.HasBundle && j.App.BundleId == app.BundleId) && HasUsableFile(j));
+
+        private bool HasUsableFile(DownloadJob job) => File.Exists(job.OutputPath) &&
+            (_accountEmail == null || (job.Account != null ? SameEmail(job.Account, _accountEmail) : !job.Refused));
 
         private void InstallMany(List<AppItem> apps)
         {
@@ -506,7 +512,7 @@ namespace IpaToolGui
                         SetConnection(false); // the cable is out, and the page hasn't noticed yet
                         continue;
                     }
-                    if (job.Install != InstallState.Waiting) continue; // cancelled meanwhile
+                    if (job.Install != InstallState.Waiting || IsPaused(job)) continue; // cancelled, or its device went away meanwhile
 
                     var broke = await RunInstallAsync(job);
                     JobEnded(job);

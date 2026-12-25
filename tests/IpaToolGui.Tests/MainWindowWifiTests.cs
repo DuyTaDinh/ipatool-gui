@@ -360,6 +360,67 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public void Wifi_phone_that_comes_back_does_not_cost_the_apps_of_the_one_on_the_cable()
+        {
+            if (File.Exists(InstallLog)) File.Delete(InstallLog);
+            using (var a = new OnWifi())
+            {
+                PullTheCable();
+                OnTheCard("Wi-Fi");
+                OneAppWaits(a);
+                Plug(PhoneB);
+                Until(() => Named<TextBlock>("DeviceName").Text == "Second iPhone", "another one is used");
+                using (new Hold("hold-download"))
+                {
+                    InstallCard("Zeta"); // for phone B
+                    Until(() => Jobs.Any(j => j.State == JobState.Running), "it is being downloaded", AllJobs);
+                    // Phone A takes over, as it does when phone B only waits for a sign-in.
+                    using (new Hold("hold-copy"))
+                    {
+                        Do(() => Jobs.Single(j => j.State == JobState.Running).Target = new DeviceInfo { Udid = "none", ProductType = "iPhone15,4" });
+                        a.Phone.Present = true;
+                        Until(() => Named<TextBlock>("DeviceName").Text == "Demo’s iPhone" && Jobs.Any(j => j.Install == InstallState.Running), "phone A is used", AllJobs);
+                        Do(() => Jobs.Single(j => j.State == JobState.Running).Target = new DeviceInfo { Udid = PhoneB, ProductType = "iPhone15,4" });
+                        File.Delete(Path.Combine(Data, "hold-download"));
+                        Until(() => Jobs.Any(j => j.App.Name == "Zeta" && j.Install == InstallState.Waiting), "the download is finished", AllJobs);
+                    }
+                }
+                Until(() => Jobs.All(j => !j.CanCancel), "all have ended", AllJobs);
+                Assert.AreEqual(InstallState.Done, Get(() => Job("Zeta").Install), Get(AllJobs));
+                Assert.IsTrue(Installed()[0].StartsWith(PhoneA) && Installed()[1].StartsWith(PhoneB), string.Join(" | ", Installed()));
+            }
+        }
+
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void Wifi_app_that_waits_is_downloaded_again_when_its_file_is_no_use_for_the_other_phone(bool deleted)
+        {
+            if (File.Exists(InstallLog)) File.Delete(InstallLog);
+            using (var a = new OnWifi())
+            {
+                PullTheCable();
+                OnTheCard("Wi-Fi");
+                using (new Hold("hold-copy"))
+                {
+                    Install("Zeta", "Theta");
+                    Until(() => Jobs.Any(j => j.Install == InstallState.Running) && Jobs.Any(j => j.Install == InstallState.Waiting), "one is being copied and one waits", AllJobs);
+                    a.Phone.Present = false;
+                    Until(() => !Flag("_installing") && Jobs.Count(j => j.Install == InstallState.Failed) == 1, "one was interrupted", AllJobs);
+                }
+                var waits = Get(() => Jobs.Single(j => j.Install == InstallState.Waiting));
+                if (deleted) File.Delete(waits.OutputPath);
+                else Do(() => waits.Account = "somebody@example.com");
+                Plug(PhoneB);
+                Until(() => Named<TextBlock>("DeviceName").Text == "Second iPhone" && Owned.Any(o => o.Primary == PrimaryAction.Install), "another one is used");
+                InstallCard(waits.App.Name);
+                Assert.AreEqual(JobState.Queued == waits.State || JobState.Running == waits.State, true, "it is downloaded again");
+                Until(() => waits.Install == InstallState.Done, "it went to that phone", AllJobs);
+                Assert.AreEqual("demo@example.com", waits.Account);
+                StringAssert.StartsWith(Installed().Single(), PhoneB);
+            }
+        }
+        [TestMethod]
         public void Wifi_can_be_turned_off_again()
         {
             using (var wifi = new OnWifi())
