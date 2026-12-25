@@ -13,18 +13,19 @@ namespace IpaToolGui.Tests
     /// <summary>The same window without the cable: phone A comes and goes on Wi-Fi.</summary>
     public partial class MainWindowTests
     {
-        /// <summary>Phone A with "Use it over Wi-Fi" ticked. The cable is in at first.</summary>
+        /// <summary>A phone with "Use it over Wi-Fi" ticked. The cable is in at first.</summary>
         private sealed class OnWifi : IDisposable
         {
             private readonly IDisposable _announced;
             public FakePhone Phone { get; } = new FakePhone();
 
-            public OnWifi()
+            public OnWifi(string udid = PhoneA)
             {
-                _announced = Phone.Announce(PhoneA);
-                Driver.Phones = new[] { PhoneA };
+                _announced = Phone.Announce(udid);
+                Plug(udid);
+                Until(() => ((DeviceInfo)Field("_device"))?.Udid == udid, "it is in use");
                 Tick(true);
-                Until(() => Phone.WifiOn && Saved().Count == 1 && Named<CheckBox>("DeviceWifi").IsEnabled, "Wi-Fi is on", () => Named<TextBlock>("ToastText").Text);
+                Until(() => Phone.WifiOn && Saved().FirstOrDefault()?.Udid == udid && Named<CheckBox>("DeviceWifi").IsEnabled, "Wi-Fi is on", () => Named<TextBlock>("ToastText").Text);
             }
 
             public void Dispose()
@@ -34,6 +35,8 @@ namespace IpaToolGui.Tests
                 Phone.Dispose();
             }
         }
+
+        private static WifiLink Link(string udid) => (WifiLink)Invoke("LinkOf", udid);
 
         private static List<WifiDevice> Saved() => ((AppSettings)Field("_settings")).WifiDevices;
 
@@ -70,7 +73,7 @@ namespace IpaToolGui.Tests
                 PullTheCable();
                 OnTheCard("Wi-Fi");
                 Until(() => Owned.Count(a => a.OnDevice != null) == 2, "its apps are known");
-                Until(() => Saved().Single().Address == "127.0.0.1", "the address is remembered");
+                Until(() => Saved().Single().Address?.StartsWith("127.0.0.") == true, "the address is remembered");
                 Install("Beta", "Zeta");
                 StringAssert.StartsWith(Summary(), "2 of 2 ");
                 var installed = Installed();
@@ -132,7 +135,7 @@ namespace IpaToolGui.Tests
                     Install("Zeta");
                     Until(() => Jobs.Any(j => j.Install == InstallState.Running), "it is being copied", AllJobs);
                     wifi.Phone.Present = false;
-                    Until(() => ((WifiLink)Field("_wifi")).Device == null, "the Wi-Fi connection is gone");
+                    Until(() => Link(PhoneA).Device == null, "the Wi-Fi connection is gone");
                     Look();
                 }
                 Until(() => Job("Zeta").Install == InstallState.Done, "it is installed anyway", AllJobs);
@@ -146,15 +149,19 @@ namespace IpaToolGui.Tests
             if (File.Exists(InstallLog)) File.Delete(InstallLog);
             using (new OnWifi())
             {
-                using (new Hold("hold-copy"))
+                using (new Hold("cable-pulled")) // only read when a tool starts, or has finished copying
                 {
-                    Install("Zeta", "Theta");
-                    Until(() => Jobs.Any(j => j.Install == InstallState.Running) && Jobs.Any(j => j.Install == InstallState.Waiting), "one is being copied and one waits", AllJobs);
-                    PullTheCable();
-                    OnTheCard("Wi-Fi");
+                    using (new Hold("hold-copy"))
+                    {
+                        File.Delete(Path.Combine(Data, "cable-pulled"));
+                        Install("Zeta", "Theta");
+                        Until(() => Jobs.Any(j => j.Install == InstallState.Running) && Jobs.Any(j => j.Install == InstallState.Waiting), "one is being copied and one waits", AllJobs);
+                        File.WriteAllText(Path.Combine(Data, "cable-pulled"), "");
+                        Driver.Phones = new string[0]; // the app hasn't looked yet when the first one fails
+                    }
+                    Until(() => Jobs.Any(j => j.Install == InstallState.Failed) && Jobs.Any(j => j.Install == InstallState.Done), "one is interrupted, the other one isn't", AllJobs);
+                    Assert.IsTrue(Installed().Single().EndsWith(" wifi"), "it went over Wi-Fi");
                 }
-                Until(() => Jobs.All(j => j.Install == InstallState.Done), "both are installed", AllJobs);
-                Assert.IsTrue(Installed().Last().EndsWith(" wifi"), "the second one went over Wi-Fi");
             }
         }
 
@@ -183,6 +190,172 @@ namespace IpaToolGui.Tests
                 OnTheCard("Wi-Fi");
                 Plug(LockedPhone);
                 Assert.AreEqual("Demo’s iPhone", Text("DeviceName"), "a phone that waits for Trust doesn't push out one that works");
+            }
+        }
+
+        [TestMethod]
+        public void Wifi_phone_that_leaves_without_a_word_costs_one_app_and_not_all()
+        {
+            using (new OnWifi())
+            {
+                PullTheCable();
+                OnTheCard("Wi-Fi");
+                using (new Hold("no-answer")) // the heartbeat goes on, as it does for up to half a minute
+                {
+                    Drop(Ipa("one.ipa"), Ipa("two.ipa"), Ipa("three.ipa"));
+                    Until(() => !Flag("_installing") && Jobs.Count(j => j.StatusText.StartsWith("Waiting for your iPhone.")) == 2, "the others wait", AllJobs);
+                    Assert.AreEqual(1, Get(() => Jobs.Count(j => j.Install == InstallState.Failed)), Get(AllJobs));
+                    Open("NavDevice");
+                    Until(() => Named<TextBlock>("DeviceGuideText").Text.StartsWith("Unlock it. The app keeps trying"), "the page doesn't talk about a cable", () => Named<TextBlock>("DeviceGuideText").Text);
+                }
+                Until(() => Jobs.Count(j => j.Install == InstallState.Done) == 2, "they go on by themselves", AllJobs);
+            }
+        }
+
+        /// <summary>Two files for phone A, which leaves the Wi-Fi while the first one is being copied. The second one waits for it.</summary>
+        private static string[] OneAppWaits(OnWifi a)
+        {
+            var files = new[] { Ipa("one.ipa"), Ipa("two.ipa") };
+            using (new Hold("hold-copy"))
+            {
+                Drop(files);
+                Until(() => Jobs.Any(j => j.Install == InstallState.Running), "one is being copied", AllJobs);
+                a.Phone.Present = false;
+                Until(() => !Flag("_installing") && Jobs.Count(j => j.StatusText.StartsWith("Waiting for your iPhone.")) == 1, "the other one waits", AllJobs);
+            }
+            return files;
+        }
+
+        [TestMethod]
+        public void Wifi_with_two_phones_uses_the_one_that_apps_wait_for()
+        {
+            if (File.Exists(InstallLog)) File.Delete(InstallLog);
+            using (new OnWifi(PhoneB))
+            using (var a = new OnWifi())
+            {
+                PullTheCable();
+                Until(() => Link(PhoneA)?.Device != null && Link(PhoneB)?.Device != null, "both are connected");
+                Look();
+                Assert.AreEqual("Demo’s iPhone", Text("DeviceName"), "the one that was on the cable last");
+                OneAppWaits(a);
+                Until(() => Named<TextBlock>("DeviceName").Text == "Second iPhone", "the other phone is used meanwhile");
+                Assert.AreEqual(0, Installed().Length, "nothing goes to the other phone");
+
+                a.Phone.Present = true;
+                Until(() => Jobs.Any(j => j.Install == InstallState.Done), "the first phone is found again although the other one is connected", AllJobs);
+                StringAssert.StartsWith(Installed().Single(), PhoneA);
+            }
+        }
+
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void Wifi_apps_go_on_although_another_phone_is_plugged_in(bool byCable)
+        {
+            if (File.Exists(InstallLog)) File.Delete(InstallLog);
+            using (var a = new OnWifi())
+            {
+                PullTheCable();
+                OnTheCard("Wi-Fi");
+                OneAppWaits(a);
+                Plug(PhoneB);
+                Until(() => Named<TextBlock>("DeviceName").Text == "Second iPhone", "another one is used");
+                Assert.AreEqual(0, Installed().Length);
+
+                if (byCable) Driver.Phones = new[] { PhoneB, PhoneA };
+                else a.Phone.Present = true;
+                Until(() => Jobs.Any(j => j.Install == InstallState.Done), "the app is installed on the phone that it was meant for", AllJobs);
+                Assert.IsTrue(Installed().Single().StartsWith(PhoneA) && Installed().Single().EndsWith(" wifi") != byCable, Installed().Single());
+                if (!byCable) Until(() => Named<TextBlock>("DeviceName").Text == "Second iPhone", "after that the one on the cable is used again");
+            }
+        }
+
+        [TestMethod]
+        public void Wifi_app_that_waits_can_go_to_the_phone_that_is_here()
+        {
+            if (File.Exists(InstallLog)) File.Delete(InstallLog);
+            using (var a = new OnWifi())
+            {
+                PullTheCable();
+                OnTheCard("Wi-Fi");
+                var files = OneAppWaits(a);
+                Plug(PhoneB);
+                Until(() => Named<TextBlock>("DeviceName").Text == "Second iPhone", "another one is used");
+                Drop(files);
+                Until(() => Jobs.All(j => j.Install == InstallState.Done), "both are installed there", AllJobs);
+                Assert.IsTrue(Installed().Length == 2 && Installed().All(l => l.StartsWith(PhoneB)), string.Join(" | ", Installed()));
+            }
+        }
+
+        [TestMethod]
+        public void Wifi_owned_app_that_waits_can_go_to_the_phone_that_is_here()
+        {
+            if (File.Exists(InstallLog)) File.Delete(InstallLog);
+            using (var a = new OnWifi())
+            {
+                PullTheCable();
+                OnTheCard("Wi-Fi");
+                using (new Hold("hold-copy"))
+                {
+                    Install("Zeta", "Theta");
+                    Until(() => Jobs.Any(j => j.Install == InstallState.Running) && Jobs.Any(j => j.Install == InstallState.Waiting), "one is being copied and one waits", AllJobs);
+                    a.Phone.Present = false;
+                    Until(() => !Flag("_installing") && Jobs.Count(j => j.Install == InstallState.Failed) == 1, "one was interrupted", AllJobs);
+                }
+                var waits = Get(() => Jobs.Single(j => j.Install == InstallState.Waiting));
+                Plug(PhoneB);
+                Until(() => Named<TextBlock>("DeviceName").Text == "Second iPhone" && Owned.Any(o => o.Primary == PrimaryAction.Install), "another one is used");
+                InstallCard(waits.App.Name);
+                Until(() => waits.Install == InstallState.Done, "it went to that phone", AllJobs);
+                StringAssert.StartsWith(Installed().Single(), PhoneB);
+            }
+        }
+
+        [TestMethod]
+        public void Wifi_takes_over_before_the_page_has_noticed_that_the_cable_is_out()
+        {
+            using (new OnWifi())
+            {
+                var timer = (System.Windows.Threading.DispatcherTimer)Field("_deviceTimer");
+                Do(timer.Stop); // it also rests while the window is minimized
+                try
+                {
+                    using (new Hold("hold-download"))
+                    {
+                        Install("Zeta");
+                        Until(() => Jobs.Any(j => j.State == JobState.Running), "it is being downloaded", AllJobs);
+                        Until(() => !Polling, "nobody looks");
+                        File.WriteAllText(Path.Combine(Data, "cable-pulled"), "");
+                        Driver.Phones = new string[0];
+                    }
+                    Until(() => Job("Zeta").Install == InstallState.Done, "it went over Wi-Fi", AllJobs);
+                    Assert.IsTrue(Installed().Last().EndsWith(" wifi"));
+                }
+                finally
+                {
+                    File.Delete(Path.Combine(Data, "cable-pulled"));
+                    Do(timer.Start);
+                }
+            }
+        }
+
+        [TestMethod]
+        public void Wifi_can_not_be_turned_off_while_it_is_used()
+        {
+            using (new OnWifi())
+            {
+                PullTheCable();
+                OnTheCard("Wi-Fi");
+                using (new Hold("hold-copy"))
+                {
+                    Install("Zeta");
+                    Until(() => Jobs.Any(j => j.Install == InstallState.Running), "it is being copied", AllJobs);
+                    Plug(PhoneA);
+                    OnTheCard("USB");
+                    Assert.IsFalse(Get(() => Named<CheckBox>("DeviceWifi").IsEnabled), "the app that is being copied still goes over Wi-Fi");
+                }
+                Until(() => Job("Zeta").Install == InstallState.Done && !Flag("_installing"), "it is installed", AllJobs);
+                Until(() => Named<CheckBox>("DeviceWifi").IsEnabled, "now it can");
             }
         }
 

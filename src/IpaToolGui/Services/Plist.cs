@@ -15,6 +15,9 @@ namespace IpaToolGui.Services
     /// </summary>
     public static class Plist
     {
+        /// <summary>Far more than anything real. Reading a plist that is nested without end would end the app, and one can come from the network.</summary>
+        private const int MaxDepth = 64;
+
         /// <summary>Text around the plist (warnings printed by a tool) is ignored. Returns null when there is no valid plist.</summary>
         public static object Parse(string text)
         {
@@ -27,7 +30,11 @@ namespace IpaToolGui.Services
             {
                 // Starting at <plist> drops the DOCTYPE, so the reader never resolves Apple's DTD URL.
                 var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
-                using (var reader = XmlReader.Create(new StringReader(text.Substring(start, end - start + "</plist>".Length)), settings))
+                var xml = text.Substring(start, end - start + "</plist>".Length);
+                using (var reader = XmlReader.Create(new StringReader(xml), settings))
+                    while (reader.Read())
+                        if (reader.Depth > MaxDepth) return null;
+                using (var reader = XmlReader.Create(new StringReader(xml), settings))
                     return Value(XDocument.Load(reader).Root?.Elements().FirstOrDefault());
             }
             catch (XmlException)

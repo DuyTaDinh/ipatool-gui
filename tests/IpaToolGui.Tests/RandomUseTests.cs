@@ -35,7 +35,7 @@ namespace IpaToolGui.Tests
 99000000109|com.example.iota|Iota|1.0
 99000000110|com.example.kappa|Kappa|1.0";
 
-        private static readonly string[] Holds = { "hold-download", "hold-copy", "hold-info", "hold-list" };
+        private static readonly string[] Holds = { "hold-download", "hold-copy", "hold-info", "hold-list", "no-answer" };
         private static readonly string[] Pages = { "NavSearch", "NavFavorites", "NavPurchases", "NavDevice", "NavDownloads", "NavSettings" };
         private static readonly string[][] Phones =
         {
@@ -46,7 +46,7 @@ namespace IpaToolGui.Tests
         private readonly List<string> _log = new List<string>();
         private Random _random;
         private int _files;
-        private FakePhone _wifi;
+        private FakePhone _wifi, _wifiB;
 
         // ------------------------------------------------------------------ what a user can do
 
@@ -69,7 +69,8 @@ namespace IpaToolGui.Tests
             (3, () => { Driver.Phones = Pick(Phones); Note("phones: " + string.Join(", ", Driver.Phones)); }),
             (1, () => { Driver.Connection++; Note("quick reconnect"); }),
             (2, () => Toggle("phone A is on Wi-Fi", !_wifi.Present, on => _wifi.Present = on)),
-            (1, SwitchWifi),
+            (1, () => Toggle("phone B is on Wi-Fi", !_wifiB.Present, on => _wifiB.Present = on)),
+            (2, SwitchWifi),
             (1, () => { Note("check again"); Do(() => Poll("User")); }),
             (1, () => { Note("refresh"); Do(() => Poll("Refresh")); }),
             (1, () => Toggle("the phone is silent", Environment.GetEnvironmentVariable("FAKE_UNTRUSTED") == null, on => Environment.SetEnvironmentVariable("FAKE_UNTRUSTED", on ? "1" : null))),
@@ -186,7 +187,8 @@ namespace IpaToolGui.Tests
 
             var failed = Batch.Where(j => !j.Succeeded && Ended(j)).ToList();
             if (failed.FirstOrDefault(j => !jobs.Contains(j)) is DownloadJob lost) return "the batch holds a job that left the list: " + Show(lost);
-            if (failed.Where(j => j.App.HasBundle).GroupBy(j => j.App.BundleId).FirstOrDefault(g => g.Count() > 1) is var twice && twice != null) return "counted twice: " + twice.Key;
+            // Two versions of an app can be on their way at the same time, and are two things to report.
+            if (failed.Where(j => j.App.HasBundle).GroupBy(j => j.App.BundleId + " " + (j.VersionId ?? j.FileVersion)).FirstOrDefault(g => g.Count() > 1) is var twice && twice != null) return "counted twice: " + twice.Key;
             if (!Shown) return null;
 
             if (Batch.Count == 1) return "a summary about one app";
@@ -201,7 +203,14 @@ namespace IpaToolGui.Tests
         private void Check()
         {
             NoCrashes();
-            if (Get(BrokenRule) is string problem) Fail(problem);
+            if (!(Get(BrokenRule) is string problem)) return;
+            // A phone comes back on another thread, and the window hears of it a moment later.
+            for (int i = 0; i < 10 && problem?.StartsWith("nothing installs") == true; i++)
+            {
+                Thread.Sleep(100);
+                problem = Get(BrokenRule);
+            }
+            if (problem != null) Fail(problem);
         }
 
         private void Fail(string problem) => Assert.Fail(problem + Environment.NewLine + Get(() =>
@@ -249,7 +258,9 @@ namespace IpaToolGui.Tests
             TaskScheduler.UnobservedTaskException += (o, e) => { lock (unobserved) unobserved.Add(e.Exception); };
 
             using (_wifi = new FakePhone())
-            using (_wifi.Announce(PhoneA)) UseIt(seconds);
+            using (_wifiB = new FakePhone())
+            using (_wifi.Announce(PhoneA))
+            using (_wifiB.Announce(PhoneB)) UseIt(seconds);
 
             GC.Collect();
             GC.WaitForPendingFinalizers();

@@ -125,6 +125,7 @@
   "dev_trust_text": "Ekrandaki “Bu Bilgisayara Güvenilsin mi?” sorusunu yanıtlayın ve parolayı girin. Bu sayfa kendiliğinden devam eder.",
   "dev_error_title": "Cihaz okunamadı",
   "dev_error_text": "Kilidini açın, kabloyu çıkarıp yeniden takın ve tekrar kontrol edin. “Güvenme”ye dokunduysanız yeniden kontrol etmek bir kez daha sorar.",
+  "dev_error_wifi_text": "Kilidini açın. Uygulama Wi-Fi üzerinden okumayı denemeye devam ediyor. İşe yaramazsa kabloyu bağlayın.",
   "dev_tools_unpublished": "iPhone araç takımı uygulamanın bu sürümü için henüz yayımlanmadı.",
   "dev_tools_incomplete": "iPhone araç takımı eksik: {0} yok.",
   "tile_missing_hint": "Sahip olunan ama yüklü olmayan",

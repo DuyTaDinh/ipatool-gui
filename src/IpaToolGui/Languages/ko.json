@@ -125,6 +125,7 @@
   "dev_trust_text": "기기 화면에서 “이 컴퓨터를 신뢰하겠습니까?”에 응답하고 암호를 입력하세요. 이 페이지는 자동으로 진행됩니다.",
   "dev_error_title": "기기를 읽을 수 없습니다",
   "dev_error_text": "잠금을 해제하고 케이블을 다시 연결한 뒤 다시 확인하세요. “신뢰하지 않음”을 탭했다면 다시 확인할 때 한 번 더 묻습니다.",
+  "dev_error_wifi_text": "잠금을 해제하세요. 앱이 Wi-Fi로 계속 읽기를 시도합니다. 그래도 안 되면 케이블을 연결하세요.",
   "dev_tools_unpublished": "이 앱 버전용 iPhone 도구가 아직 게시되지 않았습니다.",
   "dev_tools_incomplete": "iPhone 도구가 불완전합니다: {0} 파일이 없습니다.",
   "tile_missing_hint": "보유했지만 설치되지 않음",

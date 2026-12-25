@@ -125,6 +125,7 @@
   "dev_trust_text": "Answer “Trust This Computer?” on its screen and enter the passcode. This page continues by itself.",
   "dev_error_title": "Couldn't read the device",
   "dev_error_text": "Unlock it, unplug and reconnect the cable, then check again. If you tapped “Don't Trust”, checking again asks once more.",
+  "dev_error_wifi_text": "Unlock it. The app keeps trying to read it over Wi-Fi. If that doesn't help, connect the cable.",
   "dev_tools_unpublished": "The iPhone toolkit hasn't been published for this version of the app yet.",
   "dev_tools_incomplete": "The iPhone toolkit is incomplete: {0} is missing.",
   "tile_missing_hint": "Owned, but not installed",

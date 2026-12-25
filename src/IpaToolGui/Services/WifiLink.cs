@@ -37,9 +37,9 @@ namespace IpaToolGui.Services
     }
 
     /// <summary>
-    /// Finds a device on the network, and keeps the connection alive as long as the app runs. A device closes everything
+    /// Finds one device on the network, and keeps the connection alive as long as it is used. A device closes everything
     /// this PC has open on it when nobody answers its heartbeat, about 10 seconds after the last answer. So there is one
-    /// heartbeat per device, for all installations, and never one per installation.
+    /// heartbeat for all installations, and never one per installation.
     /// </summary>
     public sealed class WifiLink : IDisposable
     {
@@ -52,69 +52,66 @@ namespace IpaToolGui.Services
         /// </summary>
         internal static TimeSpan RestAfterLoss { get; set; } = TimeSpan.FromSeconds(15);
 
+        private readonly string _udid;
         private readonly DeviceMux _mux = new DeviceMux();
         private readonly AutoResetEvent _wake = new AutoResetEvent(false);
         private readonly object _lock = new object();
-        private readonly Dictionary<string, IPAddress> _addresses = new Dictionary<string, IPAddress>();
-        private string[] _wanted = new string[0];
+        private IPAddress _address;
         private UsbDevice _device;
         private CancellationTokenSource _lost = new CancellationTokenSource();
         private Lockdown _heartbeat;
         private string _lastReason;
         private int _connections;
-        private volatile bool _closed;
+        private volatile bool _searching, _closed;
+        private readonly Thread _thread;
 
-        public WifiLink()
+        /// <param name="address">Where the device was last, or null.</param>
+        public WifiLink(string udid, string address = null)
         {
-            new Thread(Run) { IsBackground = true, Name = "Wi-Fi" }.Start();
+            _udid = udid;
+            IPAddress.TryParse(address ?? "", out _address);
+            _thread = new Thread(Run) { IsBackground = true, Name = "Wi-Fi" };
+            _thread.Start();
         }
 
-        /// <summary>Raised on a background thread when a device was found or lost.</summary>
+        /// <summary>Raised on a background thread when the device was found or lost.</summary>
         public event Action Changed;
-        /// <summary>Raised on a background thread: why a device isn't connected any more, or couldn't be. Not repeated.</summary>
+        /// <summary>Raised on a background thread: why the device isn't connected any more, or couldn't be. Not repeated.</summary>
         public event Action<string> Failed;
 
-        /// <summary>The device that is connected over Wi-Fi now, or null.</summary>
+        /// <summary>The device while it is connected over Wi-Fi, or null.</summary>
         public UsbDevice Device { get { lock (_lock) return _device; } }
 
-        public string AddressOf(string udid) { lock (_lock) return _addresses.TryGetValue(udid, out var a) ? a.ToString() : null; }
+        public string Address { get { lock (_lock) return _address?.ToString(); } }
 
-        /// <summary>The devices to look for. One that is connected stays, also when it is on a cable meanwhile and isn't looked for.</summary>
-        public void Search(IEnumerable<WifiDevice> devices)
+        /// <summary>Whether to look for the device while it isn't connected. An existing connection stays: an installation may be using it.</summary>
+        public void Search(bool on)
         {
-            lock (_lock)
-            {
-                var list = devices.ToList();
-                foreach (var d in list)
-                    if (!_addresses.ContainsKey(d.Udid) && IPAddress.TryParse(d.Address ?? "", out var address)) _addresses[d.Udid] = address;
-                var udids = list.Select(d => d.Udid).ToArray();
-                if (udids.All(_wanted.Contains)) { _wanted = udids; return; }
-                _wanted = udids;
-            }
-            _wake.Set(); // somebody new to look for: a cable was unplugged, or Wi-Fi was turned on
+            if (_searching == on) return;
+            _searching = on;
+            if (on) _wake.Set();
         }
 
         /// <summary>Looks at once instead of after the pause.</summary>
         public void Hurry() => _wake.Set();
 
-        /// <summary>The user doesn't want to use it over Wi-Fi any more.</summary>
-        public void Forget(string udid)
+        /// <summary>The device doesn't answer any more. The heartbeat itself would only notice after half a minute.</summary>
+        public void Drop()
         {
             lock (_lock)
             {
-                _wanted = _wanted.Where(u => u != udid).ToArray();
-                _addresses.Remove(udid);
-                if (_device?.Udid == udid) _heartbeat?.Dispose();
+                _device = null;
+                _heartbeat?.Dispose();
             }
         }
 
         /// <summary>Null when the tools have to ask Apple's service: the cable is in, or the device isn't on Wi-Fi either.</summary>
-        public async Task<WifiRoute> RouteAsync(string udid)
+        public async Task<WifiRoute> RouteAsync()
         {
-            if (Device?.Udid != udid) return null;
+            if (Device == null) return null;
             var listed = await Usbmux.ListAsync().ConfigureAwait(false);
-            if (listed?.Any(d => d.IsUsb && d.Udid == udid) == true) return null;
-            lock (_lock) return _device?.Udid == udid ? new WifiRoute { Address = _mux.Address, Lost = _lost.Token, Sent = () => _mux.Sent } : null;
+            if (listed?.Any(d => d.IsUsb && d.Udid == _udid) == true) return null;
+            lock (_lock) return _device == null ? null : new WifiRoute { Address = _mux.Address, Lost = _lost.Token, Sent = () => _mux.Sent };
         }
 
         // ------------------------------------------------------------------ the thread
@@ -124,32 +121,24 @@ namespace IpaToolGui.Services
             var pause = 0;
             while (!_closed)
             {
-                string[] wanted;
-                lock (_lock) wanted = _wanted;
-                if (wanted.Length == 0 || pause > 0)
-                {
-                    if (_wake.WaitOne(wanted.Length == 0 ? Timeout.Infinite : pause * 1000)) pause = 0;
-                    if (_closed) return;
-                    lock (_lock) wanted = _wanted;
-                }
+                if (_wake.WaitOne(_searching ? pause * 1000 : Timeout.Infinite)) pause = 0;
+                if (_closed) return;
+                if (!_searching) continue;
 
                 var linked = false;
-                foreach (var udid in wanted)
-                {
-                    if (_closed) return;
-                    try { linked = TryLink(udid); }
-                    catch (Exception ex) { Report(ex.ToString()); } // not foreseen, and nobody else would catch it here
-                    if (linked) break;
-                }
-                if (linked && !_closed) Thread.Sleep(RestAfterLoss);
-                pause = linked ? 1 : Math.Min(Math.Max(pause * 2, 3), 30);
+                try { linked = TryLink(); }
+                catch (Exception ex) { Report(ex.ToString()); } // not foreseen, and nobody else would catch it here
+                pause = linked ? 0 : Math.Min(Math.Max(pause * 2, 3), 30);
+                if (!linked) continue;
+                _wake.Reset(); // from the time when there was nothing to look for
+                if (!_closed) _wake.WaitOne(RestAfterLoss);
             }
         }
 
         /// <summary>True when the device was found, after the connection has ended again.</summary>
-        private bool TryLink(string udid)
+        private bool TryLink()
         {
-            using (var pair = Usbmux.ReadPairRecordAsync(udid).GetAwaiter().GetResult())
+            using (var pair = Usbmux.ReadPairRecordAsync(_udid).GetAwaiter().GetResult())
             {
                 if (pair == null) return false; // Apple's service isn't running, or the device was never trusted on this PC
 
@@ -157,12 +146,12 @@ namespace IpaToolGui.Services
                 foreach (var address in Find(pair))
                 {
                     tried.Add(address);
-                    if (TryLink(udid, pair, address)) return true;
+                    if (TryLink(pair, address)) return true;
                 }
                 // Not first: somebody else's device can have this address by now.
                 IPAddress last;
-                lock (_lock) _addresses.TryGetValue(udid, out last);
-                return last != null && !tried.Contains(last) && TryLink(udid, pair, last);
+                lock (_lock) last = _address;
+                return last != null && !tried.Contains(last) && TryLink(pair, last);
             }
         }
 
@@ -173,7 +162,7 @@ namespace IpaToolGui.Services
             Failed?.Invoke(reason);
         }
 
-        private bool TryLink(string udid, PairRecord pair, IPAddress address)
+        private bool TryLink(PairRecord pair, IPAddress address)
         {
             var linked = false;
             string reason = null;
@@ -185,7 +174,7 @@ namespace IpaToolGui.Services
                 {
                     lock (_lock)
                     {
-                        if (_closed || !_wanted.Contains(udid)) return false;
+                        if (_closed || !_searching) return false;
                         _heartbeat = heartbeat;
                     }
                     while (true)
@@ -196,7 +185,7 @@ namespace IpaToolGui.Services
                         heartbeat.ReadTimeout = 3000 * (int)Math.Max(5, Math.Min(60, message.Long("Interval")));
                         if (linked) continue;
                         linked = true; // only now: before the first answer the device closes other services at once
-                        Connected(udid, address);
+                        Connected(address);
                     }
                 }
             }
@@ -209,20 +198,20 @@ namespace IpaToolGui.Services
             {
                 lock (_lock) _heartbeat = null;
                 if (linked) Disconnected();
-                Report(reason);
+                if (reason != null) Report(reason);
             }
             return linked;
         }
 
-        private void Connected(string udid, IPAddress address)
+        private void Connected(IPAddress address)
         {
             _lastReason = null;
-            _mux.SetDevice(udid, address);
+            _mux.SetDevice(_udid, address);
             lock (_lock)
             {
-                _addresses[udid] = address;
+                _address = address;
                 _lost = new CancellationTokenSource();
-                _device = new UsbDevice { Udid = udid, IsUsb = false, Number = -++_connections }; // never the number of a cable
+                _device = new UsbDevice { Udid = _udid, IsUsb = false, Number = -++_connections }; // never the number of a cable
             }
             Changed?.Invoke();
         }
@@ -239,7 +228,6 @@ namespace IpaToolGui.Services
             lost.Cancel();
             if (!_closed) Changed?.Invoke();
         }
-
         private static TcpClient Dial(IPAddress address, int port)
         {
             var client = new TcpClient { NoDelay = true };
@@ -353,6 +341,7 @@ namespace IpaToolGui.Services
             lock (_lock) _heartbeat?.Dispose();
             _wake.Set();
             _mux.Dispose();
+            _thread.Join(1000); // it takes the key out of Windows' key store, also when the app is about to end
         }
     }
 }

@@ -48,6 +48,37 @@ namespace IpaToolGui.Tests
         [DataRow("<plist version=\"1.0\"><dict><key>HostID</key><string>A</string><key>SystemBUID</key><string>B</string><key>DeviceCertificate</key><data>AAAA</data></dict></plist>")]
         public void A_damaged_pair_record_is_none(string text) => Assert.IsNull(PairRecord.Parse(text));
 
+        [TestMethod]
+        public void The_private_key_does_not_stay_in_Windows()
+        {
+            // Other programs keep keys there too, so only what comes and goes counts.
+            string[] Files() => new[] { "RSA", "Keys" }.Select(d => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Microsoft", "Crypto", d))
+                .Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "*", SearchOption.AllDirectories)).ToArray();
+
+            using (var phone = new FakePhone())
+            {
+                string[] added;
+                using (var pair = PairRecord.Parse(phone.Record))
+                {
+                    var before = Files();
+                    Assert.IsTrue(pair.Host.HasPrivateKey);
+                    added = Files().Except(before).ToArray();
+                    Assert.AreNotEqual(0, added.Length, "the test looks in the wrong place");
+                }
+                Assert.IsTrue(added.Any(f => !File.Exists(f)), "disposing removes it");
+
+                using (phone.Announce(Udid))
+                {
+                    var before = Files();
+                    var link = new WifiLink(Udid);
+                    link.Search(true);
+                    Until(() => link.Device != null, "it is connected");
+                    added = Files().Except(before).ToArray();
+                    link.Dispose();
+                    Assert.IsTrue(added.Any(f => !File.Exists(f)), "it is gone when Dispose returns: the app can end now");
+                }
+            }
+        }
         private static byte[] Answer(params string[] texts) =>
             new byte[] { 0, 0, 0x84, 0 }.Concat(texts.SelectMany(t => new[] { (byte)t.Length }.Concat(Encoding.ASCII.GetBytes(t)))).ToArray();
 
@@ -170,7 +201,11 @@ namespace IpaToolGui.Tests
                 tool.Close();
                 listener.Stop();
                 (tool, reply) = await Say(mux, ("MessageType", "Connect"), ("DeviceID", number), ("PortNumber", port));
-                Assert.AreEqual(3, Number(reply), "nobody answers there");
+                Assert.AreEqual(3, Number(reply), "nobody listens there");
+                tool.Close();
+                mux.DialTimeout = TimeSpan.Zero;
+                (tool, reply) = await Say(mux, ("MessageType", "Connect"), ("DeviceID", number), ("PortNumber", port));
+                Assert.AreEqual(3, Number(reply), "no answer in time");
                 tool.Close();
             }
         }
@@ -197,6 +232,13 @@ namespace IpaToolGui.Tests
                 (tool, _) = await Say(mux, ("MessageType", "Connect"), ("DeviceID", number), ("PortNumber", port));
                 (await listener.AcceptTcpClientAsync()).Close();
                 Assert.AreEqual(-1, await gone);
+
+                // ideviceinstaller only starts to listen after the copy, when the connection may have been dead for minutes.
+                await tool.GetStream().WriteAsync(new byte[1000], 0, 1000);
+                await Task.Delay(1000);
+                (watcher, _) = await Say(mux, ("MessageType", "Listen"));
+                await Usbmux.ReadPacketAsync(watcher.GetStream());
+                Assert.AreEqual(-1, await ReadByte(watcher), "it is told again");
                 tool.Close();
             }
             listener.Stop();
@@ -244,43 +286,52 @@ namespace IpaToolGui.Tests
         {
             using (var phone = new FakePhone())
             using (phone.Announce(Udid))
-            using (var link = new WifiLink())
+            using (var link = new WifiLink(Udid))
             {
                 var reasons = new List<string>();
                 link.Failed += r => { lock (reasons) reasons.Add(r); };
-                Assert.IsNull(await link.RouteAsync(Udid));
-                link.Search(new[] { new WifiDevice { Udid = Udid } });
+                Assert.IsNull(await link.RouteAsync());
+                Thread.Sleep(300);
+                Assert.IsNull(link.Device, "nobody asked for it yet");
+                link.Search(true);
                 Until(() => link.Device != null && phone.Polos > 2, "it is connected and the heartbeat is answered");
                 Assert.AreEqual(Udid, link.Device.Udid);
                 Assert.IsFalse(link.Device.IsUsb);
-                Assert.AreEqual("127.0.0.1", link.AddressOf(Udid));
-                Assert.IsNull(await link.RouteAsync("00008120-00000000000000BB"));
+                Assert.AreEqual(phone.Address.ToString(), link.Address);
 
-                var route = await link.RouteAsync(Udid);
+                var route = await link.RouteAsync();
                 Assert.IsFalse(route.Lost.IsCancellationRequested);
                 UiHost.Driver.Phones = new[] { Udid };
-                Assert.IsNull(await link.RouteAsync(Udid), "the cable wins");
+                Assert.IsNull(await link.RouteAsync(), "the cable wins");
                 UiHost.Driver.Phones = new string[0];
 
                 var first = link.Device.Connection;
-                link.Search(new WifiDevice[0]); // a cable is in
+                link.Search(false); // a cable is in
                 Thread.Sleep(300);
                 Assert.AreEqual(first, link.Device?.Connection, "an installation may still be using it");
 
-                link.Search(new[] { new WifiDevice { Udid = Udid } });
+                link.Search(true);
                 phone.Present = false;
-                Until(() => link.Device == null, "the loss is noticed");
-                Assert.IsTrue(route.Lost.IsCancellationRequested);
-                Assert.AreEqual(1, reasons.Count, "one line in the log");
+                bool Said() { lock (reasons) return reasons.Count > 0; }
+                Until(() => link.Device == null && route.Lost.IsCancellationRequested && Said(), "the loss is noticed");
+                Thread.Sleep(300);
+                lock (reasons) Assert.IsTrue(reasons.Count <= 2, "it was lost, and it isn't where it was: " + string.Join(" | ", reasons));
                 phone.Present = true;
                 link.Hurry();
                 Until(() => link.Device != null, "it is back");
                 Assert.AreNotEqual(first, link.Device.Connection);
 
-                link.Forget(Udid);
+                var second = await link.RouteAsync();
+                link.Drop();
+                Until(() => second.Lost.IsCancellationRequested, "the tools end too");
+                Until(() => link.Device != null, "it is looked for again");
+
+                link.Dispose();
                 Until(() => link.Device == null, "it is given up");
-                Thread.Sleep(1500);
-                Assert.IsNull(link.Device);
+                Thread.Sleep(300);
+                var polos = phone.Polos;
+                Thread.Sleep(1000);
+                Assert.AreEqual(polos, phone.Polos, "nothing goes on in the background");
             }
         }
 
@@ -289,14 +340,29 @@ namespace IpaToolGui.Tests
         {
             using (var phone = new FakePhone(impostor: true))
             using (phone.Announce(Udid))
-            using (var link = new WifiLink())
+            using (var link = new WifiLink(Udid))
             {
                 var failed = new ManualResetEventSlim();
                 link.Failed += _ => failed.Set();
-                link.Search(new[] { new WifiDevice { Udid = Udid } });
+                link.Search(true);
                 Assert.IsTrue(failed.Wait(10000), "it says why");
                 Assert.IsNull(link.Device);
                 Assert.AreEqual(0, phone.Polos);
+            }
+        }
+
+        [TestMethod]
+        public void Uses_the_last_address_when_the_search_finds_nothing()
+        {
+            using (var phone = new FakePhone())
+            using (phone.Announce(Udid))
+            {
+                WifiLink.Find = pair => new IPAddress[0];
+                using (var link = new WifiLink(Udid, phone.Address.ToString()))
+                {
+                    link.Search(true);
+                    Until(() => link.Device != null, "it is connected");
+                }
             }
         }
 
@@ -306,14 +372,62 @@ namespace IpaToolGui.Tests
             using (var phone = new FakePhone())
             using (phone.Announce(Udid))
             {
-                var cable = new UsbDevice { Udid = Udid, IsUsb = true, Number = 1 };
-                Assert.IsNull(await WifiLink.EnableAsync(cable));
-                Assert.IsTrue(phone.WifiOn);
-                Assert.IsNull(await WifiLink.EnableAsync(cable), "it was on already");
-                Assert.IsNotNull(await WifiLink.EnableAsync(new UsbDevice { Udid = "00008120-00000000000000BB", IsUsb = true, Number = 1 }), "never trusted on this PC");
-                phone.Present = false;
-                Assert.IsNotNull(await WifiLink.EnableAsync(cable));
+                UiHost.Driver.Phones = new[] { Udid };
+                try
+                {
+                    var cable = (await Usbmux.ListAsync()).Single();
+                    Assert.IsNull(await WifiLink.EnableAsync(cable));
+                    Assert.IsTrue(phone.WifiOn);
+                    Assert.IsNull(await WifiLink.EnableAsync(cable), "it was on already");
+                    Assert.IsNotNull(await WifiLink.EnableAsync(new UsbDevice { Udid = "00008120-00000000000000BB", IsUsb = true, Number = 1 }), "never trusted on this PC");
+                    phone.Present = false;
+                    Assert.IsNotNull(await WifiLink.EnableAsync(cable));
+                }
+                finally
+                {
+                    UiHost.Driver.Phones = new string[0];
+                }
             }
+        }
+
+        [TestMethod]
+        public async Task An_answer_from_Apples_service_that_never_comes_is_a_reason_and_not_a_crash()
+        {
+            using (var phone = new FakePhone())
+            using (phone.Announce(Udid))
+            using (var mux = new DeviceMux())
+            {
+                UiHost.Driver.Phones = new[] { Udid };
+                UiHost.Driver.Hangs = true;
+                try
+                {
+                    mux.SetDevice(Udid, phone.Address);
+                    var turningOn = WifiLink.EnableAsync((await Usbmux.ListAsync()).Single());
+                    var connecting = Assert.ThrowsExceptionAsync<IOException>(() => Usbmux.ConnectAsync(1, 62078));
+                    var (client, reply) = await Say(mux, ("MessageType", "ReadPairRecord"), ("PairRecordID", Udid));
+                    client.Close();
+                    Assert.AreEqual(138, Number(reply), "timed out: anything else makes the tools pair again");
+                    Assert.IsNotNull(await turningOn);
+                    await connecting;
+                }
+                finally
+                {
+                    UiHost.Driver.Hangs = false;
+                    UiHost.Driver.Phones = new string[0];
+                }
+            }
+        }
+
+        /// <summary>Such an answer can come from anybody on the network, and running out of stack can't be caught.</summary>
+        [DataTestMethod]
+        [DataRow("array")]
+        [DataRow("dict")]
+        [DataRow("string")]
+        public void A_plist_that_is_nested_without_end_is_none(string element)
+        {
+            string Nested(int depth) => "<plist version=\"1.0\">" + string.Concat(Enumerable.Repeat("<" + element + ">", depth)) + string.Concat(Enumerable.Repeat("</" + element + ">", depth)) + "</plist>";
+            Assert.IsNull(Plist.Parse(Nested(30000)));
+            Assert.IsNotNull(Plist.Parse(Nested(20)));
         }
 
         [TestMethod]
@@ -367,9 +481,12 @@ namespace IpaToolGui.Tests
             }
         }
 
-        [TestMethod]
-        public async Task A_device_that_leaves_ends_the_installation_with_that_reason()
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)] // the tool doesn't notice, and would wait forever
+        public async Task A_device_that_leaves_ends_the_installation_with_that_reason(bool deaf)
         {
+            Environment.SetEnvironmentVariable("FAKE_DEAF", deaf ? "1" : null);
             Environment.SetEnvironmentVariable("FAKE_SLOW", "1");
             try
             {
@@ -391,6 +508,7 @@ namespace IpaToolGui.Tests
             }
             finally
             {
+                Environment.SetEnvironmentVariable("FAKE_DEAF", null);
                 Environment.SetEnvironmentVariable("FAKE_SLOW", null);
             }
         }

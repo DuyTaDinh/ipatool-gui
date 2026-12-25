@@ -28,7 +28,9 @@ using System.Threading;
 ///
 /// A phone remembers what was installed on it in phone-UDID.txt, next to fake-apps.txt.
 ///
-/// With USBMUXD_SOCKET_ADDRESS the iPhone tools ask there for the phone, like the real ones, and end when that connection does.
+/// With USBMUXD_SOCKET_ADDRESS the iPhone tools ask there for the phone, like the real ones, and end when that connection does
+/// (unless FAKE_DEAF is 1). While a file named no-answer lies next to fake-apps.txt, that phone is there but does not answer. Without the variable
+/// the phone is on a cable: one of those in on-cable.txt when there is such a file. A file named cable-pulled ends that during a copy.
 /// </summary>
 internal static class Program
 {
@@ -258,7 +260,19 @@ internal static class Program
     private static string S(string s) => "<string>" + WebUtility.HtmlEncode(s) + "</string>";
 
     /// <summary>Any UDID that starts like a real one is a phone. One that ends in C0C0 waits for "Trust", D0D0 was told "Don't Trust", E0E0 can't be read, FFFF isn't there.</summary>
-    private static bool IsPhone(string udid) => udid != null && udid.StartsWith("00008120-") && !udid.EndsWith("FFFF") && (Mux == null || IsListed(udid));
+    private static bool IsPhone(string udid) => udid != null && udid.StartsWith("00008120-") && !udid.EndsWith("FFFF") && (Mux == null ? !CablePulled && IsOnCable(udid) : IsListed(udid));
+
+    private static bool CablePulled => Mux == null && File.Exists(DataFile("cable-pulled"));
+
+    private static bool IsOnCable(string udid)
+    {
+        for (int i = 0; File.Exists(DataFile("on-cable.txt")); i++)
+        {
+            try { return File.ReadAllText(DataFile("on-cable.txt")).Contains(udid); }
+            catch (IOException) when (i < 50) { Thread.Sleep(10); } // it is being written
+        }
+        return true;
+    }
 
     private static readonly string Mux = Environment.GetEnvironmentVariable("USBMUXD_SOCKET_ADDRESS");
 
@@ -282,14 +296,25 @@ internal static class Program
         {
             try { while (watching.Read(buffer, 0, buffer.Length) > 0) { } }
             catch (IOException) { /* closed as well */ }
+            if (On("FAKE_DEAF")) return;
             Console.Error.WriteLine("ideviceinstaller: Device removed");
             Environment.Exit(0); // the real tool does this too
         }) { IsBackground = true }.Start();
         return true;
     }
 
+    /// <summary>What the tools say when a phone has left the Wi-Fi without a word.</summary>
+    private static bool Silent()
+    {
+        if (Mux == null || !File.Exists(DataFile("no-answer"))) return false;
+        Thread.Sleep(300);
+        Console.Error.WriteLine("ERROR: Could not connect to lockdownd: Mux error (-8)");
+        return true;
+    }
+
     private static int Info(string[] args)
     {
+        if (Silent()) return -1;
         var udid = After(args, "-u");
         if (!IsPhone(udid))
         {
@@ -320,6 +345,7 @@ internal static class Program
 
     private static int Installer(string[] args)
     {
+        if (Silent()) return 1;
         var udid = After(args, "-u");
         if (!IsPhone(udid))
         {
@@ -356,7 +382,7 @@ internal static class Program
         var label = verb == "upgrade" ? "Upgrade" : "Install";
         Console.WriteLine(label.Substring(0, label.Length - (verb == "upgrade" ? 1 : 0)) + "ing 'app'");
         foreach (var p in new[] { 5, 15, 30, 60, 90 }) { Console.Write("\r" + label + ": VerifyingApplication (" + p + "%)"); Thread.Sleep(60); }
-        if (behaviour == "unplugged")
+        if (behaviour == "unplugged" || CablePulled)
         {
             Console.Error.WriteLine("ideviceinstaller: Device removed");
             return 0; // the real tool does this too

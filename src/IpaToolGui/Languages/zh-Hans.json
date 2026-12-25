@@ -125,6 +125,7 @@
   "dev_trust_text": "在设备屏幕上回答“要信任此电脑吗？”并输入密码。此页面会自动继续。",
   "dev_error_title": "无法读取设备",
   "dev_error_text": "解锁设备，重新插拔数据线，然后重新检查。如果点按了“不信任”，重新检查会再次询问。",
+  "dev_error_wifi_text": "请解锁设备。应用会继续尝试通过 Wi-Fi 读取。如果仍然不行，请连接数据线。",
   "dev_tools_unpublished": "此版本的 App 尚未发布 iPhone 工具包。",
   "dev_tools_incomplete": "iPhone 工具包不完整：缺少 {0}。",
   "tile_missing_hint": "已拥有但未安装",

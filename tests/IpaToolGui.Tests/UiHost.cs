@@ -20,13 +20,29 @@ namespace IpaToolGui.Tests
     internal sealed class FakeDriver
     {
         private readonly TcpListener _server = new TcpListener(IPAddress.Loopback, 0);
-        public volatile string[] Phones = new string[0];
+        private volatile string[] _phones = new string[0];
+        /// <summary>The iPhone tools only find these, too.</summary>
+        public string[] Phones
+        {
+            get => _phones;
+            set
+            {
+                _phones = value;
+                for (int i = 0; ; i++)
+                {
+                    try { File.WriteAllLines(Path.Combine(UiHost.Data, "on-cable.txt"), value); return; }
+                    catch (IOException) when (i < 50) { Thread.Sleep(10); } // a tool is reading it
+                }
+            }
+        }
         /// <summary>Apple's service gives every connection a new number, so this changes when a cable is unplugged for a moment.</summary>
         public volatile int Connection = 1;
         /// <summary>Pair records by UDID, for phones that can be used over Wi-Fi.</summary>
         public readonly ConcurrentDictionary<string, string> Records = new ConcurrentDictionary<string, string>();
-        /// <summary>Where a connection to a phone on the cable leads.</summary>
-        public volatile int LockdownPort;
+        /// <summary>Where connections to phones on the cable lead, by UDID.</summary>
+        public readonly ConcurrentDictionary<string, IPEndPoint> Addresses = new ConcurrentDictionary<string, IPEndPoint>();
+        /// <summary>It lists the phones, but doesn't answer anything else any more.</summary>
+        public volatile bool Hangs;
 
         public int Port => ((IPEndPoint)_server.LocalEndpoint).Port;
 
@@ -59,6 +75,7 @@ namespace IpaToolGui.Tests
             void Reply(string body) => Usbmux.WritePacketAsync(s, 1, "<plist version=\"1.0\"><dict>" + body + "</dict></plist>").Wait();
             void Result(int number) => Reply("<key>MessageType</key><string>Result</string><key>Number</key><integer>" + number + "</integer>");
 
+            if (Hangs && request.Str("MessageType") != "ListDevices") Thread.Sleep(7000);
             switch (request.Str("MessageType"))
             {
                 case "ReadPairRecord":
@@ -66,10 +83,17 @@ namespace IpaToolGui.Tests
                     else Result(2);
                     break;
                 case "Connect":
+                    var plugged = Phones;
+                    var number = (int)request.Long("DeviceID") / 1000;
+                    if (number >= plugged.Length || !Addresses.TryGetValue(plugged[number], out var address))
+                    {
+                        Result(2);
+                        break;
+                    }
                     using (var phone = new TcpClient())
                     {
                         if (IPAddress.NetworkToHostOrder((short)request.Long("PortNumber")) != unchecked((short)62078)) throw new IOException("not the lockdown port");
-                        phone.Connect(IPAddress.Loopback, LockdownPort);
+                        phone.Connect(address);
                         Result(0);
                         var there = s.CopyToAsync(phone.GetStream());
                         var back = phone.GetStream().CopyToAsync(s);
@@ -78,8 +102,8 @@ namespace IpaToolGui.Tests
                     }
                     break;
                 default:
-                    Reply("<key>DeviceList</key><array>" + string.Concat(Phones.Select(p =>
-                        "<dict><key>Properties</key><dict><key>ConnectionType</key><string>USB</string><key>DeviceID</key><integer>" + Connection + "</integer><key>SerialNumber</key><string>" + p + "</string></dict></dict>")) + "</array>");
+                    Reply("<key>DeviceList</key><array>" + string.Concat(Phones.Select((p, i) =>
+                        "<dict><key>Properties</key><dict><key>ConnectionType</key><string>USB</string><key>DeviceID</key><integer>" + (i * 1000 + Connection % 1000) + "</integer><key>SerialNumber</key><string>" + p + "</string></dict></dict>")) + "</array>");
                     break;
             }
         }

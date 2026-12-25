@@ -48,6 +48,7 @@ namespace IpaToolGui
             _notifier = new Notifier(this);
             Closed += (s, e) => _notifier.Dispose();
             _deviceTools.Output += line => Dispatcher.BeginInvoke(new Action(() => AppendLog(line)));
+            _deviceTools.Route = udid => LinkOf(udid)?.RouteAsync();
             _deviceTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
             _deviceTimer.Tick += async (s, e) =>
             {
@@ -79,6 +80,7 @@ namespace IpaToolGui
             }
             if (_closing || _deviceToolsBusy || !_poll.IsCompleted) return;
             await (_poll = ReadDevicesAsync(kind));
+            ContinueInstalls();
         }
 
         /// <summary>Asking Apple's driver for the device list is cheap; the tools only run when something may have changed.</summary>
@@ -87,12 +89,12 @@ namespace IpaToolGui
             if (kind == Poll.User)
             {
                 _deviceTimer.Start();
-                _wifi?.Hurry();
+                foreach (var link in _links.Values) link.Hurry();
             }
             try
             {
                 var here = (await Usbmux.ListAsync())?.Where(d => d.IsUsb).ToList();
-                if (here != null) AddWifiDevice(here);
+                if (here != null) AddWifiDevices(here);
                 if (here == null || here.Count == 0)
                 {
                     _refused.Clear();
@@ -109,11 +111,13 @@ namespace IpaToolGui
                 foreach (var gone in _refused.Keys.Except(here.Select(d => d.Connection)).ToList()) _refused.Remove(gone);
 
                 // Apps are on their way to this one, so another device doesn't take its place.
-                bool IsBusy(string udid) => udid == _device?.Udid && _jobs.Any(j => j.CanCancel && j.Target?.Udid == udid);
+                bool IsBusy(string udid) => udid == _device?.Udid && _jobs.Any(j => IsUnderWay(j) && j.Target?.Udid == udid);
+                // After that comes the one that apps wait for. Otherwise a cable says which device is wanted now, more than one
+                // that happens to be on Wi-Fi.
+                int Rank(UsbDevice d) => IsBusy(d.Udid) ? 8 : (IsAwaited(d.Udid) ? 4 : 0) + (d.IsUsb ? 2 : d.Udid == _settings.WifiDevices.FirstOrDefault()?.Udid ? 1 : 0);
 
                 var current = here.Find(d => d.Udid == _device?.Udid);
-                // A cable that is plugged in says which device is wanted now, more than one that happens to be on Wi-Fi.
-                if (kind != Poll.User && current != null && (current.IsUsb || IsBusy(current.Udid) || !here.Any(d => d.IsUsb && !_refused.ContainsKey(d.Connection))))
+                if (kind != Poll.User && current != null && !here.Any(d => Rank(d) > Rank(current) && !_refused.ContainsKey(d.Connection)))
                 {
                     NoteConnection(current, _device);
 
@@ -137,15 +141,15 @@ namespace IpaToolGui
 
                 (DeviceStatus Status, DeviceInfo Info, string Detail)? found = null;
                 UsbDevice foundOn = null;
-                foreach (var candidate in here.OrderByDescending(d => IsBusy(d.Udid)).ThenByDescending(d => d.IsUsb).ThenByDescending(d => d == current))
+                foreach (var candidate in here.OrderByDescending(Rank).ThenByDescending(d => d == current).ToList())
                 {
-                    if (candidate == current && kind != Poll.User) return; // the one on the cable isn't ready, and this one still works
+                    if (candidate == current && kind != Poll.User) return; // the better one isn't ready, and this one still works
                     if (!_refused.TryGetValue(candidate.Connection, out var detail))
                     {
                         var udid = candidate.Udid;
                         var busy = IsBusy(udid);
                         var answer = await _deviceTools.GetInfoAsync(udid);
-                        if (!candidate.IsUsb && _wifi.Device?.Connection != candidate.Connection) continue; // gone meanwhile
+                        if (!candidate.IsUsb && LinkOf(udid)?.Device?.Connection != candidate.Connection) continue; // gone meanwhile
                         if (answer.Status != DeviceStatus.Ready && (busy || IsBusy(udid)))
                         {
                             // Apps are on their way to this phone, or were when it was asked. Giving it up would make the next ones fail.
@@ -168,11 +172,14 @@ namespace IpaToolGui
                         // prompt, and the next answer can be a good one.
                         if (candidate.IsUsb) _refused[candidate.Connection] = detail;
                     }
-                    if (found == null) found = (DeviceStatus.Error, null, detail);
+                    if (found != null) continue;
+                    found = (DeviceStatus.Error, null, detail);
+                    foundOn = candidate;
                 }
 
                 if (found == null) found = (DeviceStatus.NoDevice, null, null);
                 if (found.Value.Status == DeviceStatus.Ready) NoteConnection(foundOn, found.Value.Info);
+                else if (foundOn != null) SetConnection(foundOn.IsUsb);
                 SetDevice(found.Value.Status, found.Value.Info, found.Value.Detail);
                 if (_device != null) await LoadDeviceAppsAsync();
             }
@@ -222,8 +229,6 @@ namespace IpaToolGui
                 _deviceAppsFailures = 0;
             }
             if (changed || info != null) RefreshDeviceFlags();
-            UpdateWaitingInstalls();
-            if (NextInstall() != null) _ = ProcessInstallsAsync(); // they waited for this device
         }
 
         /// <summary>Everything that depends on the device: card buttons, tabs, job buttons and the iPhone page.</summary>
@@ -275,7 +280,7 @@ namespace IpaToolGui
                 if (!_wifiBusy)
                 {
                     DeviceWifi.IsChecked = UsesWifi(_device.Udid);
-                    DeviceWifi.IsEnabled = _deviceOnUsb || !_installing; // turning it off now would break the installation
+                    DeviceWifi.IsEnabled = !_installing || !UsesWifi(_device.Udid); // turning it off now could break the installation
                 }
                 DeviceWifiHint.Text = Loc.F("dev_wifi_hint", _device.Kind);
                 var parts = new List<string> { DeviceModels.Name(_device.ProductType), $"{_device.OsName} {_device.OsVersion}" };
@@ -310,7 +315,7 @@ namespace IpaToolGui
             else
             {
                 Bind(DeviceGuideTitle, key + "_title");
-                Bind(DeviceGuideText, key + "_text");
+                Bind(DeviceGuideText, _deviceStatus == DeviceStatus.Error && !_deviceOnUsb ? "dev_error_wifi_text" : key + "_text");
             }
             DeviceSearching.Visibility = DeviceWifiStop.Visibility = searching ? Visibility.Visible : Visibility.Collapsed;
             DeviceGuideDetail.Text = _deviceDetail ?? "";
@@ -414,7 +419,7 @@ namespace IpaToolGui
                     _jobs.Insert(0, job);
                     if (job.App.Id > 0) _ = EnrichScannedAsync(new List<AppItem> { job.App });
                 }
-                if (!job.CanInstall) continue;
+                if (!job.CanInstall && !IsMeantForAnother(job)) continue;
                 jobs.Add(job);
                 ReplaceFailed(job);
             }
@@ -475,7 +480,7 @@ namespace IpaToolGui
             job.Install = InstallState.Waiting;
             job.MayStillFinish = false;
             job.StatusText = Loc.F(IsPaused(job) ? "job_install_paused" : "job_install_waiting", target.Kind);
-            if (IsPaused(job)) _wifi?.Hurry();
+            if (IsPaused(job)) LinkOf(target.Udid)?.Hurry();
             UpdateJobDevice(job); // installed before or not: if it fails this time, it can be tried again
             UpdateDownloadBadge();
             if (SummaryShown) UpdateBatchBanner();
@@ -495,14 +500,18 @@ namespace IpaToolGui
             {
                 while (!_closing && NextInstall() is DownloadJob job)
                 {
-                    await RunInstallAsync(job);
-                    JobEnded(job);
-                    if (job.Install == InstallState.Failed && UsesWifi(job.Target.Udid))
+                    var udid = job.Target.Udid;
+                    if (UsesWifi(udid) && _deviceOnUsb && (await Usbmux.ListAsync())?.Any(d => d.IsUsb && d.Udid == udid) == false)
                     {
-                        // Perhaps the cable was pulled. Then the next ones wait for the device instead of failing one after the other.
-                        while (!_poll.IsCompleted) await Task.WhenAny(_poll);
-                        await PollDeviceAsync();
+                        SetConnection(false); // the cable is out, and the page hasn't noticed yet
+                        continue;
                     }
+                    if (job.Install != InstallState.Waiting) continue; // cancelled meanwhile
+
+                    var broke = await RunInstallAsync(job);
+                    JobEnded(job);
+                    // Over Wi-Fi a device can leave without a word. Then the next ones wait for it instead of failing one after the other.
+                    if (broke && !_deviceOnUsb && IsHere(udid) && (await _deviceTools.GetInfoAsync(udid)).Status != DeviceStatus.Ready) LinkOf(udid)?.Drop();
                     // After reporting it, because this can take a while.
                     if (job.Install == InstallState.Done && _device?.Udid == job.Target.Udid) await NoteInstalledAsync(job);
                 }
@@ -519,13 +528,14 @@ namespace IpaToolGui
             await PollDeviceAsync(Poll.Refresh); // storage, and what a cancelled install left behind
         }
 
-        private async Task RunInstallAsync(DownloadJob job)
+        /// <summary>True when it failed because the connection broke.</summary>
+        private async Task<bool> RunInstallAsync(DownloadJob job)
         {
             var device = job.Target;
             if (_device?.Udid != device.Udid)
             {
                 InstallFailed(job, "dev_err_gone", null);
-                return;
+                return true;
             }
 
             job.Cts = new CancellationTokenSource();
@@ -534,6 +544,7 @@ namespace IpaToolGui
             job.Install = InstallState.Running;
             job.StatusText = Loc.F("job_install_copying", device.Kind);
 
+            var known = _deviceApps != null;
             var installed = AppStatus.Find(job.App, _deviceApps);
             var copied = false;
             var r = await _deviceTools.InstallAsync(device.Udid, job.OutputPath, installed != null, pct => Dispatcher.BeginInvoke(new Action(() =>
@@ -561,7 +572,7 @@ namespace IpaToolGui
             {
                 job.Refused = job.WrongAccount = r.ErrorKey == "dev_err_verify";
                 var late = copied && r.ErrorKey == "dev_err_gone"; // the device has the whole file and goes on without us
-                job.MayStillFinish = late && installed?.Version != job.FileVersion;
+                job.MayStillFinish = late && known && installed?.Version != job.FileVersion;
                 InstallFailed(job, late ? "dev_err_gone_late" : r.ErrorKey, r.Detail);
             }
             else
@@ -571,6 +582,7 @@ namespace IpaToolGui
                 UpdateJobDevice(job);
                 if (!InBatch(job)) ShowToast(Loc.F("toast_installed_on", job.App.DisplayName, device.Kind), ToastKind.Success);
             }
+            return !r.Cancelled && !r.Ok && r.ErrorKey == "dev_err_gone";
         }
 
         private static void Installed(DownloadJob job)

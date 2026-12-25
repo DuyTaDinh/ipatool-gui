@@ -73,7 +73,7 @@ namespace IpaToolGui.Services
             using (var client = new TcpClient()) return await WithinAsync(client, port ?? DefaultPort, request, timeoutMs).ConfigureAwait(false);
         }
 
-        private static bool IsNoAnswer(Exception ex) => ex is SocketException || ex is IOException || ex is ObjectDisposedException || ex is TimeoutException;
+        private static bool IsNoAnswer(Exception ex) => ex is SocketException || ex is IOException || ex is ObjectDisposedException;
 
         private static async Task<string> WithinAsync(TcpClient client, int port, string request, int timeoutMs)
         {
@@ -92,7 +92,7 @@ namespace IpaToolGui.Services
                 {
                     client.Close(); // unblocks the pending call; its exception is observed below
                     _ = work.ContinueWith(t => t.Exception, TaskContinuationOptions.OnlyOnFaulted);
-                    throw new TimeoutException("Apple's driver doesn't answer.");
+                    throw new IOException("Apple's driver doesn't answer.");
                 }
                 cts.Cancel();
                 return await work.ConfigureAwait(false);

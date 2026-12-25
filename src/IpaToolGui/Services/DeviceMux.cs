@@ -16,9 +16,10 @@ namespace IpaToolGui.Services
     /// </summary>
     public sealed class DeviceMux : IDisposable
     {
-        private const int Ok = 0, BadCommand = 1, BadDevice = 2, Refused = 3;
-        /// <summary>The tools wait 5 seconds for a connection, so the answer has to come before that.</summary>
-        private static readonly TimeSpan DialTimeout = TimeSpan.FromSeconds(4);
+        /// <summary>The last one is how the tools number "timed out".</summary>
+        private const int Ok = 0, BadCommand = 1, BadDevice = 2, Refused = 3, TimedOut = 138;
+        /// <summary>The tools wait 5 seconds for an answer, so it has to come before that.</summary>
+        internal TimeSpan DialTimeout { get; set; } = TimeSpan.FromSeconds(4);
         /// <summary>How long a tool may keep a connection that the device has closed. See <see cref="PumpAsync"/>.</summary>
         internal TimeSpan StuckAfter { get; set; } = TimeSpan.FromSeconds(5);
 
@@ -107,14 +108,19 @@ namespace IpaToolGui.Services
                         // The pair record stays with Apple's service, and so does everything that would change one.
                         case "ReadPairRecord":
                         case "ReadBUID":
-                            await Answer(await Usbmux.ExchangeAsync(xml).ConfigureAwait(false)).ConfigureAwait(false);
+                            string answer = null;
+                            try { answer = await Usbmux.ExchangeAsync(xml, timeoutMs: 4500).ConfigureAwait(false); }
+                            catch (Exception ex) when (IsGone(ex)) { /* Apple's service is busy or has ended */ }
+                            // Without an answer the tools would take the record for lost, and ask the device to pair again.
+                            await (answer != null ? Answer(answer) : Result(TimedOut)).ConfigureAwait(false);
                             break;
 
                         case "Connect":
                             using (var target = await DialAsync(message).ConfigureAwait(false))
                             {
-                                await Result(target == null ? BadDevice : target.Connected ? Ok : Refused).ConfigureAwait(false);
-                                if (target?.Connected != true) break;
+                                var connected = target?.Client?.Connected == true; // no socket at all after a timeout
+                                await Result(target == null ? BadDevice : connected ? Ok : Refused).ConfigureAwait(false);
+                                if (!connected) break;
                                 await PumpAsync(client, target).ConfigureAwait(false);
                                 return;
                             }
@@ -125,10 +131,7 @@ namespace IpaToolGui.Services
                     }
                 }
             }
-            catch (Exception ex) when (ex is IOException || ex is SocketException || ex is ObjectDisposedException || ex is InvalidOperationException)
-            {
-                // The tool has ended, the device is gone, or Apple's service doesn't answer: the tool sees a closed connection.
-            }
+            catch (Exception ex) when (IsGone(ex)) { /* the tool has ended, or the device is gone */ }
             finally
             {
                 lock (_lock)
@@ -183,39 +186,57 @@ namespace IpaToolGui.Services
         {
             var up = CopyAsync(tool, device, n => Interlocked.Add(ref _sent, n));
             var down = CopyAsync(device, tool, null);
-            if (await Task.WhenAny(up, down).ConfigureAwait(false) == up)
+            if (await Task.WhenAny(up, down).ConfigureAwait(false) == up && await up.ConfigureAwait(false))
             {
                 await Task.WhenAny(down, Task.Delay(2000)).ConfigureAwait(false); // the device's last words
                 return;
             }
 
             // The device has closed it. ideviceinstaller doesn't notice that when it waits for the result of an installation,
-            // and would wait forever. It does listen for "unplugged", so that is what it gets.
-            if (await Task.WhenAny(up, Task.Delay(StuckAfter)).ConfigureAwait(false) == up) return;
-            lock (_lock) foreach (var w in _watchers) w.Close();
+            // and would wait forever. It does listen for "unplugged", so that is what it gets, as often as it takes: it only
+            // starts to listen after the copy.
+            var ended = EndAsync(tool, up);
+            while (await Task.WhenAny(ended, Task.Delay(StuckAfter)).ConfigureAwait(false) != ended)
+                lock (_lock) foreach (var w in _watchers) w.Close();
         }
 
-        /// <summary>Copies until one side ends, and passes the end on.</summary>
-        private static async Task CopyAsync(TcpClient from, TcpClient to, Action<int> copied)
+        /// <summary>Ends when the tool closes its side. What it still sends has nowhere to go.</summary>
+        private static async Task EndAsync(TcpClient tool, Task up)
+        {
+            await up.ConfigureAwait(false);
+            var buffer = new byte[64 * 1024];
+            try
+            {
+                var source = tool.GetStream();
+                while (await source.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false) > 0) { }
+            }
+            catch (Exception ex) when (IsGone(ex)) { /* the same thing */ }
+        }
+
+        /// <summary>Copies until one side ends, and passes the end on. True when it was the one that sends.</summary>
+        private static async Task<bool> CopyAsync(TcpClient from, TcpClient to, Action<int> copied)
         {
             var buffer = new byte[64 * 1024];
+            var taken = true;
             try
             {
                 var source = from.GetStream();
                 var target = to.GetStream();
                 for (int n; (n = await source.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false)) > 0;)
                 {
+                    taken = false;
                     await target.WriteAsync(buffer, 0, n).ConfigureAwait(false);
+                    taken = true;
                     copied?.Invoke(n);
                 }
-                to.Client.Shutdown(SocketShutdown.Send);
             }
-            catch (Exception ex) when (ex is IOException || ex is SocketException || ex is ObjectDisposedException || ex is InvalidOperationException)
-            {
-                // one of them is gone
-            }
+            catch (Exception ex) when (IsGone(ex)) { /* one of them */ }
+            try { to.Client?.Shutdown(SocketShutdown.Send); }
+            catch (Exception ex) when (IsGone(ex)) { /* it knows */ }
+            return taken;
         }
 
+        private static bool IsGone(Exception ex) => ex is IOException || ex is SocketException || ex is ObjectDisposedException || ex is InvalidOperationException;
         public void Dispose()
         {
             _closed = true;

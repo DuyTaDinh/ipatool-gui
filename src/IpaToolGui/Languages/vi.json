@@ -125,6 +125,7 @@
   "dev_trust_text": "Trả lời “Tin cậy máy tính này?” trên màn hình iPhone và nhập mật mã. Trang này sẽ tự tiếp tục.",
   "dev_error_title": "Không đọc được thiết bị",
   "dev_error_text": "Mở khoá máy, rút và cắm lại cáp rồi kiểm tra lại. Nếu bạn lỡ bấm “Không tin cậy”, kiểm tra lại sẽ hỏi thêm một lần.",
+  "dev_error_wifi_text": "Mở khoá máy. App vẫn đang thử đọc máy qua Wi-Fi. Nếu không được, hãy cắm cáp.",
   "dev_tools_unpublished": "Bộ công cụ iPhone chưa được phát hành cho phiên bản app này.",
   "dev_tools_incomplete": "Bộ công cụ iPhone bị thiếu file: {0}.",
   "tile_missing_hint": "Đã sở hữu nhưng chưa cài",

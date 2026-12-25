@@ -659,6 +659,26 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public void An_app_that_is_being_installed_is_not_installed_a_second_time_by_its_download()
+        {
+            if (File.Exists(InstallLog)) File.Delete(InstallLog);
+            Drop(Ipa("com.example.zeta_99000000106_1.0.ipa", "too-new"));
+            Until(() => Jobs.Any(j => j.Install == InstallState.Failed), "the phone refuses it", AllJobs);
+            Ipa("com.example.zeta_99000000106_1.0.ipa", "\ncom.example.zeta|Zeta|1.0"); // now it accepts it
+            using (new Hold("hold-copy"))
+            using (new Hold("hold-download"))
+            {
+                Do(() => Invoke("EnqueueDownload", App("Zeta"), null, "latest", false));
+                Until(() => Jobs.Any(j => j.State == JobState.Running), "it is being downloaded", AllJobs);
+                InstallCard("Zeta");
+                Until(() => Jobs.Any(j => j.Install == InstallState.Running), "the file from before is being copied", AllJobs);
+                InstallCard("Zeta");
+            }
+            Until(() => Jobs.All(j => !j.CanCancel), "both have ended", AllJobs);
+            Assert.AreEqual(1, File.ReadAllLines(InstallLog).Length, Get(AllJobs));
+        }
+
+        [TestMethod]
         public void A_summary_that_is_down_to_one_app_goes_away()
         {
             Drop(Ipa("com.example.theta_99000000108_0.9.ipa", "too-new"), Ipa("com.example.theta_99000000108_1.0.ipa", "too-new"));

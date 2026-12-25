@@ -23,7 +23,16 @@ namespace IpaToolGui.Services
         public string SystemBuid { get; private set; }
         /// <summary>The device's real Wi-Fi address; devices before iOS 26.4 are recognized by it.</summary>
         public string WifiMac { get; private set; }
-        public X509Certificate2 Host { get; private set; }
+
+        private byte[] _pfx;
+        private string _password;
+        private X509Certificate2 _host;
+        /// <summary>
+        /// This PC's certificate with its private key. Windows' TLS can't use a key that exists in memory only, so it goes into
+        /// the user's key store. That only happens when there is a device to talk to, and disposing removes it from there.
+        /// </summary>
+        public X509Certificate2 Host => _host ?? (_host = new X509Certificate2(_pfx, _password, X509KeyStorageFlags.UserKeySet));
+
         /// <summary>The device's public key: proves over the network that it is this device and not one that pretends to be.</summary>
         public byte[] DeviceKey { get; private set; }
 
@@ -40,13 +49,8 @@ namespace IpaToolGui.Services
                 using (var certificate = new X509Certificate2(Pem(d.Str("HostCertificate"))))
                 {
                     rsa.ImportParameters(ParseKey(Pem(d.Str("HostPrivateKey"))));
-                    using (var withKey = certificate.CopyWithPrivateKey(rsa))
-                    {
-                        // Windows' TLS can't use a key that exists in memory only. This one goes into the user's key store,
-                        // and is removed from there when the certificate is disposed.
-                        var password = Guid.NewGuid().ToString("N");
-                        record.Host = new X509Certificate2(withKey.Export(X509ContentType.Pfx, password), password, X509KeyStorageFlags.UserKeySet);
-                    }
+                    record._password = Guid.NewGuid().ToString("N");
+                    using (var withKey = certificate.CopyWithPrivateKey(rsa)) record._pfx = withKey.Export(X509ContentType.Pfx, record._password);
                 }
                 return record;
             }
@@ -145,7 +149,7 @@ namespace IpaToolGui.Services
             using (var mac = new HMACSHA256(key)) return Convert.ToBase64String(mac.ComputeHash(Encoding.UTF8.GetBytes(identifier)), 0, 8);
         }
 
-        public void Dispose() => Host?.Dispose();
+        public void Dispose() => _host?.Dispose();
     }
 
     /// <summary>

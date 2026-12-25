@@ -16,11 +16,16 @@ namespace IpaToolGui.Tests
 {
     /// <summary>
     /// An iPhone on the network, with everything the app itself says to one: a session with real TLS and certificates, the
-    /// Wi-Fi setting, and the heartbeat. It listens on localhost only.
+    /// Wi-Fi setting, and the heartbeat. It listens on this PC only, every phone at an address of its own (127.0.0.x).
     /// </summary>
     internal sealed class FakePhone : IDisposable
     {
-        private readonly TcpListener _lockdown = new TcpListener(IPAddress.Loopback, 0), _heartbeat = new TcpListener(IPAddress.Loopback, 0);
+        private static readonly List<FakePhone> OnNetwork = new List<FakePhone>();
+        private static int _addresses = 10;
+        /// <summary>The same for all of them, like the real one.</summary>
+        private static readonly int LockdownPort = FreePort();
+
+        private readonly TcpListener _lockdown, _heartbeat;
         private readonly HashSet<TcpClient> _open = new HashSet<TcpClient>();
         private readonly X509Certificate2 _certificate;
         private readonly byte[] _hostKey;
@@ -31,7 +36,17 @@ namespace IpaToolGui.Tests
         public string Record { get; }
         public volatile bool WifiOn;
         public volatile int Polos;
-        public int Port => ((IPEndPoint)_lockdown.LocalEndpoint).Port;
+        public IPAddress Address { get; } = new IPAddress(new byte[] { 127, 0, 0, (byte)Interlocked.Increment(ref _addresses) });
+        public int Port => LockdownPort;
+
+        private static int FreePort()
+        {
+            var probe = new TcpListener(IPAddress.Loopback, 0);
+            probe.Start();
+            var port = ((IPEndPoint)probe.LocalEndpoint).Port;
+            probe.Stop();
+            return port;
+        }
 
         /// <summary>Whether it is on the network. Leaving ends every connection at once.</summary>
         public bool Present
@@ -61,6 +76,8 @@ namespace IpaToolGui.Tests
                     Pem("CERTIFICATE", hostCertificate.RawData) + "</data><key>HostPrivateKey</key><data>" + Pem("RSA PRIVATE KEY", Pkcs1(host.ExportParameters(true))) +
                     "</data><key>HostID</key><string>" + HostId + "</string><key>SystemBUID</key><string>B-U-I-D</string><key>WiFiMACAddress</key><string>02:00:00:00:00:01</string></dict></plist>";
             }
+            _lockdown = new TcpListener(Address, LockdownPort);
+            _heartbeat = new TcpListener(Address, 0);
             Listen(_lockdown, Lockdown);
             Listen(_heartbeat, Heartbeat);
         }
@@ -71,20 +88,24 @@ namespace IpaToolGui.Tests
         private sealed class Announcement : IDisposable
         {
             private readonly string _udid;
+            private readonly FakePhone _phone;
 
             public Announcement(string udid, FakePhone phone)
             {
                 _udid = udid;
+                _phone = phone;
                 UiHost.Driver.Records[udid] = phone.Record;
-                UiHost.Driver.LockdownPort = WifiLink.LockdownPort = phone.Port;
+                UiHost.Driver.Addresses[udid] = new IPEndPoint(phone.Address, phone.Port);
+                WifiLink.LockdownPort = phone.Port;
                 WifiLink.RestAfterLoss = TimeSpan.FromMilliseconds(100);
-                WifiLink.Find = pair => phone.Present && pair.HostId == phone.HostId ? new[] { IPAddress.Loopback } : new IPAddress[0];
+                lock (OnNetwork) OnNetwork.Add(phone);
+                WifiLink.Find = pair => { lock (OnNetwork) return OnNetwork.Where(p => p.Present && p.HostId == pair.HostId).Select(p => p.Address).ToArray(); };
             }
 
             public void Dispose()
             {
-                WifiLink.Find = pair => new IPAddress[0]; // never the real network
-                WifiLink.LockdownPort = 1;
+                lock (OnNetwork) OnNetwork.Remove(_phone);
+                UiHost.Driver.Addresses.TryRemove(_udid, out _);
                 UiHost.Driver.Records.TryRemove(_udid, out _);
             }
         }
@@ -220,6 +241,7 @@ namespace IpaToolGui.Tests
             _lockdown.Stop();
             _heartbeat.Stop();
             Present = false;
+            _certificate.Dispose(); // Windows keeps its key in a file until then
         }
     }
 }
