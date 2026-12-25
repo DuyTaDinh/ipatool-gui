@@ -97,7 +97,11 @@ namespace IpaToolGui.Tests
                 _dispatcher.InvokeShutdown();
                 _thread.Join(TimeSpan.FromSeconds(10));
             }
-            try { Directory.Delete(Data, true); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { /* temp folder */ }
+            for (int i = 0; i < 20 && Directory.Exists(Data); i++)
+            {
+                try { Directory.Delete(Data, true); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Thread.Sleep(200); } // a stand-in is still ending
+            }
         }
 
         public static void Start(string apps)
