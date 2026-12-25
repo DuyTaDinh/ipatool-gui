@@ -25,7 +25,7 @@ dotnet test tests/IpaToolGui.Tests   # không cần Apple ID hay iPhone
 $env:IPATOOLGUI_DATA = "$env:TEMP\ipatoolgui-dev"; ./dist/IpaToolGui.exe
 ```
 
-Phiên đăng nhập Apple ID vẫn dùng chung: đăng nhập, đăng xuất hay đặt lại phiên ở đó sẽ ảnh hưởng tới phiên thật. Cách tổ chức mã nguồn có trong [README](README.vi.md#build-từ-mã-nguồn).
+Phiên của Apple ID đầu tiên vẫn dùng chung: đăng nhập, đăng xuất hay đặt lại phiên ở đó sẽ ảnh hưởng tới phiên thật, trừ khi bạn cũng đặt `HOMEDRIVE` và `HOMEPATH` trỏ tới thư mục khác. Cách tổ chức mã nguồn có trong [README](README.vi.md#build-từ-mã-nguồn).
 
 ## Thêm hoặc sửa ngôn ngữ
 

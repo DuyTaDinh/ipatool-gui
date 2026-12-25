@@ -5,8 +5,9 @@
 ## 应用如何处理你的登录信息
 
 - **Apple ID 密码** 只会传给你电脑上的 `ipatool.exe` 进程（通过命令行参数，因为 ipatool 在非交互模式下没有其他方式接收密码）。IPA Tool GUI **不保存** 密码，也 **不会** 将其发送到 Apple 以外的任何服务器（发送由 ipatool 完成）。
-- **登录会话** 由 ipatool 加密保存在 `%USERPROFILE%\.ipatool` 中。
-- 用于加密该会话的 **keychain passphrase（密码短语）** 是随机生成的，以 **Windows DPAPI** 保护的形式保存在 `%LOCALAPPDATA%\IpaToolGui\settings.json` 中，只有当前 Windows 账户能够解密。
+- 第一个 Apple ID 的 **登录会话** 由 ipatool 加密保存在 `%USERPROFILE%\.ipatool` 中。其他每个 Apple ID 在 `%LOCALAPPDATA%\IpaToolGui\accounts` 中都有自己的文件夹。ipatool 还会在加密的会话中保存密码，以便在会话过期时续期。退出登录会将其删除。
+- 用于加密会话的 **keychain passphrase（密码短语）** 是随机生成的，每个 Apple ID 各不相同。它们以 **Windows DPAPI** 保护的形式保存在 `%LOCALAPPDATA%\IpaToolGui` 中（第一个 Apple ID 在 `settings.json`，其他的在各自文件夹的 `key` 文件），只有当前 Windows 账户能够解密。**复制密码短语** 只会给出第一个。
+- 已保存的 Apple ID 的邮箱、姓名和商店国家/地区保存在 `%LOCALAPPDATA%\IpaToolGui\accounts.json` 中，未加密。
 - 应用中的 **日志** 会隐藏密码、双重认证验证码、密码短语和 iPhone 标识符（UDID）。分享前请自行检查，因为日志中仍包含 Apple ID 邮箱和 App 名称。
 - **已购项目** 列表保存在 `%LOCALAPPDATA%\IpaToolGui\purchases` 中，以便快速打开。退出登录或重置会话时会将其删除。
 - 开启 **自动获取许可** 后，如果 Apple 在获取免费 App 时要求同意新条款，ipatool 2.8.2 及以上版本会 **替你同意新的 App Store 条款**。如果希望自行在设备上同意，请在设置中关闭该选项。

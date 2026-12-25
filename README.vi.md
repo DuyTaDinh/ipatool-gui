@@ -44,7 +44,7 @@
 | 🕘 **Phiên bản cũ** | Liệt kê mọi phiên bản Apple còn lưu, xem số phiên bản và ngày phát hành, tải đúng bản cần. |
 | 🛍️ **App đã sở hữu** | Mọi app Apple ID đã tải/mua, kể cả app đã bị gỡ khỏi Store. Danh sách được lưu trên máy nên mở ra là có ngay, có ô lọc, và cho biết app nào còn thiếu hoặc đã cũ trên iPhone. Chọn nhiều app để tải hoặc cài cùng lúc, hoặc bấm **Cập nhật tất cả**; cài xong có tổng kết app nào lỗi, vì sao, và nút thử lại. |
 | ⭐ **Yêu thích** | Gắn sao cho app từ Tìm kiếm, App đã sở hữu hoặc khung chi tiết. Mỗi Apple ID có danh sách riêng (lưu trên máy ở `%LOCALAPPDATA%\IpaToolGui\favorites.json`), có lọc, sắp xếp và nút làm mới báo khi có version mới. |
-| 🔐 **Đăng nhập Apple ID** | Hỗ trợ xác thực 2 bước. Phiên được mã hóa, khóa cất bằng Windows DPAPI. |
+| 🔐 **Nhiều Apple ID** | Đổi qua lại ở thanh bên mà không cần đăng xuất. App đang tải vẫn dùng Apple ID lúc bạn bấm tải; app mà tài khoản này không tải được thì thử bằng tài khoản khác. Hỗ trợ xác thực 2 bước. Mỗi phiên đều được mã hóa, khóa cất bằng Windows DPAPI. |
 | 🤖 **Terminal & AI agent** | Tuỳ chọn tạo shortcut Start Menu (tìm app bằng Windows Search) và thêm ipatool vào PATH của user, để terminal hoặc AI agent (Claude Code, Codex, Cursor…) chạy `ipatool` bằng phiên đã đăng nhập trong app. Xem [hướng dẫn cài đặt](docs/INSTALL.vi.md#11-dùng-chung-với-ipatool-dòng-lệnh). |
 | 🎟️ **Tự nhận license** | App miễn phí chưa sở hữu được tự "Nhận" như trên App Store. Không bao giờ mua app trả phí. |
 | 🌐 **6 ngôn ngữ** | Tự theo ngôn ngữ Windows; đổi bất kỳ lúc nào, không cần khởi động lại. |
@@ -159,13 +159,14 @@ cd ipatool-gui
 dotnet test tests/IpaToolGui.Tests
 ```
 
-Test dùng bản giả của ipatool và bộ công cụ iPhone (`tests/FakeTools`), nên không cần Apple ID hay iPhone. Đặt biến môi trường `IPATOOLGUI_DATA` trỏ tới một thư mục trống để bản build có cài đặt và danh sách riêng. Phiên đăng nhập Apple ID (`%USERPROFILE%\.ipatool`) vẫn dùng chung: đăng nhập, đăng xuất hay đặt lại phiên ở đó sẽ ảnh hưởng tới phiên thật.
+Test dùng bản giả của ipatool và bộ công cụ iPhone (`tests/FakeTools`), nên không cần Apple ID hay iPhone. Đặt biến môi trường `IPATOOLGUI_DATA` trỏ tới một thư mục trống để bản build có cài đặt và danh sách riêng. Phiên của Apple ID đầu tiên (`%USERPROFILE%\.ipatool`) vẫn dùng chung: đăng nhập, đăng xuất hay đặt lại phiên ở đó sẽ ảnh hưởng tới phiên thật. Muốn tách cả phần này, đặt `HOMEDRIVE` và `HOMEPATH` trỏ tới thư mục khác.
 
 GitHub Actions build và chạy test cho mỗi pull request và mỗi lần push lên `main`. Push tag `vX.Y.Z` sẽ phát hành bản mới kèm `IpaToolGui.exe`, file `.sha256` và provenance attestation. Trước khi tạo tag, hãy viết điểm mới cho người dùng vào `docs/releases/X.Y.Z.md`; `release-notes.ps1` ghép file này với `docs/release-notes.md`. Bộ công cụ iPhone có workflow riêng là [device-tools.yml](.github/workflows/device-tools.yml); phần ghi chú đầu file giải thích cách phát hành bản mới.
 
 ```
 src/IpaToolGui/
 ├─ MainWindow.xaml(.cs)   giao diện và luồng xử lý
+│  ├─ .Accounts.cs        các Apple ID: đổi, đăng nhập, đăng xuất, phiên hết hạn
 │  ├─ .Purchases.cs       app đã sở hữu: cache, lọc, tab, chọn nhiều
 │  └─ .Device.cs          trang iPhone và hàng đợi cài đặt
 ├─ Languages/*.json       chuỗi giao diện, mỗi ngôn ngữ một file
@@ -174,6 +175,7 @@ src/IpaToolGui/
 ├─ Models/Models.cs       AppItem, DownloadJob, VersionItem
 └─ Services/
    ├─ IpaTool.cs          chạy ipatool (--format json) và đọc kết quả
+   ├─ Accounts.cs         các Apple ID đã lưu và thư mục phiên của từng tài khoản
    ├─ Updater.cs          tìm/tải/kiểm tra/cài ipatool; kiểm tra bản GUI mới
    ├─ Itunes.cs           iTunes Lookup/Search API: thông tin store, ảnh, tìm kiếm dự phòng
    ├─ DeviceTools.cs      chạy ideviceinfo / ideviceinstaller; tải và kiểm tra bộ công cụ

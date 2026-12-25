@@ -66,6 +66,16 @@
 
 > **Mẹo:** không cần đăng nhập vẫn tìm và xem được app iPhone/iPad và Mac. Tải IPA, xem phiên bản cũ và **App đã sở hữu** thì cần.
 
+### Dùng nhiều Apple ID
+
+Bấm vào tên bạn ở góc dưới bên trái để mở danh sách Apple ID.
+
+- **Thêm Apple ID khác...** để đăng nhập thêm một tài khoản. Các tài khoản kia vẫn đăng nhập. Chọn luôn quốc gia App Store của tài khoản đó: app nhớ riêng cho từng Apple ID.
+- Bấm vào một Apple ID để dùng. App đã sở hữu, yêu thích và quốc gia store đổi theo. App đang tải hoặc đang chờ vẫn dùng Apple ID lúc bạn bấm tải.
+- **Đăng xuất** gỡ Apple ID đang dùng khỏi máy; các tài khoản khác vẫn còn.
+- Khi một phiên hết hạn, app nhắc bạn đăng nhập lại đúng Apple ID đó. Sau đó các app đang chờ tự tải tiếp.
+- Khi tải lỗi vì khác quốc gia hoặc thiếu license, bấm **Dùng Apple ID khác** ở mục **Tải xuống** để thử bằng tài khoản khác.
+
 ## 5. Tìm và tải IPA
 
 1. Mục **Tìm & tải app** mở ra với các app iPhone miễn phí hàng đầu của store đang chọn. Gõ một trong các kiểu sau:
@@ -77,7 +87,7 @@
    App chỉ phát hành ở một số nước chỉ hiện trong store của nước đó: ví dụ game chỉ phát hành ở Trung Quốc thì chọn `CN China` trong danh sách **Store** (gõ `CN` để nhảy tới). Giá trị này dùng chung với **Cài đặt → Quốc gia App Store**.
 3. Bấm vào một app để xem **chi tiết**: ảnh chụp màn hình, mô tả, "Có gì mới", nút **Mở trên App Store**.
 4. Bấm **Tải IPA**. App được thêm vào hàng đợi ở mục **Tải xuống**, có thanh tiến độ. Khi đang cắm iPhone, nút chính đổi thành **Cài lên iPhone** hoặc **Cập nhật trên iPhone** (mục 8), còn **Tải IPA** nằm trong menu **…**.
-5. Tải xong, bấm **Mở thư mục** để thấy file `bundleID_appID_version.ipa`. Nếu bạn đang ở cửa sổ khác, Windows sẽ hiện thông báo.
+5. Tải xong, bấm nút hình thư mục (**Mở thư mục**) để thấy file `bundleID_appID_version.ipa`. Nếu bạn đang ở cửa sổ khác, Windows sẽ hiện thông báo.
 
 Thư mục lưu mặc định là `%USERPROFILE%\Downloads\IPA`. Đổi trong **Cài đặt → Thư mục lưu file IPA**. App chỉ bắt đầu tải khi ổ đĩa còn đủ chỗ.
 
@@ -154,7 +164,7 @@ Tắt tự kiểm tra: bỏ chọn **Cài đặt → Tự kiểm tra và cập n
 
 ## 11. Dùng chung với ipatool dòng lệnh
 
-Trên Windows, ipatool mã hóa phiên đăng nhập bằng một *keychain passphrase*. App tự tạo passphrase ngẫu nhiên và cất bằng Windows DPAPI.
+Trên Windows, ipatool mã hóa phiên đăng nhập bằng một *keychain passphrase*. App tự tạo passphrase ngẫu nhiên và cất bằng Windows DPAPI. Khi có nhiều Apple ID, CLI luôn dùng Apple ID đầu tiên, dù app đang chọn tài khoản nào: chỉ phiên đó nằm trong `%USERPROFILE%\.ipatool`.
 
 - **Dùng CLI với phiên của app:** **Cài đặt → Sao chép passphrase**, rồi chạy:
 
@@ -172,7 +182,7 @@ Trên Windows, ipatool mã hóa phiên đăng nhập bằng một *keychain pass
 
 1. Nếu đã bật **Thêm vào Start Menu và PATH**, bỏ tích trong **Cài đặt → ipatool** trước. (Hoặc làm sau: xoá `IPA Tool GUI` khỏi Start Menu, và tìm *Edit environment variables for your account* trong Windows → **Path** → xoá dòng `...\IpaToolGui\bin`.)
 2. Xóa file `IpaToolGui.exe`.
-3. Xóa thư mục `%LOCALAPPDATA%\IpaToolGui` (chứa ipatool, bộ công cụ iPhone, cài đặt và các danh sách đã lưu) và `%PROGRAMDATA%\IpaToolGui` nếu có.
+3. Xóa thư mục `%LOCALAPPDATA%\IpaToolGui` (chứa ipatool, bộ công cụ iPhone, cài đặt, các danh sách đã lưu và phiên của các Apple ID thêm sau) và `%PROGRAMDATA%\IpaToolGui` nếu có.
 4. *(Tùy chọn)* Đăng xuất trong app trước, hoặc xóa `%USERPROFILE%\.ipatool` để xóa phiên đăng nhập.
 5. File IPA đã tải nằm trong `Downloads\IPA`, giữ hay xóa tùy bạn.
 
@@ -188,9 +198,9 @@ Trên Windows, ipatool mã hóa phiên đăng nhập bằng một *keychain pass
 | `account is disabled` | Apple ID bị khóa | Mở khóa tại [iforgot.apple.com](https://iforgot.apple.com) |
 | `invalid credentials` | Sai Apple ID hoặc mật khẩu | Kiểm tra lại cả hai, hoặc thử đăng nhập ở [account.apple.com](https://account.apple.com) cho chắc |
 | Báo "Chưa đăng nhập" dù đã đăng nhập CLI | Khác keychain passphrase | Đăng nhập lại, hoặc nhập passphrase cũ (mục 11) |
-| `license is required` | Apple ID chưa sở hữu app | Bật **Tự nhận license** (app miễn phí) / mua trên thiết bị (app trả phí) |
+| `license is required` | Apple ID chưa sở hữu app | Bật **Tự nhận license** (app miễn phí) / mua trên thiết bị (app trả phí) / **Dùng Apple ID khác** đã sở hữu app |
 | `purchasing paid apps is not supported` | App trả phí chưa mua | Mua app trên iPhone/Mac bằng Apple ID này |
-| `app not found` | Sai bundle ID, hoặc app không bán ở quốc gia của Apple ID | Kiểm tra lại ID; dùng Apple ID cùng quốc gia với app |
+| `app not found` | Sai bundle ID, hoặc app không bán ở quốc gia của Apple ID | Kiểm tra lại ID; bấm **Dùng Apple ID khác** rồi chọn tài khoản cùng quốc gia với app |
 | `country code is invalid` khi tìm theo tên | Lỗi của ipatool 2.8.1 | **Cài đặt → Kiểm tra & cập nhật**: đã sửa ở 2.8.2 |
 | Không có icon / ảnh | App không có ở quốc gia đang chọn | Đổi **Cài đặt → Quốc gia App Store** (vd `us`, `vn`) |
 | Không tải được ipatool lần đầu | Mạng chặn GitHub / proxy | Dùng **Chọn file ipatool.exe có sẵn...** (mục 3) |
@@ -200,7 +210,7 @@ Trên Windows, ipatool mã hóa phiên đăng nhập bằng một *keychain pass
 | "Ổ … không đủ chỗ" | Trong lúc lưu, lượt tải cần khoảng 1,5 lần dung lượng app | Dọn bớt ổ đĩa, hoặc đổi **Cài đặt → Thư mục lưu file IPA** |
 | "Driver USB của Apple chưa chạy" | Chưa cài Apple Devices / iTunes, hoặc chưa mở lần nào | Cài [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k), mở một lần rồi bấm **Kiểm tra lại** |
 | Đã cắm iPhone mà trang vẫn báo "Cắm iPhone hoặc iPad vào máy" | Cáp chỉ sạc, cắm qua hub, hoặc iPhone đang khoá | Đổi cáp, cắm thẳng vào máy tính và mở khoá iPhone |
-| "iPhone từ chối chữ ký của app" | iPhone đăng nhập Apple ID khác với Apple ID đã tải IPA, hoặc file đã bị sửa | Đăng nhập App Store trên iPhone bằng đúng Apple ID đó |
+| "iPhone từ chối chữ ký của app" | iPhone đăng nhập Apple ID khác với Apple ID đã tải IPA, hoặc file đã bị sửa | Bấm **Dùng Apple ID khác** rồi chọn Apple ID của iPhone, hoặc đăng nhập App Store trên iPhone bằng Apple ID đã tải |
 | "Phiên bản app này cần hệ điều hành mới hơn" | IPA yêu cầu iOS mới hơn | **Phiên bản cũ** → chọn bản trước đó |
 | "App Store trên iPhone đang cài hoặc cập nhật app này" | iPhone đang tự cập nhật chính app đó | Chờ xong, hoặc huỷ trên iPhone, rồi cài lại |
 

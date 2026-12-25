@@ -25,7 +25,7 @@ dotnet test tests/IpaToolGui.Tests   # 不需要 Apple ID 或 iPhone
 $env:IPATOOLGUI_DATA = "$env:TEMP\ipatoolgui-dev"; ./dist/IpaToolGui.exe
 ```
 
-Apple ID 会话仍是共用的：在其中登录、退出登录或重置会话会影响真实会话。源代码的结构见 [README](README.zh-Hans.md#从源代码构建)。
+第一个 Apple ID 的会话仍是共用的：在其中登录、退出登录或重置会话会影响真实会话，除非你也将 `HOMEDRIVE` 和 `HOMEPATH` 指向其他文件夹。源代码的结构见 [README](README.zh-Hans.md#从源代码构建)。
 
 ## 添加或改进语言
 

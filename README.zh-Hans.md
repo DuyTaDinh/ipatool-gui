@@ -52,7 +52,7 @@
 | 🕘 **历史版本** | 列出 Apple 仍保留的所有版本，解析版本号和发布日期，并下载你选择的那个版本。 |
 | 🛍️ **已购项目** | 你的 Apple ID 下载或购买过的所有 App，包括已从商店下架的 App。列表保存在本机，打开即可查看；支持筛选，并显示哪些 App 在 iPhone 上缺失或需要更新。可选择多个 App 一起下载或安装，或点击 **全部更新**；安装完成后会汇总哪些失败、原因是什么，并可重试。 |
 | ⭐ **收藏** | 在搜索、已购项目或详情页为 App 加星。每个 Apple ID 有独立的列表（保存在本机 `%LOCALAPPDATA%\IpaToolGui\favorites.json`），支持筛选、排序，刷新时会标出新版本。 |
-| 🔐 **Apple ID 登录** | 支持双重认证。会话已加密，密钥由 Windows DPAPI 保护。 |
+| 🔐 **多个 Apple ID** | 在侧边栏中切换，无需退出登录。下载会继续使用开始时的 Apple ID；某个 Apple ID 无法获取的 App 可以换另一个再试。支持双重认证。每个会话都已加密，密钥由 Windows DPAPI 保护。 |
 | 🤖 **终端与 AI 代理** | 可选择创建开始菜单快捷方式（在 Windows 搜索中找到应用），并将 ipatool 添加到用户 PATH，让终端或 AI 代理（Claude Code、Codex、Cursor…）使用你在应用中登录的会话运行 `ipatool`。详见[安装指南](docs/INSTALL.zh-Hans.md#11-在-ipatool-命令行中使用同一会话)。 |
 | 🎟️ **自动获取许可** | 像在 App Store 中一样，自动“获取”你尚未拥有的免费 App。绝不会购买付费 App。 |
 | 🌐 **6 种语言** | 自动跟随 Windows 语言；可随时切换，无需重启。 |
@@ -172,13 +172,14 @@ cd ipatool-gui
 dotnet test tests/IpaToolGui.Tests
 ```
 
-测试使用 ipatool 和 iPhone 工具的替身（`tests/FakeTools`），因此不需要 Apple ID 或 iPhone。将环境变量 `IPATOOLGUI_DATA` 设为一个空文件夹，可让该构建使用独立的设置和列表。Apple ID 会话（`%USERPROFILE%\.ipatool`）仍是共用的：在其中登录、退出登录或重置会话会影响真实会话。
+测试使用 ipatool 和 iPhone 工具的替身（`tests/FakeTools`），因此不需要 Apple ID 或 iPhone。将环境变量 `IPATOOLGUI_DATA` 设为一个空文件夹，可让该构建使用独立的设置和列表。第一个 Apple ID 的会话（`%USERPROFILE%\.ipatool`）仍是共用的：在其中登录、退出登录或重置会话会影响真实会话。如需将其也分开，请将 `HOMEDRIVE` 和 `HOMEPATH` 指向其他文件夹。
 
 每个 pull request 以及每次推送到 `main` 都会由 GitHub Actions 构建并运行测试。推送 `vX.Y.Z` 标签会发布包含 `IpaToolGui.exe`、其 `.sha256` 文件和来源证明的新版本。打标签之前，请在 `docs/releases/X.Y.Z.md` 中写下面向用户的更新内容；`release-notes.ps1` 会将其与 `docs/release-notes.md` 合并。iPhone 工具有单独的工作流 [device-tools.yml](.github/workflows/device-tools.yml)，文件开头的注释说明了如何发布新版本。
 
 ```
 src/IpaToolGui/
 ├─ MainWindow.xaml(.cs)   界面与应用流程
+│  ├─ .Accounts.cs        Apple ID：切换、登录、退出、会话过期
 │  ├─ .Purchases.cs       已购项目：缓存、筛选、标签、多选
 │  └─ .Device.cs          iPhone 页面与安装队列
 ├─ Languages/*.json       界面字符串，每种语言一个文件
@@ -187,6 +188,7 @@ src/IpaToolGui/
 ├─ Models/Models.cs       AppItem、DownloadJob、VersionItem
 └─ Services/
    ├─ IpaTool.cs          运行 ipatool（--format json）并解析输出
+   ├─ Accounts.cs         已保存的 Apple ID 及各自的会话文件夹
    ├─ Updater.cs          查找/下载/校验/安装 ipatool；检查 GUI 更新
    ├─ Itunes.cs           iTunes Lookup/Search API：商店信息、截图、备用搜索
    ├─ DeviceTools.cs      运行 ideviceinfo / ideviceinstaller；下载并校验这些工具

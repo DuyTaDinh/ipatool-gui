@@ -2,6 +2,23 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Several Apple IDs**: click your name in the sidebar to switch, add one or sign one out. The session you already have is kept as the first one. Each Apple ID has its own session, passphrase, favorites, owned apps and store country. A download runs with the Apple ID it was started with, also after switching.
+- **Use another Apple ID** on a download that failed because of the country or a missing license, or because the iPhone refused the signature.
+- When a session ends, the app keeps showing your name and apps, and its waiting downloads go on after you sign in again instead of failing one by one.
+
+### Changed
+- Only one window can be open; starting the app again brings it to the front.
+- **Reset session** signs out every saved Apple ID.
+- **Use another passphrase** no longer saves a passphrase that doesn't open the session.
+- **Show in folder** in **Downloads** is an icon, so that the app name has more room.
+
+### Fixed
+- An expired session of an Apple ID with two-factor authentication (`auth code is required`) is recognized, and the app offers to sign in again.
+- **Reset session** deletes the right folder when `XDG_STATE_HOME` or `XDG_DATA_HOME` is set.
+
 ## [1.2.0] - 2026-12-25
 
 ### Added

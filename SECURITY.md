@@ -5,8 +5,9 @@
 ## How the app handles your credentials
 
 - Your **Apple ID password** is only handed to the `ipatool.exe` process on your PC, as a command-line argument, because ipatool takes no other way to receive a password when it runs non-interactively. IPA Tool GUI **doesn't store** the password and **doesn't send** it to any server other than Apple's (ipatool does the sending).
-- The **session** is stored, encrypted, by ipatool in `%USERPROFILE%\.ipatool`.
-- The **keychain passphrase** that encrypts that session is random and is stored in `%LOCALAPPDATA%\IpaToolGui\settings.json` protected with **Windows DPAPI**, so only your Windows account can decrypt it.
+- The **session** of your first Apple ID is stored, encrypted, by ipatool in `%USERPROFILE%\.ipatool`. Every other Apple ID has its own folder in `%LOCALAPPDATA%\IpaToolGui\accounts`. ipatool also keeps the password inside the encrypted session, to renew it when it expires. Signing out deletes it.
+- The **keychain passphrase** that encrypts a session is random, and every Apple ID has its own. They are stored in `%LOCALAPPDATA%\IpaToolGui` (`settings.json` for the first Apple ID, the file `key` in the folder of every other one) protected with **Windows DPAPI**, so only your Windows account can decrypt them. **Copy passphrase** gives out the first one only.
+- The emails, names and store countries of the saved Apple IDs are in `%LOCALAPPDATA%\IpaToolGui\accounts.json`, not encrypted.
 - The **Log** in the app hides passwords, 2FA codes, the passphrase and your iPhone's ID (UDID). Review it before sharing anyway: it still contains your Apple ID email and app names.
 - The list of **owned apps** is saved in `%LOCALAPPDATA%\IpaToolGui\purchases` so it opens quickly. Signing out or resetting the session deletes it.
 - With **Automatically get licenses** on, ipatool 2.8.2 and later also **accept new App Store terms for you** when Apple asks for that while getting a free app. Turn the option off in Settings if you prefer to accept them on a device.

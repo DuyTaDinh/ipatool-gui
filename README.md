@@ -52,7 +52,7 @@
 | 🕘 **Older versions** | Lists every version Apple still has, resolves version numbers and release dates, and downloads exactly the one you pick. |
 | 🛍️ **Owned apps** | Everything your Apple ID has downloaded or bought, including apps removed from the Store. The list is kept on your PC so it opens at once, has a filter, and shows which apps are missing or out of date on your iPhone. Select several to download or install them together, or click **Update all**; after installing, a summary says what failed, why, and lets you retry. |
 | ⭐ **Favorites** | Star apps from Search, Owned apps or the detail view. Each Apple ID keeps its own list (saved on this PC in `%LOCALAPPDATA%\IpaToolGui\favorites.json`), with filter, sort and a refresh that flags new versions. |
-| 🔐 **Apple ID sign-in** | Two-factor authentication supported. The session is encrypted and its key is protected with Windows DPAPI. |
+| 🔐 **Several Apple IDs** | Switch between them from the sidebar without signing out. Downloads go on with the Apple ID they were started with, and an app that one can't get can be tried with another. Two-factor authentication supported. Every session is encrypted and its key is protected with Windows DPAPI. |
 | 🤖 **Terminal & AI agents** | Optionally adds a Start menu shortcut (find the app in Windows Search) and puts ipatool on your user PATH, so a terminal or an AI agent (Claude Code, Codex, Cursor…) can run `ipatool` with the session you signed in to in the app. See [the install guide](docs/INSTALL.md#11-using-the-ipatool-cli-with-the-same-session). |
 | 🎟️ **Automatic licenses** | Free apps you don't own yet are "Get"-ed for you, like on the App Store. Paid apps are never bought. |
 | 🌐 **6 languages** | Follows your Windows language automatically; switch at any time without restarting. |
@@ -171,13 +171,14 @@ cd ipatool-gui
 dotnet test tests/IpaToolGui.Tests
 ```
 
-The tests use stand-ins for ipatool and the iPhone tools (`tests/FakeTools`), so they need neither an Apple ID nor an iPhone. Set `IPATOOLGUI_DATA` to an empty folder to give a build its own settings and lists. The Apple ID session (`%USERPROFILE%\.ipatool`) is still shared: signing in, signing out or resetting it there affects your real one.
+The tests use stand-ins for ipatool and the iPhone tools (`tests/FakeTools`), so they need neither an Apple ID nor an iPhone. Set `IPATOOLGUI_DATA` to an empty folder to give a build its own settings and lists. The session of the first Apple ID (`%USERPROFILE%\.ipatool`) is still shared: signing in, signing out or resetting it there affects your real one. To separate that too, point `HOMEDRIVE` and `HOMEPATH` at another folder.
 
 GitHub Actions builds and tests every pull request and every push to `main`. Pushing a `vX.Y.Z` tag publishes a release with `IpaToolGui.exe`, its `.sha256` and a provenance attestation. Before tagging, write what's new for users in `docs/releases/X.Y.Z.md`; `release-notes.ps1` joins it with `docs/release-notes.md`. The iPhone tools have their own workflow, [device-tools.yml](.github/workflows/device-tools.yml); the comment at its top explains how to publish a new version.
 
 ```
 src/IpaToolGui/
 ├─ MainWindow.xaml(.cs)   UI and app flow
+│  ├─ .Accounts.cs        Apple IDs: switching, signing in and out, ended sessions
 │  ├─ .Purchases.cs       owned apps: cache, filter, tabs, multi-select
 │  └─ .Device.cs          iPhone page and the install queue
 ├─ Languages/*.json       UI strings, one file per language
@@ -186,6 +187,7 @@ src/IpaToolGui/
 ├─ Models/Models.cs       AppItem, DownloadJob, VersionItem
 └─ Services/
    ├─ IpaTool.cs          runs ipatool (--format json) and parses its output
+   ├─ Accounts.cs         the saved Apple IDs and the folder of each session
    ├─ Updater.cs          finds/downloads/verifies/installs ipatool; GUI update check
    ├─ Itunes.cs           iTunes Lookup/Search API: store info, screenshots, fallback search
    ├─ DeviceTools.cs      runs ideviceinfo / ideviceinstaller; downloads and verifies them
