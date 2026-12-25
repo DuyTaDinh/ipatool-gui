@@ -313,6 +313,8 @@ namespace IpaToolGui.Models
         public bool CanRemove => !CanCancel;
         /// <summary>Did everything that was asked: downloaded, and installed when that was wanted.</summary>
         public bool Succeeded => State == JobState.Done && (Install == InstallState.Done || (Install == InstallState.None && !InstallWhenDone));
+        /// <summary>Stopped by the user, who doesn't want it any more: nobody has to be told, and it isn't tried again unasked.</summary>
+        public bool IsCancelled => State == JobState.Cancelled || Install == InstallState.Cancelled;
         public bool ShowProgress => CanCancel;
         public bool IsIpa => OutputPath != null && OutputPath.EndsWith(".ipa", StringComparison.OrdinalIgnoreCase);
         public bool CanInstall => DeviceKind != null && State == JobState.Done && !Installing && IsIpa;

@@ -74,7 +74,7 @@
   "purchases_title": "Sahip olunan uygulamalar",
   "purchases_subtitle": "Bu Apple ID'nin indirdiği veya satın aldığı uygulamalar. Mağazadan kaldırılmış olsalar bile istediğiniz zaman yeniden indirin.",
   "purchases_load": "Yenile",
-  "purchases_filter_placeholder": "Ad, geliştirici, paket kimliği veya App ID ile filtrele",
+  "purchases_filter_placeholder": "Ad, geliştirici veya ID ile filtrele",
   "purchases_count": "{0} uygulama · güncelleme {1}",
   "purchases_loading": "{0}/{1} yükleniyor...",
   "purchases_signed_out_title": "Uygulamalarınızı görmek için giriş yapın",

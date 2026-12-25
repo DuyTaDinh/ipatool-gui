@@ -376,7 +376,7 @@
                         <Grid>
                             <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"
                                           Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
-                            <TextBlock x:Name="Ph" Text="{TemplateBinding Tag}" Foreground="{DynamicResource PlaceholderBrush}"
+                            <TextBlock x:Name="Ph" Text="{TemplateBinding Tag}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource PlaceholderBrush}"
                                        Margin="{TemplateBinding Padding}" Padding="2,0,0,0" VerticalAlignment="Center"
                                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                        IsHitTestVisible="False" Visibility="Collapsed" />

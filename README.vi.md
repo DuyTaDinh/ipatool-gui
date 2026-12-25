@@ -85,7 +85,7 @@
 
 Hướng dẫn chi tiết, gỡ cài đặt và xử lý lỗi: **[docs/INSTALL.vi.md](docs/INSTALL.vi.md)**.
 
-**Yêu cầu:** Windows 10 (1903 trở lên) hoặc Windows 11, x64/ARM64; Apple ID đã từng dùng App Store; truy cập được GitHub và máy chủ Apple. Để cài lên iPhone/iPad: thêm [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) hoặc iTunes (driver USB của Apple).
+**Yêu cầu:** Windows 10 (1903 trở lên) hoặc Windows 11, x64/ARM64; Apple ID đã từng dùng App Store; truy cập được GitHub và máy chủ Apple. Để cài lên iPhone/iPad: thêm [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) hoặc iTunes (driver USB của Apple); máy ARM64 cần Windows 11.
 
 ## Câu hỏi thường gặp
 

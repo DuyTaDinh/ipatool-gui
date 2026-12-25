@@ -97,7 +97,7 @@
 
 - Windows 10（1903 及以上）或 Windows 11，x64 或 ARM64。.NET Framework 4.8 已内置于 Windows。
 - 使用过 App Store 的 Apple ID。
-- 要安装到 iPhone 或 iPad：需要 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k) 或 iTunes 提供的 Apple USB 驱动。
+- 要安装到 iPhone 或 iPad：需要 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k) 或 iTunes 提供的 Apple USB 驱动。ARM64 电脑需要 Windows 11。
 - 能访问 `github.com`、`itunes.apple.com` 以及 Apple 的 App Store 服务器。
 
 ## 常见问题

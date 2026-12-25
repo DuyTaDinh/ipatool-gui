@@ -535,10 +535,15 @@ namespace IpaToolGui
         /// </summary>
         private bool MayUse(DeviceInfo device, params DownloadJob[] jobs)
         {
+            var other = jobs.FirstOrDefault(j => !j.Succeeded && j.Target != null && j.Target.Udid != device.Udid)?.Target;
+            return other == null || MayUse(device, other);
+        }
+
+        private bool MayUse(DeviceInfo device, DeviceInfo insteadOf)
+        {
             string Name(DeviceInfo d) => string.IsNullOrWhiteSpace(d.Name) ? d.Kind : $"{d.Name} ({DeviceModels.Name(d.ProductType)})";
 
-            var other = jobs.FirstOrDefault(j => !j.Succeeded && j.Target != null && j.Target.Udid != device.Udid)?.Target;
-            return other == null || Ask(Loc.F("other_device_confirm", Name(other), Name(device)));
+            return Ask(Loc.F("other_device_confirm", Name(insteadOf), Name(device)));
         }
 
         // ------------------------------------------------------------------ summary and notification
@@ -576,7 +581,7 @@ namespace IpaToolGui
         /// <summary>One line for installations and one for plain downloads. Cancelled ones don't count: the user knows about them.</summary>
         internal static string EndedText(IEnumerable<DownloadJob> jobs)
         {
-            var ended = jobs.Where(j => j.State != JobState.Cancelled && j.Install != InstallState.Cancelled)
+            var ended = jobs.Where(j => !j.IsCancelled)
                 .ToLookup(j => j.InstallWhenDone || j.Install != InstallState.None);
             return string.Join(Environment.NewLine, new[] { true, false }.Where(installs => ended[installs].Any())
                 .Select(installs => Loc.F(installs ? "notify_installed" : "notify_downloaded", ended[installs].Count(j => j.Succeeded), ended[installs].Count())));
@@ -584,6 +589,9 @@ namespace IpaToolGui
 
         /// <summary>The result of its installation will be in the summary, so there is no message about it now.</summary>
         private bool InBatch(DownloadJob job) => !SummaryShown && _batch.Count >= 2 && _batch.Contains(job);
+
+        /// <summary>What "Retry failed" starts again: not what was cancelled, nor what is being tried again from its own row.</summary>
+        private DownloadJob[] Retryable => _batch.Where(j => !j.Succeeded && !j.CanCancel && !j.IsCancelled).ToArray();
 
         /// <summary>Shows the summary once every job of the batch has ended, and keeps it right when some are tried again one by one.</summary>
         private void UpdateBatchBanner()
@@ -601,8 +609,9 @@ namespace IpaToolGui
             var reasons = failed.GroupBy(j => j.StatusText.Split('\n')[0].Trim()).OrderByDescending(g => g.Count())
                 .Select(g => "•  " + string.Join(", ", g.Take(4).Select(j => j.App.DisplayName)) + (g.Count() > 4 ? "…" : "") + ": " + g.Key);
             BatchText.Text = string.Join(Environment.NewLine, new[] { result }.Concat(reasons));
-            BatchRetry.Content = Loc.F("batch_retry", failed.Count);
-            BatchRetry.Visibility = failed.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            var retry = Retryable.Length;
+            BatchRetry.Content = Loc.F("batch_retry", retry);
+            BatchRetry.Visibility = retry > 0 ? Visibility.Visible : Visibility.Collapsed;
             if (!SummaryShown && NavDownloads.IsChecked != true) ShowToast(result, failed.Count > 0 ? ToastKind.Warning : ToastKind.Success);
             BatchBanner.Visibility = Visibility.Visible;
             if (failed.Count == 0 && !active) _batch.Clear();
@@ -612,7 +621,7 @@ namespace IpaToolGui
         {
             if (!RequireDevice()) return;
             var device = _device;
-            var failed = _batch.Where(j => !j.Succeeded && !j.CanCancel).ToArray(); // not the ones retried from their own row
+            var failed = Retryable;
             if (!MayUse(device, failed)) return;
             StartBatch(failed.ToList());
             foreach (var job in failed) job.Target = device;

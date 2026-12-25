@@ -96,7 +96,7 @@ Step-by-step guide, uninstalling and troubleshooting: **[docs/INSTALL.md](docs/I
 
 - Windows 10 (1903 or later) or Windows 11, x64 or ARM64. .NET Framework 4.8 is already part of Windows.
 - An Apple ID that has used the App Store before.
-- To install on an iPhone or iPad: [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) or iTunes, for Apple's USB driver.
+- To install on an iPhone or iPad: [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) or iTunes, for Apple's USB driver. On an ARM64 PC this needs Windows 11.
 - Access to `github.com`, `itunes.apple.com` and Apple's App Store servers.
 
 ## FAQ

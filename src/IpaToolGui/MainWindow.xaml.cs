@@ -73,6 +73,8 @@ namespace IpaToolGui
         private CancellationTokenSource _loginCts;
         private CancellationTokenSource _versionsCts;
         private AppItem _versionsApp;
+        /// <summary>The device the list of versions was opened for.</summary>
+        private DeviceInfo _versionsDevice;
         private AppItem _detailApp;
         private ReleaseInfo _guiRelease;
 
@@ -1332,6 +1334,7 @@ namespace IpaToolGui
             var ct = _versionsCts.Token;
 
             _versionsApp = app;
+            _versionsDevice = _device;
             _versions.Clear();
             VersionsAppName.Text = $"{app.DisplayName}  ·  {app.BundleText}";
             SetVersionsInfo(() => Loc.T("versions_loading"));
@@ -1427,8 +1430,20 @@ namespace IpaToolGui
             if (!((sender as FrameworkElement)?.Tag is VersionItem v) || _versionsApp == null) return;
             var id = v.IsLatest ? null : v.Id;
             var label = v.IsLatest ? Loc.F("version_latest_prefix", v.Label) : v.Label;
-            if (VersionsInstallCheck.IsChecked == true) InstallApp(_versionsApp, id, label); // says so if the device is gone by now
-            else EnqueueDownload(_versionsApp, id, label);
+            if (VersionsInstallCheck.IsChecked != true)
+            {
+                EnqueueDownload(_versionsApp, id, label);
+                return;
+            }
+
+            // Another device may be in use by now, and again after the question.
+            while (_device != null && _device.Udid != _versionsDevice.Udid)
+            {
+                var device = _device;
+                if (!MayUse(device, _versionsDevice)) return;
+                _versionsDevice = device;
+            }
+            InstallApp(_versionsApp, id, label); // says so if there is no device any more
         }
 
         private void CloseVersions()

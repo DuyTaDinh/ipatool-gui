@@ -32,7 +32,7 @@
 - 应用通过 USB 数据线，并借助电脑上 Apple 自己的驱动（`127.0.0.1:27015`）与 iPhone 或 iPad 通信。设备的任何信息都不会发送到其他地方。
 - 应用会读取设备的名称、型号、iOS 版本、存储空间，以及已安装 App 的名称、版本和 Bundle ID。这些信息只保留在内存中。
 - 应用只会对设备做一件事：安装或更新你选择的 App。它不会删除 App，也不会读取 App 的数据。
-- 所用工具为 [libimobiledevice](https://libimobiledevice.org) 的 `ideviceinfo` 和 `ideviceinstaller`，由[本仓库的 CI](.github/workflows/device-tools.yml) 从固定版本的源代码构建，在首次需要时从 GitHub Releases 下载，并且只有在 SHA-256 与应用源代码中记录的值一致时才会使用。它们保存在 `%LOCALAPPDATA%\IpaToolGui\device-tools`。
+- 所用工具为 [libimobiledevice](https://libimobiledevice.org) 的 `ideviceinfo` 和 `ideviceinstaller`，由[本仓库的 CI](.github/workflows/device-tools.yml) 从固定版本的源代码构建，在首次需要时从 GitHub Releases 下载，并且只有在下载包的 SHA-256 与应用源代码中记录的值一致时才会安装。它们保存在 `%LOCALAPPDATA%\IpaToolGui\device-tools`。该检查在下载时进行，而不是每次运行时；你自己复制到该文件夹的工具会按原样使用。
 - 如果 IPA 的路径包含这些工具无法读取的字符（例如 `Nguyễn`），应用会在 `%PROGRAMDATA%\IpaToolGui` 中创建一个指向该文件的临时链接（如果文件在其他驱动器上，则为临时副本），只有你的 Windows 账户可以读取，并在安装后删除。
 - **信任此电脑** 是 iOS 的设置：它允许此电脑上的程序与设备通信。如需撤销，请在设备上前往 **设置 → 通用 → 传输或还原 iPhone → 还原 → 还原位置与隐私**。
 

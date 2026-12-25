@@ -173,10 +173,11 @@ namespace IpaToolGui.Tests
 
             if (Batch.Count == 1) return "a summary about one app";
             var retry = Named<Button>("BatchRetry");
-            if (retry.Visibility == Visibility.Visible && failed.Count == 0) return "a retry button that does nothing";
+            var retryable = failed.Count(j => !j.IsCancelled);
+            if (retry.Visibility == Visibility.Visible && retryable == 0) return "a retry button that does nothing";
             if (Batch.Count == 0 || Flag("_installing") || Flag("_queueRunning")) return null; // reported as a success, or not up to date yet
             if (!Named<TextBlock>("BatchText").Text.StartsWith($"{Batch.Count - failed.Count} of {Batch.Count} ")) return "wrong numbers in the summary";
-            return (string)retry.Content == $"Retry failed ({failed.Count})" ? null : "a wrong number on the retry button";
+            return (string)retry.Content == $"Retry failed ({retryable})" ? null : "a wrong number on the retry button";
         }
 
         private void Check()

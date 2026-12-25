@@ -74,7 +74,7 @@
   "purchases_title": "已购项目",
   "purchases_subtitle": "此 Apple ID 下载或购买过的 App。随时重新下载 IPA，即使 App 已从商店下架。",
   "purchases_load": "刷新",
-  "purchases_filter_placeholder": "按名称、开发者、Bundle ID 或 App ID 筛选",
+  "purchases_filter_placeholder": "按名称、开发者或 ID 筛选",
   "purchases_count": "{0} 个 App · 更新于 {1}",
   "purchases_loading": "正在加载 {0}/{1}...",
   "purchases_signed_out_title": "登录后查看你的 App",

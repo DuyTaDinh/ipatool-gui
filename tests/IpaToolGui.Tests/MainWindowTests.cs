@@ -251,7 +251,28 @@ namespace IpaToolGui.Tests
             }
             Until(() => Named<Border>("BatchBanner").IsVisible, "the summary is shown", AllJobs);
             StringAssert.StartsWith(Text("BatchText"), "1 of 2 ");
-            Assert.AreEqual("Retry failed (1)", Get(() => (string)Named<Button>("BatchRetry").Content));
+            Assert.IsFalse(Visible("BatchRetry"), "the user didn't want it");
+        }
+
+        [TestMethod]
+        public void Retry_failed_leaves_out_what_was_cancelled()
+        {
+            DownloadJob cancelled;
+            using (new Hold("hold-copy"))
+            {
+                Install("Beta", "Gamma", "Theta");
+                Until(() => Jobs.Any() && Job("Gamma").State == JobState.Failed && Jobs.Any(j => j.Install == InstallState.Running) && Jobs.Any(j => j.Install == InstallState.Waiting),
+                    "one failed, one is being copied and one waits", AllJobs);
+                cancelled = Get(() => Jobs.Single(j => j.Install == InstallState.Waiting));
+                Do(() => Invoke("JobCancel_Click", new Button { Tag = cancelled }, null));
+            }
+            var summary = Summary();
+            StringAssert.StartsWith(summary, "1 of 3 ");
+            StringAssert.Contains(summary, cancelled.App.DisplayName, "it isn't kept secret");
+            Assert.AreEqual("Retry failed (1)", RetryLabel);
+            Click("BatchRetry");
+            Until(() => Jobs.All(j => !j.CanCancel), "Gamma failed again", AllJobs);
+            Assert.AreEqual(InstallState.Cancelled, Get(() => cancelled.Install));
         }
 
         [TestMethod]
@@ -463,6 +484,29 @@ namespace IpaToolGui.Tests
                 return true;
             }, "a page is opened two minutes later");
             Until(() => App("Beta").OnDevice != null, "the new app is noticed");
+        }
+
+        [TestMethod]
+        public void A_version_chosen_for_one_phone_does_not_go_to_another_without_asking()
+        {
+            Do(() => Invoke("OpenVersionsAsync", App("Theta")));
+            Until(() => ((IEnumerable<VersionItem>)Field("_versions")).Any(), "the versions are listed");
+            Plug(PhoneB);
+            void Choose() => Do(() => Invoke("VersionDownload_Click", new Button { Tag = ((IEnumerable<VersionItem>)Field("_versions")).First() }, null));
+
+            var asked = Get(() => Questions.Count);
+            UiHost.Answer = false;
+            try { Choose(); }
+            finally { UiHost.Answer = true; }
+            Assert.AreEqual(asked + 1, Get(() => Questions.Count));
+            StringAssert.StartsWith(Get(() => Questions.Last()), "This was meant for Demo’s iPhone (iPhone 15), but the app is now using Second iPhone (iPhone 15).");
+            Assert.AreEqual(0, Get(() => Jobs.Count()), Get(AllJobs));
+
+            Choose();
+            Choose(); // the answer counts for this list
+            Assert.AreEqual(asked + 2, Get(() => Questions.Count));
+            Assert.AreEqual(PhoneB, Get(() => Jobs.Single().Target.Udid));
+            Do(() => Invoke("CloseVersions"));
         }
 
         [TestMethod]

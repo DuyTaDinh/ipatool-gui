@@ -74,7 +74,7 @@
   "purchases_title": "보유한 앱",
   "purchases_subtitle": "이 Apple ID로 다운로드하거나 구입한 앱입니다. 스토어에서 내려간 앱도 언제든지 IPA를 다시 받을 수 있습니다.",
   "purchases_load": "새로 고침",
-  "purchases_filter_placeholder": "이름, 개발자, 번들 ID 또는 App ID로 필터링",
+  "purchases_filter_placeholder": "이름, 개발자 또는 ID로 필터링",
   "purchases_count": "앱 {0}개 · 업데이트 {1}",
   "purchases_loading": "{1}개 중 {0}개 불러오는 중...",
   "purchases_signed_out_title": "로그인하여 내 앱 보기",

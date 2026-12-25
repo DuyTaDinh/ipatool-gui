@@ -74,7 +74,7 @@
   "purchases_title": "App đã sở hữu",
   "purchases_subtitle": "Các app Apple ID này đã từng tải hoặc mua. Tải lại IPA bất kỳ lúc nào, kể cả app đã bị gỡ khỏi Store.",
   "purchases_load": "Làm mới",
-  "purchases_filter_placeholder": "Lọc theo tên, nhà phát triển, bundle ID hoặc App ID",
+  "purchases_filter_placeholder": "Lọc theo tên, hãng hoặc ID",
   "purchases_count": "{0} app · cập nhật {1}",
   "purchases_loading": "Đang tải {0}/{1}...",
   "purchases_signed_out_title": "Đăng nhập để xem app của bạn",

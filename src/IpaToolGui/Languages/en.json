@@ -74,7 +74,7 @@
   "purchases_title": "Owned apps",
   "purchases_subtitle": "Apps this Apple ID has downloaded or bought. Re-download them any time, even apps removed from the Store.",
   "purchases_load": "Refresh",
-  "purchases_filter_placeholder": "Filter by name, developer, bundle ID or App ID",
+  "purchases_filter_placeholder": "Filter by name, developer or ID",
   "purchases_count": "{0} apps · updated {1}",
   "purchases_loading": "Loading {0} of {1}...",
   "purchases_signed_out_title": "Sign in to see your apps",

@@ -96,7 +96,7 @@
 
 - Windows 10 (1903 или новее) или Windows 11, x64 или ARM64. .NET Framework 4.8 уже входит в Windows.
 - Apple ID, с которым уже пользовались App Store.
-- Для установки на iPhone или iPad: [Устройства Apple](https://apps.microsoft.com/detail/9np83lwlpz9k) или iTunes, ради USB-драйвера Apple.
+- Для установки на iPhone или iPad: [Устройства Apple](https://apps.microsoft.com/detail/9np83lwlpz9k) или iTunes, ради USB-драйвера Apple. На компьютере с ARM64 для этого нужна Windows 11.
 - Доступ к `github.com`, `itunes.apple.com` и серверам App Store.
 
 ## Вопросы и ответы
