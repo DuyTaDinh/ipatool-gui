@@ -201,13 +201,7 @@ src/IpaToolGui/
 
 ## 参与贡献
 
-欢迎提交 issue 和 pull request：修复错误、改进界面，尤其欢迎 **翻译**。
-
-- **添加或改进语言：** 将 `src/IpaToolGui/Languages/en.json` 复制为 `<代码>.json`，翻译其中的值（保留 `{0}`、`{1}` 占位符），然后在 `Services/Loc.cs` 的 `Loc.Languages` 中添加该语言，并在 `MainWindow.xaml` 的设置页面中添加一个按钮。所有语言文件的键必须与 `en.json` 一致。
-- **文档：** 每份文档都有英文版（`NAME.md`）、越南语版（`NAME.vi.md`）、简体中文版（`NAME.zh-Hans.md`）和俄语版（`NAME.ru.md`），并在文件开头互相链接。修改其中一个时，请同时更新其他版本。`CHANGELOG.md`、`LICENSE` 和 `THIRD_PARTY_NOTICES.md` 只有英文版。
-- **问题报告：** 使用 [Bug report](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) 模板并附上 **日志**（切勿附上密码）。
-- **ipatool 本身的问题**（命令行也出现同样的错误）：请到 [majd/ipatool](https://github.com/majd/ipatool/issues) 报告。
-- **Pull request：** 确保 `./build.ps1` 和测试都能通过，描述所做的更改，界面改动请附截图。
+欢迎提交 issue 和 pull request：修复错误、改进界面，尤其欢迎 **翻译**。[CONTRIBUTING.zh-Hans.md](CONTRIBUTING.zh-Hans.md) 介绍了如何报告问题、构建和测试应用、添加语言以及提交 pull request。所有参与者都应遵守[行为准则](CODE_OF_CONDUCT.zh-Hans.md)。
 
 ## 许可与致谢
 

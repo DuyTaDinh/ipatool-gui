@@ -200,13 +200,7 @@ src/IpaToolGui/
 
 ## Contributing
 
-Issues and pull requests are welcome: bug fixes, UI polish, and especially **translations**.
-
-- **Add or improve a language:** copy `src/IpaToolGui/Languages/en.json` to `<code>.json`, translate the values (keep `{0}`, `{1}` placeholders), then add the language to `Loc.Languages` in `Services/Loc.cs` and a pill in the Settings page of `MainWindow.xaml`. Every language file must have the same keys as `en.json`.
-- **Documentation:** each document has an English file (`NAME.md`), a Vietnamese one (`NAME.vi.md`), a Simplified Chinese one (`NAME.zh-Hans.md`) and a Russian one (`NAME.ru.md`), linked to each other at the top. Update all of them when you change one. `CHANGELOG.md`, `LICENSE` and `THIRD_PARTY_NOTICES.md` stay English only.
-- **Bug reports:** use the [Bug report](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) template and attach the **Log** (never your password).
-- **Problems in ipatool itself** (the CLI fails the same way): please report them at [majd/ipatool](https://github.com/majd/ipatool/issues).
-- **Pull requests:** make sure `./build.ps1` and the tests succeed, describe the change, and add a screenshot for UI changes.
+Issues and pull requests are welcome: bug fixes, UI polish, and especially **translations**. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to report a bug, build and test the app, add a language and open a pull request. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License & credits
 
