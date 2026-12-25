@@ -202,5 +202,6 @@ Trên Windows, ipatool mã hóa phiên đăng nhập bằng một *keychain pass
 | Đã cắm iPhone mà trang vẫn báo "Cắm iPhone hoặc iPad vào máy" | Cáp chỉ sạc, cắm qua hub, hoặc iPhone đang khoá | Đổi cáp, cắm thẳng vào máy tính và mở khoá iPhone |
 | "iPhone từ chối chữ ký của app" | iPhone đăng nhập Apple ID khác với Apple ID đã tải IPA, hoặc file đã bị sửa | Đăng nhập App Store trên iPhone bằng đúng Apple ID đó |
 | "Phiên bản app này cần hệ điều hành mới hơn" | IPA yêu cầu iOS mới hơn | **Phiên bản cũ** → chọn bản trước đó |
+| "App Store trên iPhone đang cài hoặc cập nhật app này" | iPhone đang tự cập nhật chính app đó | Chờ xong, hoặc huỷ trên iPhone, rồi cài lại |
 
 Vẫn chưa được? Mở tab **Nhật ký → Sao chép** rồi tạo [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) và dán nhật ký vào. Nhật ký đã ẩn mật khẩu, mã 2FA và mã định danh iPhone, nhưng hãy xóa email nếu không muốn công khai.

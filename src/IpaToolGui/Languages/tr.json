@@ -386,6 +386,8 @@
   "dev_err_space": "{0} cihazınızda yeterli boş alan yok.",
   "dev_err_trust": "{0} cihazınızın kilidini açın, sorarsa Güven'e dokunun ve yeniden deneyin.",
   "dev_err_gone": "{0} bağlantısı kesildi. Kabloyu yeniden takıp tekrar deneyin.",
+  "dev_err_busy": "{0} cihazınızdaki App Store bu uygulamayı zaten yüklüyor veya güncelliyor. Bitmesini bekleyin ya da oradan iptal edip yeniden deneyin.",
+  "dev_err_file": "Bu IPA dosyası yok veya bozuk. Uygulamayı yeniden indirin.",
   "dev_err_install": "{0} cihazınız bu uygulamayı yükleyemedi.",
 
   "upd_bad_response": "GitHub'dan geçersiz yanıt.",

@@ -202,5 +202,6 @@ App Store 的 IPA 只能在 **登录了下载所用 Apple ID** 的设备上使�
 | 已连接 iPhone，但页面仍显示“连接你的 iPhone 或 iPad” | 仅充电线缆、使用了集线器，或 iPhone 已锁定 | 换一根线直接连接电脑，并解锁 iPhone |
 | “你的 iPhone 拒绝了该 App 的签名” | iPhone 登录的 Apple ID 与下载 IPA 的不同，或文件被修改过 | 在 iPhone 的 App Store 中登录同一 Apple ID |
 | “此版本的 App 需要比你的 iPhone 更新的系统” | IPA 要求更高版本的 iOS | **历史版本** → 选择更早的版本 |
+| “iPhone 上的 App Store 正在安装或更新此 App” | iPhone 正在自行更新同一个 App | 等待完成，或在 iPhone 上取消，然后重新安装 |
 
 仍未解决？打开 **日志 → 复制**，然后创建一个 [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) 并附上日志。日志已隐藏密码、验证码和 iPhone 标识符，但如果不想公开邮箱，请将其删除。

@@ -65,6 +65,13 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public void A_file_of_an_unknown_app_shows_no_made_up_ID()
+        {
+            Assert.AreEqual("194.7 MB", new DownloadJob(new AppItem { Name = "test" }, null, "194.7 MB").Detail);
+            Assert.AreEqual("a.b  ·  v1", new DownloadJob(new AppItem { BundleId = "a.b" }, null, "v1").Detail);
+        }
+
+        [TestMethod]
         public void A_download_that_will_be_installed_has_not_ended()
         {
             var job = new DownloadJob(new AppItem(), null, "") { State = JobState.Done, InstallWhenDone = true };

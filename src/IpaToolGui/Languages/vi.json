@@ -386,6 +386,8 @@
   "dev_err_space": "{0} không còn đủ dung lượng trống.",
   "dev_err_trust": "Mở khoá {0}, bấm Tin cậy nếu được hỏi rồi thử lại.",
   "dev_err_gone": "{0} đã bị ngắt kết nối. Cắm lại cáp rồi thử lại.",
+  "dev_err_busy": "App Store trên {0} đang cài hoặc cập nhật app này. Chờ xong, hoặc huỷ trên {0}, rồi thử lại.",
+  "dev_err_file": "File IPA này không còn hoặc đã hỏng. Hãy tải lại app.",
   "dev_err_install": "{0} không cài được app này.",
 
   "upd_bad_response": "Phản hồi từ GitHub không hợp lệ.",

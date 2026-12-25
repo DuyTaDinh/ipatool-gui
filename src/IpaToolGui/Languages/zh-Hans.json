@@ -386,6 +386,8 @@
   "dev_err_space": "你的 {0} 可用空间不足。",
   "dev_err_trust": "请解锁你的 {0}，如有提示请点按“信任”，然后重试。",
   "dev_err_gone": "{0} 已断开连接。请重新连接数据线后重试。",
+  "dev_err_busy": "{0} 上的 App Store 正在安装或更新此 App。请等待完成，或在 {0} 上取消，然后重试。",
+  "dev_err_file": "此 IPA 文件不存在或已损坏。请重新下载该 App。",
   "dev_err_install": "你的 {0} 无法安装此 App。",
 
   "upd_bad_response": "GitHub 返回的响应无效。",

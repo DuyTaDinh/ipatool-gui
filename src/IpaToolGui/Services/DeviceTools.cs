@@ -215,7 +215,9 @@ namespace IpaToolGui.Services
         internal static string ErrorKey(string text)
         {
             bool Has(string pattern) => Regex.IsMatch(text ?? "", pattern, RegexOptions.IgnoreCase);
+            if (Has("^ERROR: (zip_open|stat):")) return "dev_err_file";
             if (Has("DeviceOSVersionTooLow")) return "dev_err_os";
+            if (Has("coordinated (app )?install (already )?exists")) return "dev_err_busy"; // the device's own App Store got there first
             if (Has("ApplicationVerificationFailed|MismatchedApplicationIdentifier")) return "dev_err_verify";
             if (Has("IncorrectArchitecture|DeviceFamilyNotSupported|DeviceNotSupportedByThinning")) return "dev_err_unsupported";
             if (Has("Insufficient ?(Storage|Space)|not enough (free )?space|No space left|AFC Write error: 18\\b")) return "dev_err_space";
@@ -291,7 +293,8 @@ namespace IpaToolGui.Services
             // The UDID identifies the phone, so it stays out of the log and messages users paste into bug reports.
             // The tools repeat it in their errors ("No device found with udid ...").
             var udid = args[args.IndexOf("-u") + 1];
-            string Hide(string text) => text.Replace(udid, "••••");
+            // The path from AsciiCopy contains the Windows account's ID.
+            string Hide(string text) => text.Replace(udid, "••••").Replace(WindowsIdentity.GetCurrent().User.Value, "••••");
             if (log) Output?.Invoke("> " + Path.GetFileNameWithoutExtension(exe) + " " + Hide(string.Join(" ", args.Select(IpaTool.Quote))));
 
             var psi = new ProcessStartInfo(Exe(exe), string.Join(" ", args.Select(IpaTool.Quote)))

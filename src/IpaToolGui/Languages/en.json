@@ -386,6 +386,8 @@
   "dev_err_space": "Your {0} doesn't have enough free space.",
   "dev_err_trust": "Unlock your {0}, tap Trust if it asks, then try again.",
   "dev_err_gone": "The {0} was disconnected. Reconnect the cable and try again.",
+  "dev_err_busy": "The App Store on your {0} is already installing or updating this app. Let it finish, or cancel it there, then try again.",
+  "dev_err_file": "This IPA file is missing or damaged. Download the app again.",
   "dev_err_install": "Your {0} couldn't install this app.",
 
   "upd_bad_response": "Invalid response from GitHub.",

@@ -53,6 +53,7 @@ namespace IpaToolGui.Tests
             Assert.AreEqual(DeviceStatus.Ready, status);
             Assert.AreEqual("Demo’s iPhone", info.Name);
             Assert.AreEqual("iPhone 15", DeviceModels.Name(info.ProductType));
+            Assert.AreEqual("iPad (A16)", DeviceModels.Name("iPad15,7"));
             Assert.AreEqual("18.2", info.OsVersion);
             Assert.AreEqual(41200000000, info.DiskFree);
         }
@@ -84,9 +85,13 @@ namespace IpaToolGui.Tests
         public async Task Installs_from_a_non_ascii_path_and_reports_progress()
         {
             var seen = new List<int>();
+            var log = new List<string>();
+            _tools.Output += l => { lock (log) log.Add(l); };
             var r = await _tools.InstallAsync(Udid, Ipa("ứng dụng.ipa"), false, p => { lock (seen) seen.Add(p); }, CancellationToken.None);
             Assert.IsTrue(r.Ok, r.Detail);
             CollectionAssert.IsSubsetOf(new[] { -1, 5, 90 }, seen);
+            Assert.IsTrue(log.Any(l => l.Contains("ProgramData")), "it was installed through a link");
+            Assert.IsFalse(log.Any(l => l.Contains(System.Security.Principal.WindowsIdentity.GetCurrent().User.Value)), "the log must not show the Windows account");
         }
 
         [TestMethod]
@@ -101,7 +106,7 @@ namespace IpaToolGui.Tests
         public async Task A_file_name_does_not_decide_what_an_error_means()
         {
             var r = await _tools.InstallAsync(Udid, @"C:\not there\com.sixdays.trust_1_1.0.ipa", false, null, CancellationToken.None);
-            Assert.AreEqual("dev_err_install", r.ErrorKey);
+            Assert.AreEqual("dev_err_file", r.ErrorKey);
             StringAssert.Contains(r.Detail, "trust"); // the detail still shows which file
         }
 
@@ -150,6 +155,7 @@ namespace IpaToolGui.Tests
         [DataRow("ERROR: Could not connect to lockdownd: Pairing dialog response pending (-19)", "dev_err_trust")]
         [DataRow("ERROR: Could not connect to lockdownd: SSL error (-5)", "dev_err_install")] // nothing to tap: show the error
         [DataRow("ERROR: Could not connect to lockdownd: Mux error (-8)", "dev_err_gone")]
+        [DataRow("ERROR: Upgrade failed. Got error \"APIInternalError\" with code 0x00000000: Error Domain=IXErrorDomain Code=46 \"A coordinated app install already exists for [com.google.Gmail/...] with scope IXCoordinatorScopeGlobal (creator App Store)", "dev_err_busy")]
         [DataRow("AFC Write error: 18", "dev_err_space")]
         [DataRow("AFC Write error: 1", "dev_err_gone")]
         [DataRow("AFC Write error: 32", "dev_err_gone")]

@@ -516,6 +516,7 @@ namespace IpaToolGui
         private void InstallFailed(DownloadJob job, string key, string detail)
         {
             job.Install = InstallState.Failed;
+            if (detail?.Length > 300) detail = detail.Substring(0, 300) + "…"; // iOS can return a whole paragraph; the log has all of it
             job.StatusText = Loc.F(key, job.Target.Kind) + (string.IsNullOrEmpty(detail) ? "" : Environment.NewLine + Loc.F("err_details", detail));
             if (!InBatch(job)) ShowToast(Loc.F("toast_install_failed", job.App.DisplayName), ToastKind.Error);
         }

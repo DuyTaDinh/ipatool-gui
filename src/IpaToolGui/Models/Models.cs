@@ -225,7 +225,8 @@ namespace IpaToolGui.Models
         public string VersionId { get; }
         public string VersionLabel { get; }
         public CancellationTokenSource Cts { get; set; }
-        public string Detail => $"{App.BundleText}  ·  {VersionLabel}";
+        /// <summary>A dropped file whose name doesn't say which app it is has no ID to show.</summary>
+        public string Detail => App.HasBundle || App.Id > 0 ? $"{App.BundleText}  ·  {VersionLabel}" : VersionLabel;
 
         private JobState _state;
         public JobState State

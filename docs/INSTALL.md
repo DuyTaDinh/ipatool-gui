@@ -202,5 +202,6 @@ On Windows, ipatool encrypts its session with a *keychain passphrase*. The app g
 | The iPhone is connected but the page still says "Connect your iPhone" | A charge-only cable, a hub, or a locked iPhone | Try another cable directly on the PC and unlock the iPhone |
 | "Your iPhone refused the app's signature" | The iPhone is signed in with another Apple ID than the one that downloaded the IPA, or the file was changed | Sign in to the App Store on the iPhone with the same Apple ID |
 | "This version of the app needs a newer system" | The IPA requires a newer iOS | **Older versions** → pick an earlier one |
+| "The App Store on your iPhone is already installing or updating this app" | The iPhone is updating the same app by itself | Wait until it is done, or cancel it on the iPhone, then install again |
 
 Still stuck? Open **Log → Copy** and create an [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) with the log. Passwords, 2FA codes and your iPhone's ID are hidden, but remove your email if you don't want it public.
