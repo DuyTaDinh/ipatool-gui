@@ -244,7 +244,7 @@
   "session_title": "会话与安全",
   "session_hint": "ipatool 将第一个 Apple ID 的加密会话保存在 %USERPROFILE%\\.ipatool 中，终端也可以使用。其他每个 Apple ID 在本应用的数据中都有自己的文件夹和密钥。密钥（keychain passphrase）随机生成，并使用 Windows DPAPI 保护：只有当前 Windows 账户可以读取。",
   "session_copy": "复制密码短语",
-  "session_copy_tooltip": "用于在命令行中以相同会话运行 ipatool",
+  "session_copy_tooltip": "用于在命令行中以第一个 Apple ID 的会话运行 ipatool",
   "session_other": "使用其他密码短语...",
   "session_reset": "重置会话",
   "session_pass_label": "你之前在 ipatool 命令行中使用的密码短语",

@@ -40,6 +40,7 @@ namespace IpaToolGui
             try { _showWindow = new EventWaitHandle(false, EventResetMode.AutoReset, name, out first); }
             catch (UnauthorizedAccessException)
             {
+                Loc.Instance.SetLanguage(AppSettings.Load().Language); // the window does this, and there is none
                 MessageBox.Show(Loc.T("already_running"), "IPA Tool GUI", MessageBoxButton.OK, MessageBoxImage.Information);
                 return true;
             }

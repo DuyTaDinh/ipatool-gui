@@ -244,7 +244,7 @@
   "session_title": "Session & security",
   "session_hint": "ipatool stores the encrypted session of your first Apple ID in %USERPROFILE%\\.ipatool, which a terminal can use too. Every other Apple ID has its own folder in this app's data, with its own key. The keys (keychain passphrases) are random and protected with Windows DPAPI: only this Windows account can read them.",
   "session_copy": "Copy passphrase",
-  "session_copy_tooltip": "To run ipatool from the command line with the same session",
+  "session_copy_tooltip": "To run ipatool from the command line with the session of your first Apple ID",
   "session_other": "Use another passphrase...",
   "session_reset": "Reset session",
   "session_pass_label": "The passphrase you used with the ipatool CLI before",

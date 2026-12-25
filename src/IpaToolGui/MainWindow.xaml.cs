@@ -1279,7 +1279,15 @@ namespace IpaToolGui
                     dup.InstallWhenDone = true;
                     dup.Target = _device;
                 }
-                ShowToast(Loc.F("toast_in_queue", app.DisplayName), ToastKind.Info);
+                var stuck = WaitsForSignIn(dup) && !SameEmail(dup.Account, _accountEmail);
+                if (stuck)
+                {
+                    // Asked for again with an Apple ID that can get it now. Not a second job: both would write the same file.
+                    dup.Account = _accountEmail;
+                    UpdateWaitingJobs();
+                    _ = ProcessQueueAsync();
+                }
+                ShowToast(Loc.F(stuck ? "toast_queued" : "toast_in_queue", app.DisplayName), ToastKind.Info);
                 return dup;
             }
 
@@ -1305,7 +1313,12 @@ namespace IpaToolGui
                     var job = _jobs.LastOrDefault(j => j.State == JobState.Queued && !WaitsForSignIn(j)); // oldest first
                     if (job == null) break;
                     await RunJobAsync(job);
-                    if (job.State == JobState.Queued) continue; // it has to wait for a sign-in
+                    if (job.State == JobState.Queued) // it has to wait for a sign-in
+                    {
+                        if (_batch.Contains(job)) UpdateBatchBanner();
+                        ReportWhenIdle();
+                        continue;
+                    }
                     if (job.State != JobState.Done || !job.InstallWhenDone) JobEnded(job);
                     else if (job.IsIpa) QueueInstall(job, job.Target);
                     else
@@ -1380,7 +1393,7 @@ namespace IpaToolGui
                 job.OutputPath = WithBundlePrefix(done.Str("output"), job.App);
                 job.FileVersion = IpaFileName.Match(Path.GetFileName(job.OutputPath) ?? "") is Match m && m.Success ? m.Groups[3].Value : null;
                 UpdateJobDevice(job);
-                foreach (var old in _jobs.Where(j => j != job && string.Equals(j.OutputPath, job.OutputPath, StringComparison.OrdinalIgnoreCase)))
+                foreach (var old in _jobs.Where(j => j != job && j.State == JobState.Done && string.Equals(j.OutputPath, job.OutputPath, StringComparison.OrdinalIgnoreCase)))
                 {
                     old.Account = job.Account; // its file has just been replaced
                     old.Refused = old.WrongAccount = false;
@@ -1511,6 +1524,11 @@ namespace IpaToolGui
             foreach (var job in jobs)
             {
                 if (_accounts.Find(job.Account) == null) job.Account = _accountEmail; // signed out since, and the user asked for it again
+                if (job.State == JobState.Done)
+                {
+                    _dismissedFiles.Remove(job.OutputPath ?? ""); // the file stays, and is listed by itself again
+                    job.OutputPath = job.FileVersion = null;
+                }
                 job.Install = InstallState.None;
                 job.State = JobState.Queued;
                 job.Indeterminate = true;

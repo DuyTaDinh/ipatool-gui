@@ -244,7 +244,7 @@
   "session_title": "Phiên đăng nhập & bảo mật",
   "session_hint": "ipatool lưu phiên đã mã hóa của Apple ID đầu tiên trong %USERPROFILE%\\.ipatool, terminal cũng dùng được phiên này. Mỗi Apple ID khác có thư mục và khóa riêng trong dữ liệu của app. Các khóa (keychain passphrase) được tạo ngẫu nhiên và cất bằng Windows DPAPI: chỉ tài khoản Windows này đọc được.",
   "session_copy": "Sao chép passphrase",
-  "session_copy_tooltip": "Dùng khi muốn chạy ipatool bằng dòng lệnh với cùng phiên đăng nhập",
+  "session_copy_tooltip": "Dùng khi muốn chạy ipatool bằng dòng lệnh với phiên của Apple ID đầu tiên",
   "session_other": "Dùng passphrase khác...",
   "session_reset": "Đặt lại phiên đăng nhập",
   "session_pass_label": "Passphrase bạn đã dùng với ipatool CLI trước đây",

@@ -23,7 +23,8 @@ using System.Threading;
 /// ipatool keeps its session like the real one, in HOMEDRIVE + HOMEPATH\.ipatool, but only when that is inside the folder
 /// above the exe. Started by hand it is always signed in and never touches the real session. Signing in: the password
 /// "wrong" is refused, an email that starts with "2fa" needs a code, and "alias-x@y" turns out to be x@y. A file named
-/// expired-EMAIL ends the session of that Apple ID; a file named ignore-home makes it use one folder for everybody.
+/// expired-EMAIL ends the session of that Apple ID, a fourth line "dead" in a session file only that session; a file named
+/// ignore-home makes it use one folder for everybody.
 ///
 /// A phone remembers what was installed on it in phone-UDID.txt, next to fake-apps.txt.
 /// </summary>
@@ -171,7 +172,10 @@ internal static class Program
                     (Environment.GetEnvironmentVariable("XDG_STATE_HOME") != null ? " XDG" : "") + "\n");
             if (args[0] == "auth") return Auth(args, session);
             if (!File.Exists(session)) return Error(NoSession);
-            me = File.ReadAllLines(session)[1];
+            var lines = File.ReadAllLines(session);
+            if (lines[2] != "*" && lines[2] != After(args, "--keychain-passphrase")) return Error("failed to get account: failed to get item: aes.KeyUnwrap(): integrity check failed.");
+            if (lines.Length > 3 && args[0] != "search") return Error("invalid credentials");
+            me = lines[1];
             if (args[0] != "search" && File.Exists(DataFile("expired-" + me))) return Error("auth code is required");
         }
 

@@ -244,7 +244,7 @@
   "session_title": "Oturum ve güvenlik",
   "session_hint": "ipatool, ilk Apple ID'nizin şifrelenmiş oturumunu %USERPROFILE%\\.ipatool içinde saklar; bu oturumu terminal de kullanabilir. Diğer her Apple ID'nin uygulama verilerinde kendi klasörü ve anahtarı vardır. Anahtarlar (keychain passphrase) rastgele oluşturulur ve Windows DPAPI ile korunur: yalnızca bu Windows hesabı okuyabilir.",
   "session_copy": "Parolayı kopyala",
-  "session_copy_tooltip": "ipatool'u komut satırından aynı oturumla çalıştırmak için",
+  "session_copy_tooltip": "ipatool'u komut satırından ilk Apple ID'nizin oturumuyla çalıştırmak için",
   "session_other": "Başka bir parola kullan...",
   "session_reset": "Oturumu sıfırla",
   "session_pass_label": "Daha önce ipatool CLI ile kullandığınız parola",

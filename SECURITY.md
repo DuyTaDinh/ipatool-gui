@@ -21,7 +21,7 @@ Based on the [majd/ipatool](https://github.com/majd/ipatool) 2.8.x source. Since
 |---|---|---|
 | `github.com` → `release-assets.githubusercontent.com` | First sign-in | Downloads the Unicorn 2.1.4 emulator (`unicorn-engine/unicorn` releases), cached in `%LOCALAPPDATA%\ipatool\unicorn`. |
 | `updates.cdn-apple.com` (Apple CDN, may be served by Akamai) | First sign-in | Downloads part of a macOS restore image to extract a few Apple frameworks, checked against pinned hashes. Cached in `%LOCALAPPDATA%\ipatool\sap`. |
-| `gsa.apple.com` | Virtual device setup | Provisions the virtual device with Apple, saved in `%USERPROFILE%\.ipatool\anisette-v4`. |
+| `gsa.apple.com` | Virtual device setup | Provisions the virtual device with Apple, saved as `anisette-v4` next to the session of that Apple ID. |
 | `auth.itunes.apple.com`, `*.itunes.apple.com`, `apps.apple.com` | Sign-in, search, purchase, download | Sends the Apple ID, password and 2FA code; receives the session, app metadata and IPA files. |
 
 The password only goes to Apple's servers. GitHub is only used to download a public library. In some regions `github.com` resolves to Microsoft Azure addresses (e.g. `57.155.x.x`); check them against GitHub's published ranges at <https://api.github.com/meta>.

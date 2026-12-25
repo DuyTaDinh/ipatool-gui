@@ -50,12 +50,45 @@ namespace IpaToolGui
             _lostFoldersChecked = true;
 
             await CheckDefaultAsync();
-            foreach (var account in _accounts.All.Where(a => !a.IsDefault).ToList()) await CheckAccountAsync(account);
-            foreach (var account in lost) await RecoverAsync(account);
+            var added = _accounts.All.Where(a => !a.IsDefault).ToList();
+            if (added.Count + lost.Count > 0 && await FolderProblemAsync() is string problem)
+            {
+                // What it says about an account would be about the first one. Nothing may be changed on its word.
+                if (problem == FolderIgnored) foreach (var account in added) account.Expired = true;
+                AppendLog(Errors.Friendly(problem));
+                ShowToast(Errors.Friendly(problem), ToastKind.Error);
+            }
+            else
+            {
+                foreach (var account in added) await CheckAccountAsync(account);
+                foreach (var account in lost) await RecoverAsync(account);
+            }
 
             SaveAccounts();
+            UseCountry(_accounts.Active?.Country); // the account in use can have been replaced
             UpdateAccountUi();
             _ = ProcessQueueAsync();
+        }
+
+        private const string FolderIgnored = "ipatool ignored the folder of this account";
+
+        /// <summary>
+        /// Tries an empty folder: null when this ipatool uses the folder it is given, otherwise what is wrong. One that
+        /// doesn't would read, replace or remove the session of the first account instead. The folder of a saved account
+        /// can't tell, because it has been used before.
+        /// </summary>
+        private async Task<string> FolderProblemAsync()
+        {
+            var probe = Account.NewFolder();
+            try
+            {
+                probe.Prepare();
+                var r = await _tool.AuthInfo(probe);
+                if (!r.Ok && !Errors.IsNotLoggedIn(r.Error)) return r.Error;
+                return !r.Ok && Directory.Exists(Path.GetDirectoryName(probe.SessionFile)) ? null : FolderIgnored;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return ex.Message; }
+            finally { AccountStore.TryDelete(probe); }
         }
 
         private static string EmailIn(ToolResult r) => r.Ok ? r.Last("email")?.Str("email") : null;
@@ -101,13 +134,7 @@ namespace IpaToolGui
                 account.Name = r.Last("email").Str("name");
                 account.Expired = false;
             }
-            else if (email != null)
-            {
-                // Not this account's session: an ipatool that ignores the folder. Nothing may be changed on its word.
-                account.Expired = true;
-                AppendLog(Loc.T("err_ipatool_shared"));
-            }
-            else if (Errors.IsNotLoggedIn(r.Error)) account.Expired = true;
+            else if (email != null || Errors.IsNotLoggedIn(r.Error)) account.Expired = true;
         }
 
         /// <summary>A folder with a session that accounts.json doesn't know, because that file was lost or never written.</summary>
@@ -116,9 +143,9 @@ namespace IpaToolGui
             var r = await _tool.AuthInfo(account);
             var email = EmailIn(r);
             if (string.IsNullOrEmpty(email)) return;
-            if (_accounts.Find(email) is Account saved)
+            if (_accounts.Find(email) != null)
             {
-                if (!saved.IsDefault) AccountStore.TryDelete(account); // a second session of the same Apple ID
+                AccountStore.TryDelete(account); // a second session of the same Apple ID
                 return;
             }
             account.Email = email;
@@ -307,6 +334,7 @@ namespace IpaToolGui
             if (account == _accounts.Active)
             {
                 _purchasesCts?.Cancel();
+                _purchasesFailed = true; // that list can belong to the next account, and is incomplete now
                 CloseVersions();
             }
             account.Expired = true; // nothing starts with it any more
@@ -327,6 +355,18 @@ namespace IpaToolGui
                     UpdateAccountUi();
                     ShowToast(Loc.F("toast_delete_failed", account.Home), ToastKind.Error);
                     return;
+                }
+
+                // Nobody in the list stands for ipatool's own folder, but it can hold a session of the same Apple ID:
+                // from a terminal, or from a sign-in with its phone number. That would bring it back at the next start.
+                if (_accounts.Default == null)
+                {
+                    var own = new Account();
+                    if (SameEmail(EmailIn(await _tool.AuthInfo(own)), account.Email))
+                    {
+                        var r = await _tool.Revoke(own);
+                        if (!r.Ok) warning = r.Error;
+                    }
                 }
             }
 
@@ -512,20 +552,13 @@ namespace IpaToolGui
         private async Task<ToolResult> SignInAsync(Account account, string email, string password, string code, CancellationToken ct)
         {
             ToolResult Failed(string error) => new ToolResult { ExitCode = -1, Account = account, PlainOutput = { error } };
-            const string ignored = "ipatool ignored the folder of this account";
-
             if (account.IsDefault) return await _tool.Login(account, email, password, code, ct);
             try { account.Prepare(); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return Failed(ex.Message); }
 
-            var before = await _tool.AuthInfo(account);
+            var problem = await FolderProblemAsync();
             if (ct.IsCancellationRequested) return new ToolResult { Cancelled = true, Account = account };
-            if (before.Ok ? !SameEmail(EmailIn(before), account.Email) : Errors.IsNotLoggedIn(before.Error) && !Directory.Exists(Path.GetDirectoryName(account.SessionFile)))
-                return Failed(ignored);
-            if (!before.Ok && !Errors.IsNotLoggedIn(before.Error)) return before;
-
-            var r = await _tool.Login(account, email, password, code, ct);
-            return r.Ok && !r.HasMessage("2FA code is required") && !File.Exists(account.SessionFile) ? Failed(ignored) : r;
+            return problem != null ? Failed(problem) : await _tool.Login(account, email, password, code, ct);
         }
 
         /// <summary>
@@ -538,13 +571,11 @@ namespace IpaToolGui
             if (_accounts.Find(email) is Account known && known != target)
             {
                 if (_accounts.All.Contains(target)) _accounts.Remove(target);
-                var spare = target;
-                if (known.Expired)
-                {
-                    spare = new Account { Id = known.Id };
-                    _accounts.Move(known, target.Id);
-                }
-                AccountStore.TryDelete(spare); // the session that works stays; ipatool's own folder is never deleted
+                // The session that was just made is known to work, the saved one isn't: Apple can have ended it.
+                var spare = new Account { Id = known.Id };
+                _accounts.Move(known, target.Id);
+                // Not under a running download; the next start deletes what is left. ipatool's own folder always stays.
+                if (!_jobs.Any(j => j.State == JobState.Running && IsFor(j, known))) AccountStore.TryDelete(spare);
                 target = known;
             }
 

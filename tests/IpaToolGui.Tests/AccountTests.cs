@@ -205,17 +205,32 @@ namespace IpaToolGui.Tests
             Assert.AreSame(two, Get(() => Store.Active));
 
             var id = two.Id;
+            File.AppendAllText(two.SessionFile, "dead\n"); // Apple has ended the session, and nobody has noticed yet
             SignIn("alias-two@example.com"); // Apple says that this is two@example.com
             Assert.AreEqual(2, Get(() => Store.All.Count));
-            CollectionAssert.AreEqual(new[] { id }, Folders, "the session that works stays");
-
-            Do(() => two.Expired = true);
-            SignIn("alias-two@example.com");
-            Assert.AreEqual(2, Get(() => Store.All.Count));
-            Assert.AreNotEqual(id, two.Id, "now the new session is needed");
+            Assert.AreNotEqual(id, two.Id, "the session that was just made is the one that works");
             CollectionAssert.AreEqual(new[] { two.Id }, Folders);
-            Assert.IsFalse(Get(() => two.Expired));
             Assert.AreSame(two, Get(() => Store.Active));
+            Until(() => Named<Button>("PurchaseLoadButton").IsEnabled, "its apps are loaded");
+            Assert.IsFalse(Get(() => two.Expired));
+        }
+
+        [TestMethod]
+        public void A_download_that_is_running_keeps_its_folder_when_the_session_moves()
+        {
+            var two = SignIn(Two);
+            var old = two.Id;
+            using (new Flagged("hold-download"))
+            {
+                Download("beta", 99000000102);
+                Until(() => JobOf("beta").State == JobState.Running, "Beta is being downloaded", States);
+                SignIn("alias-two@example.com");
+                Assert.AreEqual(2, Folders.Length, "not pulled away under it");
+            }
+            Until(() => JobOf("beta").State == JobState.Done, "Beta is downloaded", States);
+            Assert.IsTrue(Directory.Exists(Path.Combine(AccountsDir, old)));
+            Assert.AreEqual(0, AccountStore.Load().LostFolders().Count(a => a.Id != old), "the next start finds it");
+            Directory.Delete(Path.Combine(AccountsDir, old), true);
         }
 
         [TestMethod]
@@ -274,6 +289,42 @@ namespace IpaToolGui.Tests
             }
             Assert.AreEqual(before, File.ReadAllText(DefaultSession));
             Assert.AreEqual(0, Folders.Length);
+        }
+
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void Signing_in_again_with_such_an_ipatool_keeps_the_first_session(bool atTheCode)
+        {
+            SignIn(Demo, add: false); // a real passphrase, which doesn't open with the key of another account
+            var two = atTheCode ? null : SignIn(Two);
+            var before = File.ReadAllText(DefaultSession);
+            if (atTheCode)
+            {
+                Submit("2fa@example.com");
+                Until(() => Named<StackPanel>("Login2faPanel").IsVisible, "the code is asked for");
+            }
+            using (new Flagged("ignore-home")) // ipatool has been updated
+            {
+                if (atTheCode)
+                {
+                    Do(() => Named<TextBox>("Login2faCode").Text = "123456");
+                    Click("LoginSubmit");
+                }
+                else
+                {
+                    Refresh();
+                    StringAssert.StartsWith(Text("ToastText"), "This version of ipatool doesn't keep several Apple IDs apart");
+                    Assert.IsTrue(Get(() => two.Expired));
+                    Submit(Two);
+                }
+                StringAssert.StartsWith(LoginError(), "This version of ipatool doesn't keep several Apple IDs apart");
+                Do(() => Invoke("LoginClose_Click", null, null));
+            }
+            Assert.AreEqual(before, File.ReadAllText(DefaultSession));
+            if (two == null) return;
+            Refresh();
+            Assert.IsFalse(Get(() => two.Expired), "it works again with the next ipatool");
         }
 
         [TestMethod]
@@ -362,6 +413,105 @@ namespace IpaToolGui.Tests
             Click("LoginSubmit");
             Until(() => JobOf("theta").State == JobState.Done, "Theta goes on", States);
             Assert.AreEqual(Demo, Text("AccountEmail"), "the Apple ID in use is still the same");
+        }
+
+        [TestMethod]
+        public void An_app_that_waits_for_a_sign_in_can_be_had_with_another_Apple_ID()
+        {
+            SignIn(Two);
+            Use(Demo);
+            using (new Flagged("expired-" + Demo))
+            {
+                Download("beta", 99000000102);
+                Until(() => JobOf("beta").State == JobState.Queued && Store.Active.Expired, "it waits", States);
+                Use(Two);
+                Do(() => Invoke("InstallApp", new AppItem { Id = 99000000102, BundleId = "com.example.beta", Name = "Beta", Version = "1.0" }, null, null));
+                Until(() => JobOf("beta").Install == InstallState.Done && !Flag("_installing"), "the other Apple ID gets it", States);
+                Assert.AreEqual(1, Get(() => Jobs.Count()), "one job for one file");
+                Assert.AreEqual(Two, JobOf("beta").Account);
+            }
+        }
+
+        [TestMethod]
+        public void Signing_out_the_last_Apple_ID_clears_its_apps()
+        {
+            Assert.AreEqual(8, Get(() => Owned.Count()));
+            SignOut(Get(() => Store.Active));
+            Assert.AreEqual(0, Get(() => Owned.Count()));
+            Assert.AreEqual("Not signed in", Text("AccountName"));
+        }
+
+        [TestMethod]
+        public void Apps_that_wait_for_a_sign_in_do_not_hold_back_the_summary()
+        {
+            SignIn(Two);
+            Until(() => Named<Button>("PurchaseLoadButton").IsEnabled && Owned.Count() == 10, "loaded");
+            Use(Demo);
+            Until(() => Named<Button>("PurchaseLoadButton").IsEnabled, "loaded");
+            using (new Flagged("expired-" + Demo))
+            {
+                Do(() => Invoke("InstallMany", Owned.Where(a => a.Name == "Beta" || a.Name == "Theta").ToList()));
+                Until(() => Named<Border>("BatchBanner").IsVisible, "the summary says that they wait", States);
+                StringAssert.StartsWith(Text("BatchText"), "0 of 2 ");
+                StringAssert.Contains(Text("BatchText"), "Waiting until you sign in to demo@example.com again.");
+                Assert.IsFalse(Visible("BatchRetry"), "there is nothing to retry");
+
+                Click("BatchClose");
+                Use(Two);
+                Do(() => Named<TextBlock>("ToastText").Text = "");
+                Do(() => Invoke("InstallApp", new AppItem { Id = 99000000106, BundleId = "com.example.zeta", Name = "Zeta", Version = "1.0" }, null, null));
+                Until(() => Named<TextBlock>("ToastText").Text == "“Zeta” is now on your iPhone.", "the end of an installation is announced", () => Named<TextBlock>("ToastText").Text);
+                Assert.AreEqual(0, Get(() => ((List<DownloadJob>)Field("_sinceIdle")).Count), "and a notification was due");
+            }
+        }
+
+        [TestMethod]
+        public void Trying_another_Apple_ID_keeps_the_file_that_is_there()
+        {
+            SignIn(Two);
+            Use(Demo);
+            Do(() => Invoke("InstallApp", new AppItem { Id = 99000000202, BundleId = "com.example.signed", Name = "Signed", Version = "1.0" }, null, null));
+            Until(() => JobOf("signed").Install == InstallState.Failed && !Flag("_installing"), "the phone refuses the signature", States);
+            var file = Get(() => JobOf("signed").OutputPath);
+            using (new Flagged("expired-" + Two))
+            {
+                Do(() => Invoke("RetryWith", JobOf("signed"), Store.Find(Two)));
+                Until(() => Store.Find(Two).Expired && JobOf("signed").State == JobState.Queued, "it waits for the other one", States);
+                Do(() => Invoke("LoginClose_Click", null, null));
+                Do(() => Invoke("JobCancel_Click", new Button { Tag = JobOf("signed") }, null));
+            }
+            Open("NavSettings");
+            Open("NavDownloads");
+            Assert.IsTrue(Get(() => Jobs.Any(j => j.OutputPath == file && j.CanInstall)), "the file can still be used: " + Get(States));
+        }
+
+        [TestMethod]
+        public void An_old_version_from_disk_is_not_replaced_by_the_newest_one()
+        {
+            DownloadJob Refused(string version, string account) => new DownloadJob(new AppItem { Id = 1, BundleId = "a.b", Version = "2.0" }, null, "v" + version)
+                { State = JobState.Done, WrongAccount = true, Install = InstallState.Failed, FileVersion = version, Account = account };
+            Assert.IsTrue(Refused("2.0", null).OfferOtherAccount);
+            Assert.IsFalse(Refused("1.0", null).OfferOtherAccount, "its version can't be asked for again");
+            Assert.IsTrue(Refused("1.0", Demo).OfferOtherAccount, "the store's current version was asked for, whatever that is");
+        }
+
+        [TestMethod]
+        public void A_list_that_was_still_loading_is_loaded_again()
+        {
+            SignIn(Two);
+            Until(() => Named<Button>("PurchaseLoadButton").IsEnabled, "loaded");
+            Environment.SetEnvironmentVariable("FAKE_PURCHASES", "250");
+            try
+            {
+                Use(Demo);
+                Do(() => Invoke("LoadPurchasesAsync"));
+                Open("NavSearch");
+                Use(Two);
+                SignOut(Get(() => Store.Find(Two)));
+                Open("NavPurchases");
+                Until(() => Owned.Count() == 260 && Named<Button>("PurchaseLoadButton").IsEnabled, "all apps are listed", () => Owned.Count() + " apps");
+            }
+            finally { Environment.SetEnvironmentVariable("FAKE_PURCHASES", null); }
         }
 
         [TestMethod]
@@ -473,6 +623,38 @@ namespace IpaToolGui.Tests
             Assert.IsTrue(Get(() => Store.Active.IsDefault), "a terminal gets the next one");
         }
 
+        /// <summary>The same Apple ID can also be in ipatool's own folder, where nobody in the list stands for it.</summary>
+        [DataTestMethod]
+        [DataRow("the first one, signed in again with its phone number")]
+        [DataRow("signed in with its phone number after the first one was signed out")]
+        [DataRow("signed in from a terminal")]
+        public void Signing_out_leaves_no_session_of_that_Apple_ID(string how)
+        {
+            var email = Two;
+            if (how.StartsWith("the first"))
+            {
+                email = Demo;
+                Do(() => Store.Active.Expired = true);
+                SignIn("alias-" + Demo, add: false);
+                Assert.IsFalse(Get(() => Store.Find(Demo).IsDefault));
+            }
+            else
+            {
+                SignIn(Two);
+                if (how.EndsWith("terminal")) File.WriteAllLines(DefaultSession, new[] { "Two", Two, "*" });
+                else
+                {
+                    SignOut(Get(() => Store.Default));
+                    SignIn("alias-" + Two);
+                }
+                Refresh();
+            }
+            SignOut(Get(() => Store.Find(email)));
+            Assert.IsFalse(File.Exists(DefaultSession));
+            Refresh();
+            Assert.AreEqual(0, Get(() => Store.All.Count), "it doesn't come back");
+        }
+
         [TestMethod]
         public void Resetting_signs_everybody_out()
         {
@@ -529,9 +711,11 @@ namespace IpaToolGui.Tests
             Assert.AreEqual("three@example.com", Get(() => Store.All.Single().Email));
 
             SignIn(Two);
+            Do(() => { Store.Find(Two).Country = "jp"; Invoke("Use", Store.Default); });
             File.WriteAllLines(DefaultSession, new[] { "Two", Two, "*" }); // now both folders hold the same one
             Refresh();
             Assert.AreEqual(Two, Get(() => Store.All.Single().Email));
+            Assert.AreEqual("jp", Settings.Country, "the one in use brings its country");
             Assert.AreEqual(1, Folders.Length, "its own session stays");
             Assert.IsTrue(File.Exists(DefaultSession));
         }
@@ -554,8 +738,19 @@ namespace IpaToolGui.Tests
                 Assert.AreEqual(two.Id, lost.Single().Id);
                 Assert.AreEqual(File.ReadAllLines(two.SessionFile)[2], lost.Single().ReadPassphrase(), "the folder brings its key");
                 CollectionAssert.AreEquivalent(new[] { two.Id, "not ours" }, Folders);
-                Await(() => Call("RecoverAsync", lost.Single())); // already in the window's list, so it is a duplicate...
-                Assert.AreEqual(2, Get(() => Store.All.Count));
+                Do(() => Store.Remove(two));
+                Await(() => Call("RecoverAsync", lost.Single()));
+                Assert.AreEqual(two.Id, Get(() => Store.Find(Two).Id));
+                Assert.AreEqual("Name of two", Get(() => Store.Find(Two).Name));
+                Assert.IsTrue(File.Exists(two.SessionFile));
+
+                var second = new Account { Id = "0123abcd" }; // what a crash right after signing in again leaves behind
+                second.Prepare();
+                Directory.CreateDirectory(Path.GetDirectoryName(second.SessionFile));
+                File.WriteAllLines(second.SessionFile, new[] { "Two", Two, second.ReadPassphrase() });
+                Await(() => Call("RecoverAsync", second));
+                Assert.IsFalse(Directory.Exists(second.Home), "one session is enough");
+                Assert.IsTrue(File.Exists(two.SessionFile));
             }
             finally
             {

@@ -53,7 +53,7 @@
 | 🛍️ **已购项目** | 你的 Apple ID 下载或购买过的所有 App，包括已从商店下架的 App。列表保存在本机，打开即可查看；支持筛选，并显示哪些 App 在 iPhone 上缺失或需要更新。可选择多个 App 一起下载或安装，或点击 **全部更新**；安装完成后会汇总哪些失败、原因是什么，并可重试。 |
 | ⭐ **收藏** | 在搜索、已购项目或详情页为 App 加星。每个 Apple ID 有独立的列表（保存在本机 `%LOCALAPPDATA%\IpaToolGui\favorites.json`），支持筛选、排序，刷新时会标出新版本。 |
 | 🔐 **多个 Apple ID** | 在侧边栏中切换，无需退出登录。下载会继续使用开始时的 Apple ID；某个 Apple ID 无法获取的 App 可以换另一个再试。支持双重认证。每个会话都已加密，密钥由 Windows DPAPI 保护。 |
-| 🤖 **终端与 AI 代理** | 可选择创建开始菜单快捷方式（在 Windows 搜索中找到应用），并将 ipatool 添加到用户 PATH，让终端或 AI 代理（Claude Code、Codex、Cursor…）使用你在应用中登录的会话运行 `ipatool`。详见[安装指南](docs/INSTALL.zh-Hans.md#11-在-ipatool-命令行中使用同一会话)。 |
+| 🤖 **终端与 AI 代理** | 可选择创建开始菜单快捷方式（在 Windows 搜索中找到应用），并将 ipatool 添加到用户 PATH，让终端或 AI 代理（Claude Code、Codex、Cursor…）使用第一个 Apple ID 的会话运行 `ipatool`。详见[安装指南](docs/INSTALL.zh-Hans.md#11-在-ipatool-命令行中使用同一会话)。 |
 | 🎟️ **自动获取许可** | 像在 App Store 中一样，自动“获取”你尚未拥有的免费 App。绝不会购买付费 App。 |
 | 🌐 **6 种语言** | 自动跟随 Windows 语言；可随时切换，无需重启。 |
 | 🌗 **深色 / 浅色 / 跟随系统** | 默认跟随 Windows，包括窗口标题栏。 |

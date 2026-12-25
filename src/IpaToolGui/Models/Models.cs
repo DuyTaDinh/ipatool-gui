@@ -256,7 +256,9 @@ namespace IpaToolGui.Models
         public string Account { get => _account; set { Set(ref _account, value); Raise(nameof(Detail)); } }
         /// <summary>It failed for a reason that another Apple ID may not have: its country, or an app it doesn't own. Set before the state.</summary>
         public bool WrongAccount { get; set; }
-        public bool OfferOtherAccount => WrongAccount && (State == JobState.Failed || Install == InstallState.Failed) && (App.Id > 0 || App.HasBundle);
+        public bool OfferOtherAccount => WrongAccount && (State == JobState.Failed || Install == InstallState.Failed) && (App.Id > 0 || App.HasBundle) &&
+            // A file from an earlier session doesn't say which version ID it was, so only the current version can be had again.
+            (Account != null || AppStatus.CompareVersions(FileVersion, App.LatestVersion) >= 0);
         /// <summary>A device refused the signature: it isn't signed in with the Apple ID that downloaded the file.</summary>
         public bool Refused { get; set; }
 

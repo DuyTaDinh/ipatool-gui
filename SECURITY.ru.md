@@ -21,7 +21,7 @@
 |---|---|---|
 | `github.com` → `release-assets.githubusercontent.com` | Первый вход | Скачивает эмулятор Unicorn 2.1.4 (релизы `unicorn-engine/unicorn`), хранится в `%LOCALAPPDATA%\ipatool\unicorn`. |
 | `updates.cdn-apple.com` (CDN Apple, может обслуживаться Akamai) | Первый вход | Скачивает часть образа восстановления macOS, чтобы извлечь несколько библиотек Apple; они проверяются по заданным хешам. Хранится в `%LOCALAPPDATA%\ipatool\sap`. |
-| `gsa.apple.com` | Создание виртуального устройства | Регистрирует виртуальное устройство в Apple, сохраняется в `%USERPROFILE%\.ipatool\anisette-v4`. |
+| `gsa.apple.com` | Создание виртуального устройства | Регистрирует виртуальное устройство в Apple, сохраняется как `anisette-v4` рядом с сеансом этого Apple ID. |
 | `auth.itunes.apple.com`, `*.itunes.apple.com`, `apps.apple.com` | Вход, поиск, покупка, загрузка | Отправляет Apple ID, пароль и код 2FA; получает сеанс, сведения о приложениях и файлы IPA. |
 
 Пароль отправляется только на серверы Apple. С GitHub лишь скачивается общедоступная библиотека. В некоторых регионах `github.com` ведёт на адреса Microsoft Azure (например, `57.155.x.x`); их можно сверить с диапазонами, которые публикует GitHub: <https://api.github.com/meta>.

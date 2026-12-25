@@ -571,7 +571,15 @@ namespace IpaToolGui
             UpdateDownloadBadge();
             if (!_sinceIdle.Contains(job)) _sinceIdle.Add(job);
             if (_batch.Contains(job)) UpdateBatchBanner();
-            if (_jobs.Any(j => j.CanCancel)) return;
+            ReportWhenIdle();
+        }
+
+        /// <summary>Something goes on without the user. Waiting for a sign-in doesn't count: that can take days.</summary>
+        private bool IsUnderWay(DownloadJob job) => job.CanCancel && !WaitsForSignIn(job);
+
+        private void ReportWhenIdle()
+        {
+            if (_jobs.Any(IsUnderWay)) return;
 
             var text = EndedText(_sinceIdle);
             _sinceIdle.Clear();
@@ -596,8 +604,7 @@ namespace IpaToolGui
         /// <summary>Shows the summary once every job of the batch has ended, and keeps it right when some are tried again one by one.</summary>
         private void UpdateBatchBanner()
         {
-            var active = _batch.Any(j => j.CanCancel);
-            if (active && !SummaryShown) return;
+            if (_batch.Any(IsUnderWay) && !SummaryShown) return;
             if (_batch.Count < 2)
             {
                 _batch.Clear(); // a single job has reported itself
@@ -606,7 +613,7 @@ namespace IpaToolGui
 
             var failed = _batch.Where(j => !j.Succeeded && !j.CanCancel).ToList();
             var result = Loc.F("batch_done", _batch.Count(j => j.Succeeded), _batch.Count);
-            var reasons = failed.GroupBy(j => j.StatusText.Split('\n')[0].Trim()).OrderByDescending(g => g.Count())
+            var reasons = failed.Concat(_batch.Where(WaitsForSignIn)).GroupBy(j => j.StatusText.Split('\n')[0].Trim()).OrderByDescending(g => g.Count())
                 .Select(g => "•  " + string.Join(", ", g.Take(4).Select(j => j.App.DisplayName)) + (g.Count() > 4 ? "…" : "") + ": " + g.Key);
             BatchText.Text = string.Join(Environment.NewLine, new[] { result }.Concat(reasons));
             var retry = Retryable.Length;
@@ -614,7 +621,7 @@ namespace IpaToolGui
             BatchRetry.Visibility = retry > 0 ? Visibility.Visible : Visibility.Collapsed;
             if (!SummaryShown && NavDownloads.IsChecked != true) ShowToast(result, failed.Count > 0 ? ToastKind.Warning : ToastKind.Success);
             BatchBanner.Visibility = Visibility.Visible;
-            if (failed.Count == 0 && !active) _batch.Clear();
+            if (_batch.All(j => j.Succeeded)) _batch.Clear();
         }
 
         private void BatchRetry_Click(object sender, RoutedEventArgs e)

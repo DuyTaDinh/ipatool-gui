@@ -21,7 +21,7 @@
 |---|---|---|
 | `github.com` → `release-assets.githubusercontent.com` | 首次登录 | 下载 Unicorn 2.1.4 模拟器（`unicorn-engine/unicorn` releases），缓存于 `%LOCALAPPDATA%\ipatool\unicorn`。 |
 | `updates.cdn-apple.com`（Apple CDN，可能经由 Akamai） | 首次登录 | 下载 macOS 恢复镜像的一部分以提取几个 Apple 框架，使用前会核对固定的哈希值。缓存于 `%LOCALAPPDATA%\ipatool\sap`。 |
-| `gsa.apple.com` | 创建虚拟设备时 | 向 Apple 注册虚拟设备，结果保存在 `%USERPROFILE%\.ipatool\anisette-v4`。 |
+| `gsa.apple.com` | 创建虚拟设备时 | 向 Apple 注册虚拟设备，结果以 `anisette-v4` 保存在该 Apple ID 的会话旁。 |
 | `auth.itunes.apple.com`、`*.itunes.apple.com`、`apps.apple.com` | 登录、搜索、购买、下载 | 发送 Apple ID、密码和验证码；接收会话、App 信息和 IPA 文件。 |
 
 密码只会发送到 Apple 的服务器。连接 GitHub 只是为了下载公开的库。在部分地区，`github.com` 会解析到 Microsoft Azure 的地址（例如 `57.155.x.x`），可以与 GitHub 在 <https://api.github.com/meta> 公布的地址范围进行核对。
