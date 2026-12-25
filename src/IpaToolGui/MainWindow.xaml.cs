@@ -58,6 +58,8 @@ namespace IpaToolGui
         private static readonly Regex IpaFileName = new Regex(@"^(.+)_(\d+)_([^_]+)\.(ipa|pkg)$", RegexOptions.IgnoreCase);
         private readonly ObservableCollection<VersionItem> _versions = new ObservableCollection<VersionItem>();
         private readonly DispatcherTimer _toastTimer;
+        private readonly DispatcherTimer _toastReady = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+        private Point _mouseAtToast;
         private readonly DispatcherTimer _loginTimer;
 
         private bool _queueRunning;
@@ -72,6 +74,8 @@ namespace IpaToolGui
         /// <summary>The device the list of versions was opened for.</summary>
         private DeviceInfo _versionsDevice;
         private AppItem _detailApp;
+        /// <summary>The store is being asked about this one. The details can be refreshed for other reasons meanwhile.</summary>
+        private AppItem _detailLookup;
         private ReleaseInfo _guiRelease;
 
         // Texts built from a key + arguments, rebuilt when the language changes.
@@ -106,7 +110,18 @@ namespace IpaToolGui
             {
                 _toastTimer.Stop();
                 Toast.IsHitTestVisible = false; // it is still there when it is faded out, and would swallow clicks
-                Toast.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(250)));
+                var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(250));
+                fade.Completed += (a, b) =>
+                {
+                    if (!_toastTimer.IsEnabled) ToastView.Visibility = Visibility.Collapsed; // and Tab would stop at its button
+                };
+                Toast.BeginAnimation(OpacityProperty, fade);
+            };
+
+            _toastReady.Tick += (s, e) =>
+            {
+                _toastReady.Stop();
+                Toast.IsHitTestVisible = _toastTimer.IsEnabled && ToastView.Visibility == Visibility.Visible;
             };
 
             _loginTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -260,7 +275,8 @@ namespace IpaToolGui
 
         private async Task RunSetupAsync()
         {
-            SetupOverlay.Visibility = Visibility.Visible;
+            OpenOverlay(SetupOverlay, null);
+            _ = Dispatcher.BeginInvoke(new Action(() => SetupPathCheck.Focus()), DispatcherPriority.Input); // also on "Retry", when its button disappears
             SetupErrorBox.Visibility = Visibility.Collapsed;
             SetupButtons.Visibility = Visibility.Collapsed;
             SetupProgress.IsIndeterminate = true;
@@ -277,7 +293,7 @@ namespace IpaToolGui
                     if (p >= 0) SetupProgress.Value = p * 100;
                 }));
                 _tool.Updating = false;
-                SetupOverlay.Visibility = Visibility.Collapsed;
+                CloseOverlay(SetupOverlay);
                 UpdateToolVersionUi();
                 SetToolStatus("tool_status_latest", "#3DD68C");
                 ShowToast(Loc.F("toast_installed", rel.Version), ToastKind.Success);
@@ -315,7 +331,7 @@ namespace IpaToolGui
             {
                 var version = Updater.InstallFromFile(dlg.FileName);
                 var firstRun = SetupOverlay.Visibility == Visibility.Visible;
-                SetupOverlay.Visibility = Visibility.Collapsed;
+                CloseOverlay(SetupOverlay);
                 UpdateToolVersionUi();
                 SetToolStatus("tool_status_custom", "#F5A524");
                 ShowToast(Loc.F("toast_using", version), ToastKind.Success);
@@ -489,6 +505,14 @@ namespace IpaToolGui
 
         private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (e.Key == Key.Tab && OverlayOpen && (Keyboard.FocusedElement == null || Keyboard.FocusedElement == this))
+            {
+                // What had the keyboard was hidden or disabled, so it fell to the window, and Tab would go on behind the overlay.
+                // Not done before Tab is pressed: a second Enter after the password must not land on "Cancel".
+                FocusOverlay();
+                e.Handled = true;
+                return;
+            }
             if (e.Key != Key.Escape)
             {
                 e.Handled = HandleShortcut(e.Key);
@@ -510,6 +534,7 @@ namespace IpaToolGui
         {
             if (overlay.Visibility == Visibility.Visible) return;
             if (!OverlayOpen) _focusBefore = FocusManager.GetFocusedElement(this);
+            if (overlay == LoginOverlay || overlay == SetupOverlay) HideToastButton(); // it leads to a page behind them
             overlay.Visibility = Visibility.Visible;
             if (first != null) Dispatcher.BeginInvoke(new Action(() => first.Focus()), DispatcherPriority.Input);
         }
@@ -518,13 +543,29 @@ namespace IpaToolGui
         {
             if (overlay.Visibility != Visibility.Visible) return;
             overlay.Visibility = Visibility.Collapsed;
-            if (DetailOverlay.Visibility == Visibility.Visible) DetailScroll.Focus();
-            if (OverlayOpen) return;
+            if (OverlayOpen)
+            {
+                FocusOverlay();
+                return;
+            }
             // The button that opened it can be gone by now. Without a place to go on, Tab would start at the top of the window.
             var before = _focusBefore as UIElement;
             _focusBefore = null;
             if (before?.IsVisible != true || !before.Focus())
                 new[] { NavSearch, NavFavorites, NavPurchases, NavDevice, NavDownloads, NavLog, NavSettings }.First(n => n.IsChecked == true).Focus();
+        }
+
+        /// <summary>Puts the keyboard into the overlay on top, on something that is always there.</summary>
+        private void FocusOverlay()
+        {
+            if (SetupOverlay.Visibility == Visibility.Visible) SetupPathCheck.Focus();
+            else if (LoginOverlay.Visibility == Visibility.Visible)
+            {
+                var box = Login2faPanel.Visibility == Visibility.Visible ? Login2faCode : LoginEmail;
+                (box.IsEnabled ? (UIElement)box : LoginCancel).Focus();
+            }
+            else if (VersionsOverlay.Visibility == Visibility.Visible) VersionsCloseButton.Focus();
+            else if (DetailOverlay.Visibility == Visibility.Visible) DetailScroll.Focus();
         }
 
         /// <summary>Ctrl+1..7 = pages, Ctrl+F = the page's search or filter box, F5 = refresh the page.</summary>
@@ -793,6 +834,12 @@ namespace IpaToolGui
         {
             var app = ItemOf(sender);
             if (app == null) return;
+            if (app.Job is DownloadJob job && (job.VersionId != null || AppStatus.CompareVersions(job.FileVersion, app.LatestVersion) < 0))
+            {
+                // The button shows how far an older version is. It must not put the newest one on top of what was chosen.
+                ShowToast(Loc.F("toast_in_queue", app.DisplayName), ToastKind.Info, inDownloads: true);
+                return;
+            }
             switch (app.Primary)
             {
                 case PrimaryAction.Install:
@@ -845,11 +892,13 @@ namespace IpaToolGui
             _detailApp = app;
             // Opened with what is known, instead of leaving the click without an answer until the store has one.
             var incomplete = opens && !app.HasStoreInfo && app.Id > 0;
-            FillDetail(app, opens, incomplete);
+            if (incomplete) _detailLookup = app;
+            FillDetail(app, opens, loading: _detailLookup == app);
             if (opens) DetailScroll.ScrollToTop();
             OpenOverlay(DetailOverlay, DetailScroll);
             if (!incomplete) return;
             await Itunes.EnrichAsync(new[] { app }, _settings.Country);
+            if (_detailLookup == app) _detailLookup = null;
             if (_detailApp == app) FillDetail(app, newShots: true, loading: false);
         }
 
@@ -1259,7 +1308,11 @@ namespace IpaToolGui
                 await LoadVersionDetailAsync(_versionsApp, v, _versionsCts?.Token ?? CancellationToken.None);
         }
 
-        private void VersionsRetry_Click(object sender, RoutedEventArgs e) => _ = OpenVersionsAsync(_versionsApp);
+        private void VersionsRetry_Click(object sender, RoutedEventArgs e)
+        {
+            VersionsCloseButton.Focus(); // this button disappears now, and the keyboard would land behind the dialog
+            _ = OpenVersionsAsync(_versionsApp);
+        }
 
         private void VersionsInstall_Changed(object sender, RoutedEventArgs e)
         {
@@ -1976,8 +2029,14 @@ namespace IpaToolGui
         private void ShowToast(string text, ToastKind kind = ToastKind.Info, bool inDownloads = false)
         {
             ToastText.Text = text;
-            ToastView.Visibility = inDownloads && NavDownloads.IsChecked != true ? Visibility.Visible : Visibility.Collapsed;
-            Toast.IsHitTestVisible = ToastView.Visibility == Visibility.Visible; // without a button the mouse goes through it, to whatever it covers
+            var button = inDownloads && NavDownloads.IsChecked != true && LoginOverlay.Visibility != Visibility.Visible && SetupOverlay.Visibility != Visibility.Visible;
+            ToastView.Visibility = button ? Visibility.Visible : Visibility.Collapsed;
+            // Without a button the mouse goes through it, to whatever it covers. With one it does so for a moment, because it can
+            // appear under the mouse, and the second click of a double click isn't meant for it.
+            Toast.IsHitTestVisible = false;
+            _toastReady.Stop();
+            if (button) _toastReady.Start();
+            _mouseAtToast = Mouse.GetPosition(this);
             PlaceToast();
             switch (kind)
             {
@@ -1998,7 +2057,17 @@ namespace IpaToolGui
         /// <summary>Above the bar for the ticked apps, which has buttons in the same corner.</summary>
         private void PlaceToast() => Toast.Margin = new Thickness(24, 24, 24, NavPurchases.IsChecked == true && SelectionBar.Visibility == Visibility.Visible ? 96 : 24);
 
-        private void Toast_MouseEnter(object sender, MouseEventArgs e) => _toastTimer.Stop();
+        /// <summary>Stays as long as somebody points at it. A mouse that was there before doesn't count.</summary>
+        private void Toast_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (e.GetPosition(this) != _mouseAtToast) _toastTimer.Stop();
+        }
+
+        private void HideToastButton()
+        {
+            ToastView.Visibility = Visibility.Collapsed;
+            Toast.IsHitTestVisible = false;
+        }
 
         private void Toast_MouseLeave(object sender, MouseEventArgs e)
         {
@@ -2010,7 +2079,9 @@ namespace IpaToolGui
             CloseDetail();
             CloseVersions();
             NavDownloads.IsChecked = true;
-            ToastView.Visibility = Visibility.Collapsed;
+            NavDownloads.Focus(); // the button disappears
+            HideToastButton();
+            _toastTimer.Start(); // it had stopped while the mouse was there
         }
 
         /// <summary>Tests answer the questions themselves: a dialog would wait for a click forever.</summary>

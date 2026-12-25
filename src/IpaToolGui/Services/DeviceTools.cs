@@ -261,7 +261,7 @@ namespace IpaToolGui.Services
                 Directory.CreateDirectory(Path.GetDirectoryName(AsciiFolder));
                 Directory.CreateDirectory(AsciiFolder, acl);
             }
-            var target = Path.Combine(AsciiFolder, Guid.NewGuid().ToString("N") + ".ipa");
+            var target = Path.Combine(AsciiFolder, OwnProcess + "-" + Guid.NewGuid().ToString("N") + ".ipa");
             if (!CreateHardLink(target, path, IntPtr.Zero)) File.Copy(path, target);
             return target;
         }
@@ -275,10 +275,26 @@ namespace IpaToolGui.Services
             try
             {
                 if (!Directory.Exists(AsciiFolder)) return;
-                foreach (var file in Directory.GetFiles(AsciiFolder, "*.ipa"))
-                    try { File.Delete(file); } catch (IOException) { /* another window is installing it */ }
+                foreach (var file in Directory.GetFiles(AsciiFolder, "*.ipa").Where(f => !IsInUse(f)))
+                    try { File.Delete(file); } catch (IOException) { /* next time */ }
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { /* next time */ }
+        }
+
+        private static readonly int OwnProcess = Process.GetCurrentProcess().Id;
+
+        /// <summary>A copy of the app with another data folder can be installing it right now. The name starts with the process that made it.</summary>
+        private static bool IsInUse(string file)
+        {
+            if (!int.TryParse(Path.GetFileName(file).Split('-')[0], out var id) || id == OwnProcess) return false;
+            try
+            {
+                using (Process.GetProcessById(id)) return true;
+            }
+            catch (ArgumentException)
+            {
+                return false; // it has ended
+            }
         }
 
         internal static bool IsAscii(string s) => s.All(c => c < 128);

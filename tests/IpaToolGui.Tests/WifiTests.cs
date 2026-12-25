@@ -19,6 +19,9 @@ namespace IpaToolGui.Tests
     {
         private const string Udid = "00008120-000A1B2C3D4E5F60";
 
+        [TestInitialize]
+        public void No_phone_on_a_cable() => UiHost.Driver.Phones = new string[0]; // another test can have left one
+
         // ------------------------------------------------------------------ pair record
 
         [TestMethod]

@@ -50,8 +50,11 @@ namespace IpaToolGui.Tests
             {
                 InstallCard("Beta");
                 Assert.IsTrue(Visible("ToastView"));
-                Assert.IsTrue(Get(() => Named<Border>("Toast").IsHitTestVisible));
+                Assert.IsFalse(Get(() => Named<Border>("Toast").IsHitTestVisible), "the second click of a double click isn't meant for it");
+                Until(() => Named<Border>("Toast").IsHitTestVisible, "it can be clicked");
                 Do(() => App("Zeta").IsSelected = true);
+                Do(() => UiHost.Window.UpdateLayout());
+                Assert.IsTrue(Get(() => Named<Border>("SelectionBar").ActualHeight) > 30);
                 Assert.IsTrue(Get(() => Named<Border>("Toast").Margin.Bottom) > Get(() => Named<Border>("SelectionBar").ActualHeight + 18), "it doesn't cover the buttons for the ticked apps");
                 Do(() => App("Zeta").IsSelected = false);
                 Click("ToastView");
@@ -62,6 +65,30 @@ namespace IpaToolGui.Tests
                 Assert.IsFalse(Get(() => Named<Border>("Toast").IsHitTestVisible), "clicks go through it");
             }
             Until(() => Jobs.All(j => !j.CanCancel), "both have ended", AllJobs);
+        }
+
+        [TestMethod]
+        public void Flow_a_mouse_click_on_the_card_leaves_an_older_version_alone()
+        {
+            using (new Hold("hold-download"))
+            {
+                InstallCard("Beta", "802");
+                Until(() => App("Beta").IsBusy, "the card shows it");
+                Do(() => Invoke("Primary_Click", new Button { Tag = App("Beta") }, null));
+                Assert.AreEqual("802", Get(() => Jobs.Single().VersionId), "the newest version would be put on top of it");
+                StringAssert.EndsWith(Text("ToastText"), "is already in the queue.");
+
+                using (new Hold("hold-copy"))
+                {
+                    Drop(Ipa("com.example.theta_99000000108_0.9.ipa")); // an older file from the PC
+                    Until(() => App("Theta").IsBusy, "the card shows it", AllJobs);
+                    Do(() => Invoke("Primary_Click", new Button { Tag = App("Theta") }, null));
+                    Assert.AreEqual(2, Get(() => Jobs.Count()), Get(AllJobs));
+                }
+                Do(() => Invoke("Primary_Click", new Button { Tag = App("Zeta") }, null));
+                Assert.AreEqual(3, Get(() => Jobs.Count()), "other cards are not affected");
+            }
+            Until(() => Jobs.All(j => j.Install == InstallState.Done), "all are installed", AllJobs);
         }
 
         [TestMethod]
@@ -99,7 +126,9 @@ namespace IpaToolGui.Tests
                 Assert.AreNotEqual("", Get(() => Named<TextBox>("VersionsErrorText").Text));
                 Assert.IsFalse(Visible("VersionsSpinner"));
             }
+            Do(() => Named<Button>("VersionsRetry").Focus());
             Click("VersionsRetry");
+            Assert.AreSame(Get(() => Named<Button>("VersionsCloseButton")), Get(() => System.Windows.Input.FocusManager.GetFocusedElement(UiHost.Window)), "the keyboard stays in the dialog");
             Until(() => Named<ItemsControl>("VersionsList").Items.Count == 3, "the versions are listed");
             Assert.IsFalse(Visible("VersionsError"));
             Do(() => Invoke("CloseVersions"));

@@ -95,6 +95,30 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public async Task Another_copy_of_the_app_that_starts_leaves_an_installation_alone()
+        {
+            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "IpaToolGui", System.Security.Principal.WindowsIdentity.GetCurrent().User.Value);
+            Assert.IsTrue((await _tools.InstallAsync(Udid, Ipa("ứng dụng.ipa"), false, null, CancellationToken.None)).Ok, "this makes the folder");
+            using (var other = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", "/c pause") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true }))
+            {
+                var used = Path.Combine(folder, other.Id + "-test.ipa");
+                var ended = Path.Combine(folder, "999999999-test.ipa");
+                foreach (var f in new[] { used, ended }) File.WriteAllText(f, "");
+                try
+                {
+                    DeviceTools.CleanupLeftovers();
+                    Assert.IsTrue(File.Exists(used));
+                    Assert.IsFalse(File.Exists(ended));
+                }
+                finally
+                {
+                    other.Kill();
+                    File.Delete(used);
+                }
+            }
+        }
+
+        [TestMethod]
         public async Task A_refused_install_says_why()
         {
             var r = await _tools.InstallAsync(Udid, Ipa("app.ipa", "too-new"), true, null, CancellationToken.None);

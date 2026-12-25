@@ -96,6 +96,14 @@ namespace IpaToolGui.Tests
             Do(() => Named<TextBox>("PurchaseFilterBox").Focus());
             Do(() => MainWindowTests.Invoke("ShowDetailAsync", MainWindowTests.Owned.First()));
             Assert.IsTrue(Visible("DetailOverlay"), "it opens at once, whatever the store is doing");
+            Do(() =>
+            {
+                MainWindowTests.Invoke("CloseDetail");
+                MainWindowTests.Invoke("ShowDetailAsync", MainWindowTests.Owned.First());
+                MainWindowTests.Invoke("RefreshDeviceFlags"); // refreshes the details, too
+                Assert.AreEqual(Visibility.Collapsed, Named<Border>("DetailNoInfo").Visibility, "the store hasn't answered yet");
+                Assert.AreEqual(Visibility.Visible, Named<Spinner>("DetailLoading").Visibility);
+            });
             Until(() => (FocusManager.GetFocusedElement(UiHost.Window) as FrameworkElement)?.Name == "DetailScroll", "the keyboard is in the dialog");
             Do(() => MainWindowTests.Invoke("CloseDetail"));
             Assert.AreEqual("PurchaseFilterBox", Focused);
@@ -105,8 +113,22 @@ namespace IpaToolGui.Tests
             Open("NavSettings"); // the box is gone when the dialog closes
             Do(() => MainWindowTests.Invoke("CloseVersions"));
             Assert.AreEqual("NavSettings", Focused);
+            Do(() => MainWindowTests.Invoke("ShowDetailAsync", MainWindowTests.Owned.First()));
+            Do(() => MainWindowTests.Invoke("ShowLogin", null, true));
+            Do(() => MainWindowTests.Invoke("LoginClose_Click", null, null));
+            Assert.AreEqual("DetailScroll", Focused, "the dialog below gets it");
+            Do(() => MainWindowTests.Invoke("CloseDetail"));
             foreach (var overlay in new[] { "DetailOverlay", "VersionsOverlay", "LoginOverlay", "SetupOverlay" })
                 Assert.AreEqual(KeyboardNavigationMode.Cycle, Get(() => KeyboardNavigation.GetTabNavigation(Named<Grid>(overlay))), overlay + ": Tab stays inside");
+        }
+
+        [TestMethod]
+        public void A_message_that_is_gone_is_gone_for_the_keyboard_too()
+        {
+            Open("NavPurchases");
+            Do(() => MainWindowTests.Invoke("InstallApp", MainWindowTests.Owned.First(a => a.Name == "Beta"), null, null));
+            Assert.IsTrue(Visible("ToastView"));
+            Until(() => !Named<Button>("ToastView").IsVisible && Named<Border>("Toast").Opacity == 0, "it has faded out", seconds: 12);
         }
 
         // ------------------------------------------------------------------ screen readers

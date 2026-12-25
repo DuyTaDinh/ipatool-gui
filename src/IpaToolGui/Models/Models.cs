@@ -136,9 +136,10 @@ namespace IpaToolGui.Models
             set
             {
                 if (_job == value) return;
-                if (_job != null) _job.PropertyChanged -= Job_Changed;
+                // Weak: a list can be loaded again while a job goes on, which must not keep the apps of the old one.
+                if (_job != null) PropertyChangedEventManager.RemoveHandler(_job, Job_Changed, "");
                 _job = value;
-                if (_job != null) _job.PropertyChanged += Job_Changed;
+                if (_job != null) PropertyChangedEventManager.AddHandler(_job, Job_Changed, "");
                 RaiseAction();
             }
         }
