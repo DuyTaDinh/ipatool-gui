@@ -174,7 +174,7 @@ dotnet test tests/IpaToolGui.Tests
 
 测试使用 ipatool 和 iPhone 工具的替身（`tests/FakeTools`），因此不需要 Apple ID 或 iPhone。将环境变量 `IPATOOLGUI_DATA` 设为一个空文件夹，可让该构建使用独立的设置和列表。Apple ID 会话（`%USERPROFILE%\.ipatool`）仍是共用的：在其中登录、退出登录或重置会话会影响真实会话。
 
-每个 pull request 以及每次推送到 `main` 都会由 GitHub Actions 构建并运行测试。推送 `vX.Y.Z` 标签会发布包含 `IpaToolGui.exe`、其 `.sha256` 文件和来源证明的新版本。iPhone 工具有单独的工作流 [device-tools.yml](.github/workflows/device-tools.yml)，文件开头的注释说明了如何发布新版本。
+每个 pull request 以及每次推送到 `main` 都会由 GitHub Actions 构建并运行测试。推送 `vX.Y.Z` 标签会发布包含 `IpaToolGui.exe`、其 `.sha256` 文件和来源证明的新版本。打标签之前，请在 `docs/releases/X.Y.Z.md` 中写下面向用户的更新内容；`release-notes.ps1` 会将其与 `docs/release-notes.md` 合并。iPhone 工具有单独的工作流 [device-tools.yml](.github/workflows/device-tools.yml)，文件开头的注释说明了如何发布新版本。
 
 ```
 src/IpaToolGui/
