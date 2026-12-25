@@ -49,6 +49,14 @@ namespace IpaToolGui.Services
                         }
                     }
                 }
+
+                // Every lookup answered and none knows these apps. The lookup only covers iPhone/iPad and Mac, so its
+                // silence says nothing about an Apple TV, Watch or Vision Pro app.
+                foreach (var item in items.Where(i => i.Id > 0 && !i.HasStoreInfo && (i.Platform == "macos" || AppStatus.IsDeviceApp(i))))
+                {
+                    item.NotListedIn = (country ?? "us").ToUpperInvariant();
+                    item.RefreshAll();
+                }
             }
             catch
             {
@@ -86,6 +94,25 @@ namespace IpaToolGui.Services
                 .ToList();
         }
 
+        /// <summary>Top free iPhone apps in a country, in chart order. Empty when the chart can't be read.</summary>
+        public static async Task<List<AppItem>> TopChartsAsync(string country, int limit)
+        {
+            try
+            {
+                var json = await Http.GetStringAsync("https://itunes.apple.com/WebObjects/MZStoreServices.woa/ws/charts?g=36&name=FreeApplications" +
+                                                     $"&cc={Uri.EscapeDataString(country ?? "us")}&limit={limit}");
+                var items = Json.ParseObject(json).Strings("resultIds")
+                    .Select(s => long.TryParse(s, out var id) ? id : 0).Where(id => id > 0)
+                    .Select(id => new AppItem { Id = id }).ToList();
+                await EnrichAsync(items, country);
+                return items.Where(i => i.HasStoreInfo).ToList();
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException)
+            {
+                return new List<AppItem>();
+            }
+        }
+
         public static async Task<AppItem> LookupBundleAsync(string bundleId, string country, string platform)
         {
             foreach (var c in new[] { country, "us" }.Distinct())
@@ -120,7 +147,8 @@ namespace IpaToolGui.Services
             if (item.Id == 0) item.Id = r.Long("trackId");
             if (string.IsNullOrEmpty(item.BundleId)) item.BundleId = r.Str("bundleId");
             if (string.IsNullOrWhiteSpace(item.Name)) item.Name = r.Str("trackName");
-            if (string.IsNullOrEmpty(item.Version)) item.Version = r.Str("version");
+            item.StoreVersion = r.Str("version");
+            if (string.IsNullOrEmpty(item.Version)) item.Version = item.StoreVersion;
             if (item.Price <= 0) item.Price = r.Dbl("price");
             item.FormattedPrice = r.Str("formattedPrice");
             item.Seller = r.Str("sellerName") ?? r.Str("artistName");
@@ -143,12 +171,15 @@ namespace IpaToolGui.Services
 
             item.LargeIconUrl = r.Str("artworkUrl512") ?? r.Str("artworkUrl100");
             item.SetIcon(r.Str("artworkUrl100") ?? r.Str("artworkUrl512") ?? r.Str("artworkUrl60"));
+            // Found without asking for Mac software: there is no iPhone version, so treat it as the Mac app it is.
+            if (item.Platform.Length == 0 && r.Str("kind") == "mac-software") item.Platform = "macos";
             item.HasStoreInfo = true;
+            item.NotListedIn = null;
             item.RefreshAll();
         }
 
         // Countries with an App Store (Apple's availability list). The first ones match the UI languages.
-        private static readonly string[] PinnedStores = { "US", "VN", "CN", "HK", "TW", "JP", "KR", "TR", "GB" };
+        private static readonly string[] PinnedStores = { "US", "VN", "CN", "HK", "TW", "JP", "KR", "TR", "RU", "GB" };
         private static readonly string[] AllStores = (
             "AE AF AG AI AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BJ BM BN BO BR BS BT BW BY BZ CA CD CG CH CI CL CM CN CO CR " +
             "CV CY CZ DE DK DM DO DZ EC EE EG ES FI FJ FM FR GA GB GD GE GH GM GR GT GW GY HK HN HR HU ID IE IL IN IQ IS IT JM " +

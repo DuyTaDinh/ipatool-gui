@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -33,12 +34,13 @@ namespace IpaToolGui
             @"(?:apps|itunes)\.apple\.com/(?:(?<cc>[a-z]{2})/)?(?:[^\s?#]*/)?id(?<id>\d{6,})", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private static readonly Regex BundlePattern = new Regex(@"^[A-Za-z0-9\-_]+(\.[A-Za-z0-9\-_]+)+$", RegexOptions.Compiled);
-        private const int PurchasePageSize = 50;
+        private const int ChartSize = 24;
 
         private readonly AppSettings _settings = AppSettings.Load();
         private readonly IpaTool _tool;
         private readonly ObservableCollection<AppItem> _searchItems = new ObservableCollection<AppItem>();
-        private readonly ObservableCollection<AppItem> _purchaseItems = new ObservableCollection<AppItem>();
+        /// <summary>Top free apps, shown on the Search page until something is searched.</summary>
+        private readonly ObservableCollection<AppItem> _chartItems = new ObservableCollection<AppItem>();
         private readonly FavoritesStore _favorites = FavoritesStore.Load();
         private readonly ObservableCollection<AppItem> _favoriteItems = new ObservableCollection<AppItem>();
         /// <summary>Account key the Favorites list was built for (null when signed out).</summary>
@@ -66,14 +68,15 @@ namespace IpaToolGui
         private bool _awaiting2fa;
         private bool _uiReady;
         private bool _applyingSettings;
+        /// <summary>The window is closing: finished work must not start the next job.</summary>
+        private bool _closing;
         private CancellationTokenSource _loginCts;
         private CancellationTokenSource _versionsCts;
         private AppItem _versionsApp;
+        /// <summary>The device the list of versions was opened for.</summary>
+        private DeviceInfo _versionsDevice;
         private AppItem _detailApp;
         private ReleaseInfo _guiRelease;
-        private int _purchasePage = 1;
-        private int _purchasePages = 1;
-        private int _purchaseTotal = -1;
 
         // Texts built from a key + arguments, rebuilt when the language changes.
         private string _toolStatusKey = "tool_status_checking";
@@ -92,7 +95,9 @@ namespace IpaToolGui
             _tool.Output += line => Dispatcher.BeginInvoke(new Action(() => AppendLog(line)));
 
             SearchResults.ItemsSource = _searchItems;
-            PurchaseResults.ItemsSource = _purchaseItems;
+            ChartResults.ItemsSource = _chartItems;
+            InitPurchases();
+            InitDevice();
             FavoriteResults.ItemsSource = _favoriteItems;
             CollectionViewSource.GetDefaultView(_favoriteItems).Filter = o => FavoriteMatchesFilter(o as AppItem);
             ApplyFavoriteView();
@@ -114,6 +119,7 @@ namespace IpaToolGui
             SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
             Closed += (s, e) => SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
 
+            if (AppPaths.IsCustomRoot) SetupPathCheck.IsChecked = false; // a trial must not change the real Start menu and PATH
             Bind(LatestVerText, "ipatool_not_checked");
             ApplySettingsToUi();
             SetAccount(null, null);
@@ -135,6 +141,7 @@ namespace IpaToolGui
         {
             AppendLog(Loc.F("log_started", AppVersion, AppPaths.Root));
             Updater.CleanupOldFiles();
+            DeviceTools.CleanupLeftovers();
             RefreshStartMenuShortcut();
             _uiReady = true;
             ScanDownloadFolder();
@@ -143,6 +150,11 @@ namespace IpaToolGui
                 AppendLog(Loc.F("log_fav_load_failed", _favorites.LoadError));
                 ShowToast(Loc.T("toast_fav_load_failed"), ToastKind.Warning);
             }
+
+            UpdateDeviceUi();
+            _deviceTimer.Start();
+            _ = PollDeviceAsync();
+            _ = LoadChartsAsync();
 
             if (!_tool.IsInstalled)
             {
@@ -198,11 +210,13 @@ namespace IpaToolGui
             UpdateToolVersionUi();
             ToolStatusText.Text = Loc.F(_toolStatusKey, _toolStatusArg);
             SetLoginTexts();
-            UpdatePurchasePageText();
+            UpdatePurchaseUi();
+            UpdateDeviceUi();
+            UpdateChartTitle();
             if (_searchInfo != null) SearchResultInfo.Text = _searchInfo();
             if (_versionsInfo != null) VersionsInfo.Text = _versionsInfo();
 
-            foreach (var item in _searchItems.Concat(_purchaseItems).Concat(_favoriteItems)) item.RefreshAll();
+            foreach (var item in _searchItems.Concat(_chartItems).Concat(_purchaseItems).Concat(_favoriteItems)) item.RefreshAll();
             UpdateFavoriteUi();
             foreach (var job in _jobs) job.RefreshAll();
             foreach (var v in _versions) v.RefreshAll();
@@ -471,6 +485,7 @@ namespace IpaToolGui
             AccountButton.Content = Loc.T(_loggedIn ? "account_sign_out" : "account_sign_in");
             SearchLoginBanner.Visibility = _loggedIn ? Visibility.Collapsed : Visibility.Visible;
             OnFavoritesAccountChanged();
+            if (!_loggedIn || (_uiReady && (NavPurchases.IsChecked == true || NavDevice.IsChecked == true))) _ = ShowPurchasesAsync();
         }
 
         private static string Initials(string text)
@@ -498,10 +513,10 @@ namespace IpaToolGui
                 return;
             }
 
-            if (MessageBox.Show(this, Loc.F("signout_confirm", _accountEmail), Loc.T("signout_title"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (!Ask(Loc.F("signout_confirm", _accountEmail), Loc.T("signout_title"))) return;
 
             var r = await _tool.Revoke();
+            PurchaseCache.Delete(AppPaths.PurchasesDir, _accountEmail);
             SetAccount(null, null);
             ShowToast(r.Ok ? Loc.T("toast_signed_out") : Loc.F("toast_signed_out_warn", r.Error), ToastKind.Info);
         }
@@ -656,6 +671,7 @@ namespace IpaToolGui
             PageSearch.Visibility = NavSearch.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             PageFavorites.Visibility = NavFavorites.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             PagePurchases.Visibility = NavPurchases.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            PageDevice.Visibility = NavDevice.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             PageDownloads.Visibility = NavDownloads.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             PageLog.Visibility = NavLog.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             PageSettings.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -663,16 +679,53 @@ namespace IpaToolGui
             if (NavLog.IsChecked == true) LogBox.ScrollToEnd();
             if (NavDownloads.IsChecked == true && _uiReady) ScanDownloadFolder();
             if (NavFavorites.IsChecked == true && _uiReady) _ = RefreshFavoritesAsync();
-            if (NavPurchases.IsChecked == true && _uiReady && _loggedIn && _purchaseItems.Count == 0 && PurchaseLoadButton.IsEnabled)
-                _ = LoadPurchasesAsync(1);
+            if ((NavPurchases.IsChecked == true || NavDevice.IsChecked == true) && _uiReady)
+            {
+                if (NavDevice.IsChecked == true) PurchasePlatformAll.IsChecked = true; // its numbers are about every app
+                UpdatePurchaseUi();
+                _ = ShowPurchasesAsync();
+            }
+            // Every page with apps compares them with the device.
+            if (_uiReady && NavLog.IsChecked != true && NavSettings.IsChecked != true) _ = RefreshDeviceAsync();
         }
 
         private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key != Key.Escape) return;
+            if (e.Key != Key.Escape)
+            {
+                e.Handled = HandleShortcut(e.Key);
+                return;
+            }
             if (DetailOverlay.Visibility == Visibility.Visible) { CloseDetail(); e.Handled = true; }
             else if (VersionsOverlay.Visibility == Visibility.Visible) { CloseVersions(); e.Handled = true; }
             else if (LoginOverlay.Visibility == Visibility.Visible) { LoginClose_Click(sender, e); e.Handled = true; }
+        }
+
+        /// <summary>Ctrl+1..7 = pages, Ctrl+F = the page's search or filter box, F5 = refresh the page.</summary>
+        private bool HandleShortcut(Key key)
+        {
+            if (new UIElement[] { DetailOverlay, VersionsOverlay, LoginOverlay, SetupOverlay }.Any(o => o.Visibility == Visibility.Visible)) return false;
+
+            if (Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                var pages = new[] { NavSearch, NavFavorites, NavPurchases, NavDevice, NavDownloads, NavLog, NavSettings };
+                var index = key >= Key.D1 && key <= Key.D9 ? key - Key.D1 : -1;
+                if (index >= 0 && index < pages.Length) { pages[index].IsChecked = true; return true; }
+                if (key != Key.F) return false;
+
+                var box = NavFavorites.IsChecked == true ? FavoriteFilterBox : NavPurchases.IsChecked == true ? PurchaseFilterBox : SearchBox;
+                if (box == SearchBox) NavSearch.IsChecked = true;
+                Dispatcher.BeginInvoke(new Action(() => { box.Focus(); box.SelectAll(); }), DispatcherPriority.Input);
+                return true;
+            }
+
+            if (key != Key.F5 || Keyboard.Modifiers != ModifierKeys.None) return false;
+            if (NavSearch.IsChecked == true) _ = SearchBox.Text.Trim().Length > 0 ? SearchAsync() : LoadChartsAsync();
+            else if (NavFavorites.IsChecked == true) _ = RefreshFavoritesAsync(force: true);
+            else if (NavPurchases.IsChecked == true && PurchaseLoadButton.IsEnabled) PurchaseLoad_Click(this, null);
+            else if (NavDevice.IsChecked == true) _ = PollDeviceAsync(Poll.User);
+            else if (NavDownloads.IsChecked == true) ScanDownloadFolder();
+            return true;
         }
 
         private string SelectedPill(string group) =>
@@ -724,15 +777,10 @@ namespace IpaToolGui
 
             bool isId = Regex.IsMatch(q, @"^(id)?\d{6,}$", RegexOptions.IgnoreCase);
             bool isBundle = !isId && BundlePattern.IsMatch(q);
-            if (!isId && !isBundle && !_loggedIn)
-            {
-                ShowLogin();
-                return;
-            }
 
             SetSearchBusy(true);
             _searchItems.Clear();
-            SearchEmpty.Visibility = Visibility.Collapsed;
+            SearchEmpty.Visibility = ChartPanel.Visibility = Visibility.Collapsed;
             try
             {
                 var items = new List<AppItem>();
@@ -746,6 +794,13 @@ namespace IpaToolGui
                 {
                     items.Add(await Itunes.LookupBundleAsync(q, _settings.Country, platform) ?? new AppItem { BundleId = q, Platform = platform });
                     _searchInfo = () => Loc.F("search_info_bundle", q);
+                }
+                else if (!_loggedIn)
+                {
+                    items = await Itunes.SearchAsync(q, _settings.Country, platform, SearchLimit);
+                    var count = items.Count;
+                    var country = (_settings.Country ?? "us").ToUpperInvariant();
+                    _searchInfo = () => Loc.F("search_info_public", count, q, country);
                 }
                 else
                 {
@@ -776,6 +831,7 @@ namespace IpaToolGui
 
                 foreach (var it in items) _searchItems.Add(it);
                 ApplyFavoriteFlags(items);
+                ApplyDeviceFlags(items);
                 SearchResultInfo.Text = _searchInfo();
                 SearchResultInfo.Visibility = Visibility.Visible;
 
@@ -788,6 +844,12 @@ namespace IpaToolGui
 
                 await Itunes.EnrichAsync(items, _settings.Country);
                 ApplyFavoriteFlags(items); // App IDs are known now for bundle-ID results
+                ApplyDeviceFlags(items);
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException)
+            {
+                AppendLog(ex.Message);
+                ShowSearchError(Loc.T("err_network"));
             }
             catch (Exception ex)
             {
@@ -798,6 +860,39 @@ namespace IpaToolGui
                 SetSearchBusy(false);
             }
         }
+
+        private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (_uiReady && SearchBox.Text.Length == 0 && SearchButton.IsEnabled) ShowSearchHome();
+        }
+
+        /// <summary>The Search page before a search: the chart, or the plain hint when the chart isn't available.</summary>
+        private void ShowSearchHome()
+        {
+            _searchItems.Clear();
+            _searchInfo = null;
+            SearchErrorBanner.Visibility = SearchResultInfo.Visibility = Visibility.Collapsed;
+            Bind(SearchEmptyTitle, "search_empty_title");
+            Bind(SearchEmptyHint, "search_empty_hint");
+            ChartPanel.Visibility = _chartItems.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            SearchEmpty.Visibility = _chartItems.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        private async Task LoadChartsAsync()
+        {
+            var country = _settings.Country;
+            var items = await Itunes.TopChartsAsync(country, ChartSize);
+            if (country != _settings.Country) return; // changed while loading; a newer call is on its way
+            for (int i = 0; i < items.Count; i++) items[i].Rank = i + 1;
+            ApplyFavoriteFlags(items);
+            ApplyDeviceFlags(items);
+            _chartItems.Clear();
+            foreach (var item in items) _chartItems.Add(item);
+            UpdateChartTitle();
+            if (SearchBox.Text.Trim().Length == 0 && _searchItems.Count == 0) ShowSearchHome();
+        }
+
+        private void UpdateChartTitle() => ChartTitle.Text = Loc.F("charts_title", (_settings.Country ?? "us").ToUpperInvariant());
 
         /// <summary>Public App Store search used when `ipatool search` fails; null if it can't help.</summary>
         private async Task<List<AppItem>> SearchStoreFallback(string q, string platform)
@@ -843,73 +938,10 @@ namespace IpaToolGui
         }
 
         // =====================================================================
-        // Purchases
-        // =====================================================================
-
-        private async void PurchaseLoad_Click(object sender, RoutedEventArgs e) => await LoadPurchasesAsync(1);
-        private async void PurchasePrev_Click(object sender, RoutedEventArgs e) => await LoadPurchasesAsync(_purchasePage - 1);
-        private async void PurchaseNext_Click(object sender, RoutedEventArgs e) => await LoadPurchasesAsync(_purchasePage + 1);
-
-        private void UpdatePurchasePageText() =>
-            PurchasePageText.Text = _purchaseTotal < 0 ? "" : Loc.F("purchases_page", _purchasePage, _purchasePages, _purchaseTotal);
-
-        private async Task LoadPurchasesAsync(int page)
-        {
-            if (!_loggedIn) { ShowLogin(); return; }
-            if (page < 1) page = 1;
-
-            PurchaseLoadButton.IsEnabled = PurchasePrev.IsEnabled = PurchaseNext.IsEnabled = false;
-            PurchaseSpinner.Visibility = Visibility.Visible;
-            PurchaseErrorBanner.Visibility = Visibility.Collapsed;
-            try
-            {
-                var platform = PurchasePlatform;
-                var r = await _tool.ListPurchases(page, PurchasePageSize, platform);
-                if (!r.Ok)
-                {
-                    PurchaseErrorText.Text = Errors.Friendly(r.Error);
-                    PurchaseErrorBanner.Visibility = Visibility.Visible;
-                    HandleToolError(r.Error);
-                    return;
-                }
-
-                var ev = r.Last("apps");
-                var items = (ev?.Objects("apps") ?? Enumerable.Empty<Dictionary<string, object>>())
-                    .Select(a => FromIpaTool(a, platform == "iphone" || platform == "ipad" ? "" : platform)).ToList();
-                _purchaseTotal = (int)(ev?.Long("totalCount") ?? items.Count);
-                _purchasePage = page;
-                _purchasePages = Math.Max(1, (int)Math.Ceiling(_purchaseTotal / (double)PurchasePageSize));
-
-                _purchaseItems.Clear();
-                foreach (var it in items) _purchaseItems.Add(it);
-                ApplyFavoriteFlags(items);
-                PurchaseScroll.ScrollToTop();
-                UpdatePurchasePageText();
-                PurchaseEmpty.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-                if (items.Count == 0)
-                {
-                    Bind(PurchaseEmptyTitle, "purchases_none");
-                    PurchaseEmptyHint.Visibility = Visibility.Collapsed;
-                }
-
-                await Itunes.EnrichAsync(items, _settings.Country);
-            }
-            finally
-            {
-                PurchaseSpinner.Visibility = Visibility.Collapsed;
-                PurchaseLoadButton.IsEnabled = true;
-                PurchasePrev.IsEnabled = _purchasePage > 1;
-                PurchaseNext.IsEnabled = _purchasePage < _purchasePages;
-            }
-        }
-
-        // =====================================================================
         // Card actions
         // =====================================================================
 
         private static AppItem ItemOf(object sender) => (sender as FrameworkElement)?.Tag as AppItem;
-
-        private void CopyBundle_Click(object sender, RoutedEventArgs e) => CopyBundle(ItemOf(sender));
 
         private void CopyBundle(AppItem app)
         {
@@ -926,19 +958,42 @@ namespace IpaToolGui
             }
         }
 
-        private void OpenStore_Click(object sender, RoutedEventArgs e)
-        {
-            var app = ItemOf(sender);
-            if (app?.HasStoreUrl == true) OpenPath(app.StoreUrl);
-        }
-
         private static string LatestLabel(AppItem app) =>
             app.HasVersion ? Loc.F("latest_version_v", app.Version) : Loc.T("latest_version");
 
-        private void Download_Click(object sender, RoutedEventArgs e)
+        /// <summary>The one main button of a card; what it does depends on the connected device (AppStatus.Primary).</summary>
+        private async void Primary_Click(object sender, RoutedEventArgs e)
         {
             var app = ItemOf(sender);
-            if (app != null) EnqueueDownload(app, null, LatestLabel(app));
+            if (app == null) return;
+            switch (app.Primary)
+            {
+                case PrimaryAction.Install:
+                case PrimaryAction.Update: InstallApp(app); break;
+                case PrimaryAction.NeedsOs: await OpenVersionsAsync(app); break;
+                default: EnqueueDownload(app, null, LatestLabel(app)); break;
+            }
+        }
+
+        private void CardMenu_Click(object sender, RoutedEventArgs e)
+        {
+            var app = ItemOf(sender);
+            if (app == null) return;
+
+            var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            void Add(string key, string glyph, Action action)
+            {
+                var item = new MenuItem { Header = Loc.T(key), Icon = glyph };
+                item.Click += (s, a) => action();
+                menu.Items.Add(item);
+            }
+
+            if (app.ShowInstall) Add("card_download", "\uE896", () => EnqueueDownload(app, null, LatestLabel(app)));
+            // Rows without a visible "Older versions" button ask for it here.
+            if ((sender as Button)?.CommandParameter as string == "versions") Add("card_versions", "\uE81C", () => _ = OpenVersionsAsync(app));
+            Add("card_copy_tooltip", "\uE8C8", () => CopyBundle(app));
+            if (app.HasStoreUrl) Add("card_store_tooltip", "\uE8A7", () => OpenPath(app.StoreUrl));
+            menu.IsOpen = true;
         }
 
         private async void Versions_Click(object sender, RoutedEventArgs e)
@@ -968,7 +1023,11 @@ namespace IpaToolGui
             DetailInitial.Text = app.Initial;
             DetailIcon.ImageSource = !string.IsNullOrEmpty(app.LargeIconUrl) ? Images.FromUrl(app.LargeIconUrl, 256) : app.IconImage;
 
+            ApplyDeviceFlags(new[] { app });
             DetailChips.Children.Clear();
+            if (app.HasDeviceBadge)
+                AddChip(app.DeviceBadgeText, app.IsOutdatedOnDevice ? "WarningSoftBrush" : "SuccessSoftBrush", app.IsOutdatedOnDevice ? "WarningBrush" : "SuccessBrush");
+            if (app.NotListed) AddChip(app.NotListedText, "WarningSoftBrush", "WarningBrush");
             AddChip(app.BundleText, mono: true);
             if (app.HasVersion) AddChip(app.VersionText);
             if (app.HasSize) AddChip(app.SizeText);
@@ -981,6 +1040,8 @@ namespace IpaToolGui
 
             DetailStoreButton.Visibility = app.HasStoreUrl ? Visibility.Visible : Visibility.Collapsed;
             DetailFavoriteButton.DataContext = app;
+            DetailInstallButton.DataContext = app;
+            DetailDownloadButton.Style = (Style)FindResource(app.ShowInstall ? "SecondaryButton" : "PrimaryButton"); // one main button
             if (DetailOverlay.Visibility != Visibility.Visible)
             {
                 DetailShots.ItemsSource = app.Screenshots.Select(u => Images.FromUrl(u, 0, 760)).Where(i => i != null).ToList();
@@ -1015,6 +1076,12 @@ namespace IpaToolGui
         }
 
         private void DetailClose_Click(object sender, RoutedEventArgs e) => CloseDetail();
+
+        private void DetailPrimary_Click(object sender, RoutedEventArgs e)
+        {
+            CloseDetail();
+            Primary_Click(sender, e);
+        }
 
         private void DetailDownload_Click(object sender, RoutedEventArgs e)
         {
@@ -1056,7 +1123,7 @@ namespace IpaToolGui
             _favoritesCts?.Cancel();
             SetFavoriteBusy(false);
             LoadFavoriteItems();
-            ApplyFavoriteFlags(_searchItems.Concat(_purchaseItems));
+            ApplyFavoriteFlags(_searchItems.Concat(_chartItems).Concat(_purchaseItems));
             if (_detailApp != null) ApplyFavoriteFlags(new[] { _detailApp });
             UpdateFavoriteUi();
             if (_uiReady && NavFavorites.IsChecked == true) _ = RefreshFavoritesAsync();
@@ -1066,6 +1133,7 @@ namespace IpaToolGui
         {
             _favoriteItems.Clear();
             foreach (var entry in _favorites.For(_favoritesAccount)) _favoriteItems.Add(entry.ToAppItem());
+            ApplyDeviceFlags(_favoriteItems);
         }
 
         private void ApplyFavoriteFlags(IEnumerable<AppItem> items)
@@ -1104,7 +1172,7 @@ namespace IpaToolGui
             }
 
             app.IsFavorite = on;
-            ApplyFavoriteFlags(_searchItems.Concat(_purchaseItems).Concat(_favoriteItems));
+            ApplyFavoriteFlags(_searchItems.Concat(_chartItems).Concat(_purchaseItems).Concat(_favoriteItems));
             if (_detailApp != null) ApplyFavoriteFlags(new[] { _detailApp });
             UpdateFavoriteUi();
 
@@ -1175,10 +1243,7 @@ namespace IpaToolGui
         private bool FavoriteMatchesFilter(AppItem app)
         {
             if (app == null) return false;
-            var q = FavoriteFilterBox?.Text.Trim() ?? "";
-            if (q.Length == 0) return true;
-            return new[] { app.DisplayName, app.BundleId, app.Seller, app.Id > 0 ? app.Id.ToString() : null }
-                .Any(s => !string.IsNullOrEmpty(s) && s.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0);
+            return MatchesText(app, FavoriteFilterBox?.Text);
         }
 
         private void FavoriteFilter_TextChanged(object sender, TextChangedEventArgs e)
@@ -1269,11 +1334,16 @@ namespace IpaToolGui
             var ct = _versionsCts.Token;
 
             _versionsApp = app;
+            _versionsDevice = _device;
             _versions.Clear();
             VersionsAppName.Text = $"{app.DisplayName}  ·  {app.BundleText}";
             SetVersionsInfo(() => Loc.T("versions_loading"));
             VersionsSpinner.Visibility = Visibility.Visible;
             VersionsMore.Visibility = Visibility.Collapsed;
+            var canInstall = _device != null && AppStatus.IsDeviceApp(app);
+            VersionsInstallCheck.Visibility = canInstall ? Visibility.Visible : Visibility.Collapsed;
+            VersionsInstallCheck.IsChecked = canInstall;
+            if (canInstall) VersionsInstallCheck.Content = Loc.F("versions_install", _device.Kind);
             VersionsOverlay.Visibility = Visibility.Visible;
 
             var r = await _tool.ListVersions(app, ct);
@@ -1357,8 +1427,23 @@ namespace IpaToolGui
 
         private void VersionDownload_Click(object sender, RoutedEventArgs e)
         {
-            if ((sender as FrameworkElement)?.Tag is VersionItem v && _versionsApp != null)
-                EnqueueDownload(_versionsApp, v.IsLatest ? null : v.Id, v.IsLatest ? Loc.F("version_latest_prefix", v.Label) : v.Label);
+            if (!((sender as FrameworkElement)?.Tag is VersionItem v) || _versionsApp == null) return;
+            var id = v.IsLatest ? null : v.Id;
+            var label = v.IsLatest ? Loc.F("version_latest_prefix", v.Label) : v.Label;
+            if (VersionsInstallCheck.IsChecked != true)
+            {
+                EnqueueDownload(_versionsApp, id, label);
+                return;
+            }
+
+            // Another device may be in use by now, and again after the question.
+            while (_device != null && _device.Udid != _versionsDevice.Udid)
+            {
+                var device = _device;
+                if (!MayUse(device, _versionsDevice)) return;
+                _versionsDevice = device;
+            }
+            InstallApp(_versionsApp, id, label); // says so if there is no device any more
         }
 
         private void CloseVersions()
@@ -1373,31 +1458,42 @@ namespace IpaToolGui
         // Download queue
         // =====================================================================
 
-        private void EnqueueDownload(AppItem app, string versionId, string label)
+        /// <summary>Adds a download, or returns the one already waiting. Null when it can't start (pre-order, signed out).</summary>
+        private DownloadJob EnqueueDownload(AppItem app, string versionId, string label, bool install = false)
         {
             if (app.IsPreorder)
             {
                 ShowToast(Loc.F("toast_preorder", app.DisplayName, app.PreorderText), ToastKind.Warning);
-                return;
+                return null;
             }
 
             if (!_loggedIn)
             {
                 ShowLogin();
                 ShowToast(Loc.T("toast_need_login"), ToastKind.Warning);
-                return;
+                return null;
             }
 
-            var dup = _jobs.FirstOrDefault(j => j.CanCancel && j.App.BundleText == app.BundleText && j.VersionId == versionId);
+            // A file that is being installed is not what was asked for when it is an older version.
+            var dup = _jobs.FirstOrDefault(j => j.CanCancel && j.App.BundleText == app.BundleText && j.App.Platform == app.Platform && j.VersionId == versionId &&
+                !(versionId == null && j.State == JobState.Done && AppStatus.CompareVersions(j.FileVersion, app.LatestVersion) < 0));
             if (dup != null)
             {
+                // The latest request decides where it goes, until the installation itself has started.
+                if (install && dup.Install != InstallState.Waiting && dup.Install != InstallState.Running)
+                {
+                    dup.InstallWhenDone = true;
+                    dup.Target = _device;
+                }
                 ShowToast(Loc.F("toast_in_queue", app.DisplayName), ToastKind.Info);
-                return;
+                return dup;
             }
 
-            _jobs.Insert(0, new DownloadJob(app, versionId, label) { State = JobState.Queued });
+            var job = new DownloadJob(app, versionId, label) { State = JobState.Queued, InstallWhenDone = install, Target = install ? _device : null, DeviceKind = _device?.Kind };
+            _jobs.Insert(0, job);
             ShowToast(Loc.F("toast_queued", app.DisplayName), ToastKind.Info);
             _ = ProcessQueueAsync();
+            return job;
         }
 
         private async Task ProcessQueueAsync()
@@ -1406,12 +1502,18 @@ namespace IpaToolGui
             _queueRunning = true;
             try
             {
-                while (true)
+                while (!_closing)
                 {
                     var job = _jobs.LastOrDefault(j => j.State == JobState.Queued); // oldest first
                     if (job == null) break;
                     await RunJobAsync(job);
-                    UpdateDownloadBadge();
+                    if (job.State != JobState.Done || !job.InstallWhenDone) JobEnded(job);
+                    else if (job.IsIpa) QueueInstall(job, job.Target);
+                    else
+                    {
+                        InstallFailed(job, "dev_err_unsupported", null); // Apple sent a Mac package
+                        JobEnded(job);
+                    }
                 }
             }
             finally
@@ -1431,10 +1533,20 @@ namespace IpaToolGui
             {
                 job.State = JobState.Failed;
                 job.StatusText = Loc.F("job_folder_error", ex.Message);
+                ShowToast(Loc.F("toast_download_failed", job.App.DisplayName), ToastKind.Error);
+                return;
+            }
+
+            if (DiskProblem(job.App) is string problem)
+            {
+                job.State = JobState.Failed;
+                job.StatusText = problem;
+                ShowToast(Loc.F("toast_download_failed", job.App.DisplayName), ToastKind.Error);
                 return;
             }
 
             job.Cts = new CancellationTokenSource();
+            job.Account = _accountEmail;
             job.State = JobState.Running;
             job.Indeterminate = true;
             job.Progress = 0;
@@ -1457,6 +1569,13 @@ namespace IpaToolGui
             if (r.Ok && done != null)
             {
                 job.OutputPath = WithBundlePrefix(done.Str("output"), job.App);
+                job.FileVersion = IpaFileName.Match(Path.GetFileName(job.OutputPath) ?? "") is Match m && m.Success ? m.Groups[3].Value : null;
+                UpdateJobDevice(job);
+                foreach (var old in _jobs.Where(j => j != job && string.Equals(j.OutputPath, job.OutputPath, StringComparison.OrdinalIgnoreCase)))
+                {
+                    old.Account = job.Account; // its file has just been replaced
+                    old.Refused = false;
+                }
                 job.Progress = 100;
                 job.Indeterminate = false;
                 job.State = JobState.Done;
@@ -1464,7 +1583,7 @@ namespace IpaToolGui
                 try { size = new FileInfo(job.OutputPath).Length; } catch { /* ignore */ }
                 var purchased = done.Bool("purchased") == true ? "  ·  " + Loc.T("job_license_acquired") : "";
                 job.StatusText = $"{Path.GetFileName(job.OutputPath)}  ·  {Format.Size(size)}  ·  {Format.Duration(sw.Elapsed)}{purchased}";
-                ShowToast(Loc.F("toast_downloaded", job.App.DisplayName), ToastKind.Success);
+                if (!job.InstallWhenDone) ShowToast(Loc.F("toast_downloaded", job.App.DisplayName), ToastKind.Success);
             }
             else
             {
@@ -1475,6 +1594,32 @@ namespace IpaToolGui
                 ShowToast(Loc.F("toast_download_failed", job.App.DisplayName), ToastKind.Error);
             }
         }
+
+        /// <summary>
+        /// ipatool writes the package twice (download, then the signed copy) before deleting the first one, so check
+        /// the drive before starting instead of failing at the end. Null when there is room or it can't be told.
+        /// </summary>
+        private string DiskProblem(AppItem app)
+        {
+            if (app.SizeBytes <= 0) return null;
+            try
+            {
+                var folder = new DirectoryInfo(Path.GetFullPath(_settings.DownloadFolder));
+                var drive = new DriveInfo(folder.Root.FullName);
+                // A download that was stopped continues from its .tmp file.
+                var partial = app.Id <= 0 ? 0 : folder.GetFiles($"*{app.Id}_*.tmp").Select(f => f.Length).DefaultIfEmpty(0).Max();
+                var needed = SpaceNeeded(app.SizeBytes, partial);
+                return drive.AvailableFreeSpace >= needed ? null
+                    : Loc.F("err_disk", drive.Name, Format.Size(needed), Format.Size(drive.AvailableFreeSpace));
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return null; // network folder or drive that doesn't report its space
+            }
+        }
+
+        internal static long SpaceNeeded(long appSize, long alreadyDownloaded) =>
+            Math.Max(0, appSize * 3 / 2 - alreadyDownloaded) + 200L * 1024 * 1024;
 
         /// <summary>
         /// Downloading by App ID alone makes ipatool name the file "{id}_{version}.ipa"; restore the usual
@@ -1531,19 +1676,40 @@ namespace IpaToolGui
             {
                 job.State = JobState.Cancelled;
                 job.StatusText = Loc.T("job_cancelled_short");
-                UpdateDownloadBadge();
+                JobEnded(job);
+            }
+            else if (job.Install == InstallState.Waiting)
+            {
+                job.Install = InstallState.Cancelled;
+                job.StatusText = Loc.T("job_install_cancelled");
+                JobEnded(job);
             }
             else job.Cts?.Cancel();
         }
 
         private void JobRetry_Click(object sender, RoutedEventArgs e)
         {
-            var job = JobOf(sender);
-            if (job == null) return;
-            job.State = JobState.Queued;
-            job.Indeterminate = true;
-            job.StatusText = Loc.T("job_waiting");
+            if (!(JobOf(sender) is DownloadJob job)) return;
+            if (job.InstallWhenDone && _device != null)
+            {
+                var device = _device;
+                if (!MayUse(device, job)) return;
+                job.Target = device;
+            }
+            RetryDownloads(job);
+        }
+
+        /// <summary>All of them are queued before the first one starts, because that one can fail at once (no room on the drive).</summary>
+        private void RetryDownloads(params DownloadJob[] jobs)
+        {
+            foreach (var job in jobs)
+            {
+                job.State = JobState.Queued;
+                job.Indeterminate = true;
+                job.StatusText = Loc.T("job_waiting");
+            }
             UpdateDownloadBadge();
+            if (SummaryShown) UpdateBatchBanner();
             _ = ProcessQueueAsync();
         }
 
@@ -1561,15 +1727,19 @@ namespace IpaToolGui
             if (job == null || !job.CanRemove) return;
             if (job.OutputPath != null) _dismissedFiles.Add(job.OutputPath);
             _jobs.Remove(job);
+            ForgetJob(job);
         }
 
         private void ClearFinished_Click(object sender, RoutedEventArgs e)
         {
-            foreach (var j in _jobs.Where(j => !j.CanCancel).ToList())
+            // What failed in a batch that is still running stays: nothing has been said about it yet.
+            foreach (var j in _jobs.Where(j => !j.CanCancel && !(InBatch(j) && (j.State == JobState.Failed || j.Install == InstallState.Failed))).ToList())
             {
                 if (j.OutputPath != null) _dismissedFiles.Add(j.OutputPath);
                 _jobs.Remove(j);
+                ForgetJob(j);
             }
+            if (SummaryShown) CloseBatch(); // the apps it is about are gone from the list
         }
 
         /// <summary>
@@ -1594,34 +1764,21 @@ namespace IpaToolGui
                 return;
             }
 
-            foreach (var stale in _jobs.Where(j => j.State == JobState.Done && j.OutputPath != null && !File.Exists(j.OutputPath)).ToList())
+            foreach (var stale in _jobs.Where(j => j.State == JobState.Done && !j.CanCancel && j.OutputPath != null && !File.Exists(j.OutputPath)).ToList())
+            {
                 _jobs.Remove(stale);
+                ForgetJob(stale);
+            }
 
             var known = new HashSet<string>(_jobs.Where(j => j.OutputPath != null).Select(j => j.OutputPath), StringComparer.OrdinalIgnoreCase);
             var added = new List<AppItem>();
             foreach (var f in files.OrderBy(f => f.LastWriteTime))
             {
                 if (known.Contains(f.FullName) || _dismissedFiles.Contains(f.FullName)) continue;
+                if (File.Exists(f.FullName + ".tmp")) continue; // ipatool is still writing it, or was stopped while it did
 
-                var app = new AppItem();
-                string version = null;
-                var m = IpaFileName.Match(f.Name);
-                if (m.Success)
-                {
-                    app.BundleId = m.Groups[1].Value;
-                    app.Id = long.TryParse(m.Groups[2].Value, out var id) ? id : 0;
-                    version = m.Groups[3].Value;
-                }
-                else app.Name = Path.GetFileNameWithoutExtension(f.Name);
-
-                var job = new DownloadJob(app, null, version != null ? "v" + version : Format.Size(f.Length))
-                {
-                    OutputPath = f.FullName,
-                    Progress = 100,
-                    Indeterminate = false,
-                    State = JobState.Done,
-                    StatusText = $"{f.Name}  ·  {Format.Size(f.Length)}  ·  {f.LastWriteTime.ToString("g", Loc.Instance.Culture)}",
-                };
+                var job = JobFromFile(f);
+                var app = job.App;
 
                 // Session jobs sit on top; files from disk go below them, newest first.
                 var firstOld = _jobs.Select((j, i) => new { j, i })
@@ -1633,6 +1790,33 @@ namespace IpaToolGui
             }
 
             if (added.Count > 0) _ = EnrichScannedAsync(added);
+        }
+
+        /// <summary>A finished job for a file on disk; the name says which app and version it is when ipatool or this app made it.</summary>
+        private DownloadJob JobFromFile(FileInfo f)
+        {
+            var app = new AppItem();
+            string version = null;
+            var m = IpaFileName.Match(f.Name);
+            if (m.Success)
+            {
+                app.BundleId = m.Groups[1].Value;
+                app.Id = long.TryParse(m.Groups[2].Value, out var id) ? id : 0;
+                version = m.Groups[3].Value;
+            }
+            else app.Name = Path.GetFileNameWithoutExtension(f.Name);
+
+            var job = new DownloadJob(app, null, version != null ? "v" + version : Format.Size(f.Length))
+            {
+                OutputPath = f.FullName,
+                FileVersion = version,
+                Progress = 100,
+                Indeterminate = false,
+                State = JobState.Done,
+                StatusText = $"{f.Name}  ·  {Format.Size(f.Length)}  ·  {f.LastWriteTime.ToString("g", Loc.Instance.Culture)}",
+            };
+            UpdateJobDevice(job);
+            return job;
         }
 
         private async Task EnrichScannedAsync(List<AppItem> items)
@@ -1693,6 +1877,7 @@ namespace IpaToolGui
         /// <summary>The exe is portable: repoint the Start menu shortcut if it was moved since the last run.</summary>
         private void RefreshStartMenuShortcut()
         {
+            if (AppPaths.IsCustomRoot) return;
             try
             {
                 if (StartMenuShortcut.Refresh()) AppendLog(Loc.F("log_shortcut_added", StartMenuShortcut.LinkPath));
@@ -1784,6 +1969,7 @@ namespace IpaToolGui
             finally { _syncingCountry = false; }
 
             if (sender == SearchCountryBox && SearchBox.Text.Trim().Length > 0) _ = SearchAsync();
+            _ = LoadChartsAsync();
         }
 
         private void CopyPassphrase_Click(object sender, RoutedEventArgs e)
@@ -1824,12 +2010,12 @@ namespace IpaToolGui
                 return;
             }
 
-            if (MessageBox.Show(this, Loc.F("reset_confirm", AppPaths.IpaToolStateDir), Loc.T("reset_title"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+            if (!Ask(Loc.F("reset_confirm", AppPaths.IpaToolStateDir), Loc.T("reset_title"), MessageBoxImage.Warning)) return;
 
             try
             {
                 if (Directory.Exists(AppPaths.IpaToolStateDir)) Directory.Delete(AppPaths.IpaToolStateDir, true);
+                PurchaseCache.DeleteAll(AppPaths.PurchasesDir); // the account may already be unknown here
                 SetAccount(null, null);
                 ShowToast(Loc.T("toast_reset"), ToastKind.Success);
                 await RefreshAccountAsync();
@@ -1887,6 +2073,12 @@ namespace IpaToolGui
             _toastTimer.Start();
         }
 
+        /// <summary>Tests answer the questions themselves: a dialog would wait for a click forever.</summary>
+        internal static Func<string, bool> Answer { get; set; }
+
+        private bool Ask(string question, string title = "IPA Tool GUI", MessageBoxImage icon = MessageBoxImage.Question) =>
+            Answer?.Invoke(question) ?? MessageBox.Show(this, question, title, MessageBoxButton.YesNo, icon) == MessageBoxResult.Yes;
+
         private static SolidColorBrush Brush(string hex) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
 
         private void OpenPath(string target)
@@ -1904,17 +2096,18 @@ namespace IpaToolGui
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
             var running = _jobs.Where(j => j.CanCancel).ToList();
-            if (running.Count > 0 &&
-                MessageBox.Show(this, Loc.F("close_confirm", running.Count), "IPA Tool GUI",
-                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            if (running.Count > 0 && !Ask(Loc.F("close_confirm", running.Count)))
             {
                 e.Cancel = true;
                 return;
             }
 
+            _closing = true;
+            _deviceTimer.Stop();
             foreach (var j in running) j.Cts?.Cancel();
             _loginCts?.Cancel();
             _versionsCts?.Cancel();
+            _purchasesCts?.Cancel();
         }
     }
 }

@@ -1,14 +1,16 @@
 # Security & privacy
 
-**English** · [Tiếng Việt](SECURITY.vi.md) · [简体中文](SECURITY.zh-Hans.md)
+**English** · [Tiếng Việt](SECURITY.vi.md) · [简体中文](SECURITY.zh-Hans.md) · [Русский](SECURITY.ru.md)
 
 ## How the app handles your credentials
 
 - Your **Apple ID password** is only handed to the `ipatool.exe` process on your PC, as a command-line argument, because ipatool takes no other way to receive a password when it runs non-interactively. IPA Tool GUI **doesn't store** the password and **doesn't send** it to any server other than Apple's (ipatool does the sending).
 - The **session** is stored, encrypted, by ipatool in `%USERPROFILE%\.ipatool`.
 - The **keychain passphrase** that encrypts that session is random and is stored in `%LOCALAPPDATA%\IpaToolGui\settings.json` protected with **Windows DPAPI**, so only your Windows account can decrypt it.
-- The **Log** in the app hides passwords, 2FA codes and the passphrase. Review it before sharing anyway: it still contains your Apple ID email and app names.
-- The app itself only connects to `api.github.com` / `github.com` (checking for and downloading ipatool, checking for new GUI releases), `itunes.apple.com` (app info, and the public App Store search used when `ipatool search` fails) and Apple's image CDN (icons, screenshots). Every other App Store connection is made by ipatool.
+- The **Log** in the app hides passwords, 2FA codes, the passphrase and your iPhone's ID (UDID). Review it before sharing anyway: it still contains your Apple ID email and app names.
+- The list of **owned apps** is saved in `%LOCALAPPDATA%\IpaToolGui\purchases` so it opens quickly. Signing out or resetting the session deletes it.
+- With **Automatically get licenses** on, ipatool 2.8.2 and later also **accept new App Store terms for you** when Apple asks for that while getting a free app. Turn the option off in Settings if you prefer to accept them on a device.
+- The app itself only connects to `api.github.com` / `github.com` (checking for and downloading ipatool and the iPhone tools, checking for new GUI releases), `itunes.apple.com` (app info, also for the apps you own, the top chart, and the public App Store search used when you are signed out or `ipatool search` fails) and Apple's image CDN (icons, screenshots). Every other App Store connection is made by ipatool.
 
 ## Where ipatool connects
 
@@ -24,6 +26,15 @@ Based on the [majd/ipatool](https://github.com/majd/ipatool) 2.8.x source. Since
 The password only goes to Apple's servers. GitHub is only used to download a public library. In some regions `github.com` resolves to Microsoft Azure addresses (e.g. `57.155.x.x`); check them against GitHub's published ranges at <https://api.github.com/meta>.
 
 **Note:** while a sign-in runs, the ipatool process command line (including the password) can be read by other programs running **under the same Windows account**. Only use the app on a PC you trust.
+
+## Your iPhone
+
+- The app talks to an iPhone or iPad over the USB cable, through Apple's own driver on your PC (`127.0.0.1:27015`). Nothing about the device is sent anywhere.
+- It reads the device's name, model, iOS version, storage and the names, versions and bundle IDs of the installed apps. That is kept in memory only.
+- It changes only one thing: it installs or updates the apps you choose. It never removes apps or reads their data.
+- The tools it uses, `ideviceinfo` and `ideviceinstaller` from [libimobiledevice](https://libimobiledevice.org), are built from pinned sources by [this repository's CI](.github/workflows/device-tools.yml), downloaded from its GitHub releases the first time you need them, and only installed if the SHA-256 of the download matches the one in the app's source code. They are stored in `%LOCALAPPDATA%\IpaToolGui\device-tools`. The check is made when they are downloaded, not every time they run, and tools you copy into that folder yourself are used as they are.
+- If the path of an IPA has letters these tools can't read (such as `Nguyễn`), the app gives them a temporary link to the file (or a copy, if the file is on another drive) in `%PROGRAMDATA%\IpaToolGui`, readable only by your Windows account, and removes it after the installation.
+- **Trust This Computer** is an iOS setting: it lets programs on this PC talk to the device. To undo it, use **Settings → General → Transfer or Reset iPhone → Reset → Reset Location & Privacy** on the device.
 
 ## Reporting a vulnerability
 

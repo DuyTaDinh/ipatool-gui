@@ -160,24 +160,7 @@ namespace IpaToolGui.Services
             try
             {
                 var archive = Path.Combine(tmp, rel.AssetName);
-                using (var resp = await Http.GetAsync(rel.AssetUrl, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false))
-                {
-                    resp.EnsureSuccessStatusCode();
-                    var total = resp.Content.Headers.ContentLength ?? -1;
-                    using (var src = await resp.Content.ReadAsStreamAsync().ConfigureAwait(false))
-                    using (var dst = File.Create(archive))
-                    {
-                        var buf = new byte[81920];
-                        long read = 0;
-                        int n;
-                        while ((n = await src.ReadAsync(buf, 0, buf.Length, ct).ConfigureAwait(false)) > 0)
-                        {
-                            await dst.WriteAsync(buf, 0, n, ct).ConfigureAwait(false);
-                            read += n;
-                            progress?.Report(total > 0 ? (double)read / total : -1);
-                        }
-                    }
-                }
+                await DownloadAsync(rel.AssetUrl, archive, progress, ct).ConfigureAwait(false);
 
                 progress?.Report(-1);
                 if (!string.IsNullOrEmpty(rel.ShaUrl))
@@ -207,6 +190,43 @@ namespace IpaToolGui.Services
             finally
             {
                 try { Directory.Delete(tmp, true); } catch { /* ignore */ }
+            }
+        }
+
+        /// <summary>Downloads a file; progress is 0-1, or -1 when the server doesn't say how big it is.</summary>
+        internal static async Task DownloadAsync(string url, string path, IProgress<double> progress, CancellationToken ct, int stallSeconds = 60)
+        {
+            // A connection can die without an error (sleep, Wi-Fi change). .NET Framework then waits forever and ignores
+            // the token; only closing the response ends the read.
+            using (var stall = CancellationTokenSource.CreateLinkedTokenSource(ct))
+            using (var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false))
+            using (stall.Token.Register(resp.Dispose))
+            {
+                resp.EnsureSuccessStatusCode();
+                var total = resp.Content.Headers.ContentLength ?? -1;
+                try
+                {
+                    using (var src = await resp.Content.ReadAsStreamAsync().ConfigureAwait(false))
+                    using (var dst = File.Create(path))
+                    {
+                        var buf = new byte[81920];
+                        long read = 0;
+                        int n;
+                        stall.CancelAfter(TimeSpan.FromSeconds(stallSeconds));
+                        while ((n = await src.ReadAsync(buf, 0, buf.Length, ct).ConfigureAwait(false)) > 0)
+                        {
+                            await dst.WriteAsync(buf, 0, n, ct).ConfigureAwait(false);
+                            stall.CancelAfter(TimeSpan.FromSeconds(stallSeconds));
+                            read += n;
+                            progress?.Report(total > 0 ? (double)read / total : -1);
+                        }
+                    }
+                }
+                catch (Exception ex) when (stall.IsCancellationRequested && !(ex is OperationCanceledException))
+                {
+                    ct.ThrowIfCancellationRequested();
+                    throw new TimeoutException(Loc.T("upd_stalled"), ex);
+                }
             }
         }
 
@@ -264,7 +284,7 @@ namespace IpaToolGui.Services
             }
         }
 
-        private static string Sha256(string path)
+        internal static string Sha256(string path)
         {
             using (var sha = SHA256.Create())
             using (var fs = File.OpenRead(path))

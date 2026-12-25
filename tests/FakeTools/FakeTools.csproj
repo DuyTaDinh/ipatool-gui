@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Stand-ins for ipatool and the iPhone tools: the exe acts by the name it is started as (see Program.cs). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>FakeTools</AssemblyName>
+  </PropertyGroup>
+
+</Project>

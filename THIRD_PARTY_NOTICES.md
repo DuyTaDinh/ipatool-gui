@@ -31,6 +31,24 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## libimobiledevice
+
+Installing apps on an iPhone or iPad uses `ideviceinfo` and `ideviceinstaller`, command-line tools of the
+[libimobiledevice](https://libimobiledevice.org) project, © Martin Szulecki, Nikias Bassen and contributors.
+They are **not bundled** in `IpaToolGui.exe`: the app downloads them on first use from this repository's
+[`device-tools-*` releases](https://github.com/DuyTaDinh/ipatool-gui/releases), verifies their SHA-256 and runs
+them as separate processes.
+
+| Component | License |
+|---|---|
+| `ideviceinstaller` | GPL-2.0-or-later |
+| `libimobiledevice` (with `ideviceinfo`), `libplist`, `libimobiledevice-glue`, `libusbmuxd`, `libtatsu` | LGPL-2.1-or-later |
+| OpenSSL, libzip and the other libraries they load | see the `*.txt` files in the package |
+
+Each of those releases contains the complete corresponding source of the GPL and LGPL components
+(`device-tools-src.tar`). `SOURCES.txt` in the package lists the exact commits and versions, and where to download the
+sources of the other libraries, next to the license texts.
+
 ## Apple services and trademarks
 
 - App metadata, icons and screenshots shown in the app are fetched at runtime from Apple's public

@@ -191,13 +191,21 @@ namespace IpaToolGui.Services
 
         private void Emit(string line) => Output?.Invoke(line);
 
-        private static string Describe(Dictionary<string, object> e)
+        internal static string Describe(Dictionary<string, object> e)
         {
             var level = (e.Str("level") ?? "info").ToUpperInvariant();
             var parts = e.Where(kv => kv.Key != "level" && kv.Key != "time")
-                         .Select(kv => kv.Key + "=" + (kv.Value is string s ? s : Json.Serialize(kv.Value)));
+                         .Select(kv => kv.Key + "=" + Text(kv.Value));
             var text = string.Join("  ", parts);
             return (level.Length > 3 ? level.Substring(0, 3) : level) + "  " + (text.Length > 4000 ? text.Substring(0, 4000) + " …" : text);
+        }
+
+        /// <summary>App lists are only counted: they flood the log, and users paste the log into bug reports.</summary>
+        private static string Text(object value)
+        {
+            if (value is string s) return s;
+            if (value is object[] list && list.Any(i => i is Dictionary<string, object>)) return "[" + list.Length + " items]";
+            return Json.Serialize(value);
         }
 
         private static string Redact(List<string> args)
@@ -269,11 +277,14 @@ namespace IpaToolGui.Services
             return RunAsync(a);
         }
 
-        public Task<ToolResult> ListPurchases(int page, int limit, string platform)
+        /// <summary>ipatool rejects more than this many apps per page.</summary>
+        public const int MaxPurchasePageSize = 100;
+
+        public Task<ToolResult> ListPurchases(int page, int limit, string platform, CancellationToken ct)
         {
             var a = new List<string> { "list-purchases", "--page", page.ToString(), "--max-results", limit.ToString() };
             if (!string.IsNullOrEmpty(platform)) a.AddRange(new[] { "--platform", platform });
-            return RunAsync(a);
+            return RunAsync(a, ct);
         }
 
         public Task<ToolResult> ListVersions(AppItem app, CancellationToken ct)

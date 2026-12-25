@@ -8,7 +8,13 @@ $root = $PSScriptRoot
 $project = "$root\src\IpaToolGui\IpaToolGui.csproj"
 
 $buildArgs = @($project, "-c", "Release", "-nologo")
-if ($Version) { $buildArgs += "-p:Version=$Version" }
+if ($Version) {
+    $buildArgs += "-p:Version=$Version"
+    # The iPhone page downloads its tools only when their hash is known, so a release without it can't install apps.
+    if ((Get-Content -Raw "$root\src\IpaToolGui\Services\DeviceTools.cs") -notmatch 'PackageSha256 = "[0-9a-f]{64}"') {
+        throw "PackageSha256 in DeviceTools.cs is empty. Publish the iPhone tools first: see .github/workflows/device-tools.yml"
+    }
+}
 dotnet build @buildArgs
 if ($LASTEXITCODE -ne 0) { throw "Build failed" }
 

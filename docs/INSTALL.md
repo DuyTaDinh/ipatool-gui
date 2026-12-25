@@ -1,6 +1,6 @@
 # Install & usage guide
 
-[← Back to README](../README.md) · **English** · [Tiếng Việt](INSTALL.vi.md) · [简体中文](INSTALL.zh-Hans.md)
+[← Back to README](../README.md) · **English** · [Tiếng Việt](INSTALL.vi.md) · [简体中文](INSTALL.zh-Hans.md) · [Русский](INSTALL.ru.md)
 
 - [1. Requirements](#1-requirements)
 - [2. Download](#2-download)
@@ -9,10 +9,11 @@
 - [5. Search and download an IPA](#5-search-and-download-an-ipa)
 - [6. Download an older version](#6-download-an-older-version)
 - [7. Owned apps](#7-owned-apps)
-- [8. Language & theme](#8-language--theme)
-- [9. Updates](#9-updates)
-- [10. Using the ipatool CLI with the same session](#10-using-the-ipatool-cli-with-the-same-session)
-- [11. Uninstall](#11-uninstall)
+- [8. Install on an iPhone or iPad](#8-install-on-an-iphone-or-ipad)
+- [9. Language & theme](#9-language--theme)
+- [10. Updates](#10-updates)
+- [11. Using the ipatool CLI with the same session](#11-using-the-ipatool-cli-with-the-same-session)
+- [12. Uninstall](#12-uninstall)
 - [Troubleshooting](#troubleshooting)
 
 ---
@@ -24,6 +25,7 @@
 | OS | Windows 10 version 1903 or later, or Windows 11 (x64 / ARM64) |
 | Software to install | None: .NET Framework 4.8 is part of Windows |
 | Account | An Apple ID that has used the App Store (and accepted Apple's latest terms) |
+| To install on an iPhone/iPad | [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) from the Microsoft Store, or iTunes (Apple's USB driver), and a USB cable. On an ARM64 PC this needs Windows 11 |
 | Network | Access to `github.com`, `api.github.com`, `itunes.apple.com` and Apple's App Store servers |
 
 ## 2. Download
@@ -62,25 +64,25 @@
    tap **Allow** on the device, enter the **6-digit code** in the app and click **Verify code**.
 4. Once signed in, your name and email appear in the bottom-left corner. You stay signed in the next time you open the app.
 
-> **Tip:** lookups by **bundle ID** or **App ID** (info and screenshots) work without signing in.
+> **Tip:** you can search and browse iPhone/iPad and Mac apps without signing in. Downloading, older versions and **Owned apps** need it.
 
 ## 5. Search and download an IPA
 
-1. In **Search & download**, type one of:
-   - an app name: `Wikipedia` (requires sign-in)
+1. **Search & download** starts with the top free iPhone apps of the selected store. Type one of:
+   - an app name: `Wikipedia`
    - a bundle ID: `org.wikimedia.wikipedia`
    - an App ID (the number in an App Store link such as `apps.apple.com/.../id324715238`): `324715238`
    - or the App Store link itself: `https://apps.apple.com/us/app/wikipedia/id324715238` (the country in the link is used for that lookup)
 2. Pick a **platform** (iPhone/iPad by default), the number of **results** and the **Store** country if needed, then press **Enter**.
    Apps released only in some countries appear only in that country's store: for a game released only in China, pick `CN China` in the **Store** list (type `CN` to jump to it). The same value is used in **Settings → App Store country**.
 3. Click an app to open its **details**: screenshots, description, what's new and **Open in the App Store**.
-4. Click **Download IPA**. The app joins the queue in **Downloads**, with a progress bar.
-5. When it's done, click **Show in folder** to find `bundleID_appID_version.ipa`.
+4. Click **Download IPA**. The app joins the queue in **Downloads**, with a progress bar. While an iPhone is connected the main button says **Install** or **Update** instead (section 8), and **Download IPA** moves to the **…** menu.
+5. When it's done, click **Show in folder** to find `bundleID_appID_version.ipa`. If you are in another window, Windows shows a notification.
 
-The default folder is `%USERPROFILE%\Downloads\IPA`; change it in **Settings → IPA download folder**.
+The default folder is `%USERPROFILE%\Downloads\IPA`; change it in **Settings → IPA download folder**. A download only starts when the drive has room for it.
 
 ### Apps you don't own yet
-- **Free apps:** with **Settings → Automatically get licenses for free apps** on (the default), the app "Gets" them for you, like the App Store's GET button.
+- **Free apps:** with **Settings → Automatically get licenses for free apps** on (the default), the app "Gets" them for you, like the App Store's GET button. If Apple has published new App Store terms, ipatool accepts them for you at that moment; turn the option off if you prefer to accept them on a device.
 - **Paid apps:** buy them on an iPhone/Mac with that Apple ID first. IPA Tool GUI **never** pays for anything.
 
 ### Pre-order apps
@@ -98,23 +100,59 @@ Click **Cancel** to stop; **Retry** resumes from where it stopped instead of sta
 
 ## 7. Owned apps
 
-**Owned apps** lists everything this Apple ID has downloaded or bought (50 per page). Use it to re-download IPAs, including apps that were removed from the App Store, as long as Apple still has them.
+**Owned apps** lists everything this Apple ID has downloaded or bought, including apps that were removed from the App Store, as long as Apple still has them. The list is saved on your PC, so it opens at once and is then refreshed in the background. The first load of a large library can take a few minutes.
 
-## 8. Language & theme
+- **Filter** by name, developer, bundle ID or App ID, or pick a platform.
+- With an iPhone connected, the tabs **Not on iPhone**, **On iPhone** and **Updates** compare the list with it, and **Update all** updates everything that is out of date.
+- **Tick several apps** to download or install them together. After installing, **Downloads** shows how many worked, what went wrong with the others, grouped by reason, and a **Retry failed** button.
+- The **…** menu of an app has its older versions, the bundle ID and the App Store page.
+
+Signing out deletes the saved list from your PC.
+
+## 8. Install on an iPhone or iPad
+
+1. Install [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) from the Microsoft Store, or iTunes, and open it once. Windows needs Apple's driver to talk to an iPhone.
+2. Connect the device with a USB cable and unlock it. Open the **iPhone** page.
+3. The first time, click **Download the toolkit**. The app gets the tools that talk to the iPhone from this project's GitHub releases and checks their SHA-256.
+4. Tap **Trust** on the device and enter its passcode. The page then shows its name, model, iOS version and free space.
+
+Now every app has one main button:
+
+| Button | Meaning |
+|---|---|
+| **Install on iPhone** | Downloads the IPA if it isn't on your PC yet, then installs it |
+| **Update on iPhone** | The App Store has a newer version than your iPhone. The app's data is kept |
+| **Needs iOS N** | The current version doesn't run on your device. Click it to pick an older one. **Install on iPhone after downloading** is ticked there; untick it to only download |
+| **Download IPA** | The device already has the current version |
+
+To install IPA files you already have, drop them anywhere on the window or click **Install an IPA file...**.
+
+App Store IPAs only work on a device that is **signed in with the Apple ID that downloaded them**. The app doesn't re-sign files, and it installs over the cable, not over Wi-Fi.
+
+**Good to know**
+
+- With several devices plugged in, the app uses the first one that is ready. Apps that wait to be installed stay with the device you chose them for: if you plug in another one, they are not installed on it.
+- If you cancel while the file is being copied, nothing changes on the device. After that the device finishes on its own.
+
+## 9. Language & theme
 
 Open **Settings → Appearance**:
 
-- **Language:** *Auto (Windows)* (default) follows your Windows display language and falls back to English. Or pick Tiếng Việt, English, 简体中文, 한국어 or Türkçe. The change applies immediately.
+- **Language:** *Auto (Windows)* (default) follows your Windows display language and falls back to English. Or pick Tiếng Việt, English, 简体中文, 한국어, Türkçe or Русский. The change applies immediately.
 - **Theme:** *System* (default) follows Windows' light/dark setting, including the window title bar. Or force **Dark** or **Light**.
 
-## 9. Updates
+### Keyboard shortcuts
+
+`Ctrl+1` … `Ctrl+7` open the pages from top to bottom, `Ctrl+F` goes to the search or filter box, `F5` refreshes the page and `Esc` closes a window inside the app.
+
+## 10. Updates
 
 - **ipatool:** checked and updated every time the app opens. To check manually, use the ⟳ button in the bottom-left corner or **Settings → Check & update**.
 - **IPA Tool GUI:** when a new release is published on GitHub, the app shows a notice with a **Download update** button in **Settings → About**. Download the new exe and replace the old one; your settings and session are kept.
 
 To turn off automatic checks, untick **Settings → Check for and install ipatool updates every time the app opens**.
 
-## 10. Using the ipatool CLI with the same session
+## 11. Using the ipatool CLI with the same session
 
 On Windows, ipatool encrypts its session with a *keychain passphrase*. The app generates a random one and protects it with Windows DPAPI.
 
@@ -130,11 +168,11 @@ On Windows, ipatool encrypts its session with a *keychain passphrase*. The app g
 
 - **You signed in with the CLI before, using your own passphrase:** **Settings → Use another passphrase...**, enter it, then **Save & check**.
 
-## 11. Uninstall
+## 12. Uninstall
 
 1. If you turned on **Add to the Start menu and PATH**, untick it in **Settings → ipatool** first. (Or later: delete `IPA Tool GUI` from the Start menu, and Windows search → *Edit environment variables for your account* → **Path** → remove `...\IpaToolGui\bin`.)
 2. Delete `IpaToolGui.exe`.
-3. Delete `%LOCALAPPDATA%\IpaToolGui` (ipatool and settings).
+3. Delete `%LOCALAPPDATA%\IpaToolGui` (ipatool, the iPhone tools, settings and saved lists) and, if it exists, `%PROGRAMDATA%\IpaToolGui`.
 4. *(Optional)* Sign out in the app first, or delete `%USERPROFILE%\.ipatool` to remove the session.
 5. Downloaded IPA files stay in `Downloads\IPA`; keep or delete them as you like.
 
@@ -148,15 +186,22 @@ On Windows, ipatool encrypts its session with a *keychain passphrase*. The app g
 | No 2FA code field appears | Apple didn't require 2FA this time | Normal: sign-in still succeeds |
 | `apple did not complete verification` | The 2FA code expired | Click **‹ Change account** and sign in again to get a new code |
 | `account is disabled` | The Apple ID is locked | Unlock it at [iforgot.apple.com](https://iforgot.apple.com) |
-| "Not signed in" after using the CLI | Different keychain passphrase | Sign in again, or enter the old passphrase (section 10) |
+| `invalid credentials` | Wrong Apple ID or password | Check both, or sign in at [account.apple.com](https://account.apple.com) to be sure |
+| "Not signed in" after using the CLI | Different keychain passphrase | Sign in again, or enter the old passphrase (section 11) |
 | `license is required` | The Apple ID doesn't own the app | Turn on **Automatically get licenses** (free apps) / buy it on a device (paid apps) |
 | `purchasing paid apps is not supported` | Paid app not bought yet | Buy it on an iPhone/Mac with this Apple ID |
 | `app not found` | Wrong bundle ID, or the app isn't sold in the Apple ID's country | Check the ID; use an Apple ID from the app's country |
-| `country code is invalid` when searching by name | ipatool 2.8.1 can't look up the Apple ID's country any more | iPhone/iPad and Mac fall back to the public App Store search automatically; for other platforms search by bundle ID or App ID |
+| `country code is invalid` when searching by name | A problem in ipatool 2.8.1 | **Settings → Check & update**: fixed in 2.8.2 |
 | No icon / screenshots | The app isn't available in the selected country | Change **Settings → App Store country** (e.g. `us`) |
 | ipatool can't be downloaded on first launch | Network/proxy blocks GitHub | Use **Choose an existing ipatool.exe...** (section 3) |
 | `ipatool` is not recognized in a terminal or by an AI agent | The terminal/agent was started before PATH changed, or the option is off | Open a new terminal or restart the agent; check **Settings → Add to the Start menu and PATH** |
-| A terminal runs a different ipatool version | Another ipatool (scoop, winget, manual) comes first on PATH | The app warns about it when you turn the option on; remove the other copy or call the full path (section 10) |
+| A terminal runs a different ipatool version | Another ipatool (scoop, winget, manual) comes first on PATH | The app warns about it when you turn the option on; remove the other copy or call the full path (section 11) |
 | `429 Too Many Requests` | Too many requests | Wait a few minutes |
+| "Not enough space on drive" | The download needs about 1.5 times the app's size while it is being saved | Free some space, or change **Settings → IPA download folder** |
+| "Apple's USB driver isn't running" | Apple Devices / iTunes isn't installed or was never opened | Install [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k), open it once, then click **Check again** |
+| The iPhone is connected but the page still says "Connect your iPhone" | A charge-only cable, a hub, or a locked iPhone | Try another cable directly on the PC and unlock the iPhone |
+| "Your iPhone refused the app's signature" | The iPhone is signed in with another Apple ID than the one that downloaded the IPA, or the file was changed | Sign in to the App Store on the iPhone with the same Apple ID |
+| "This version of the app needs a newer system" | The IPA requires a newer iOS | **Older versions** → pick an earlier one |
+| "The App Store on your iPhone is already installing or updating this app" | The iPhone is updating the same app by itself | Wait until it is done, or cancel it on the iPhone, then install again |
 
-Still stuck? Open **Log → Copy** and create an [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) with the log. Passwords and 2FA codes are hidden, but remove your email if you don't want it public.
+Still stuck? Open **Log → Copy** and create an [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) with the log. Passwords, 2FA codes and your iPhone's ID are hidden, but remove your email if you don't want it public.
