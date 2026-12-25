@@ -2,7 +2,7 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-25
 
 ### Added
 - **iPhone page**: connect an iPhone or iPad with a cable to see its model, iOS version and free space, and install IPA files by picking them or dropping them anywhere on the window. The page explains what is missing (Apple's USB driver, the toolkit, **Trust**). Installing uses `ideviceinfo` and `ideviceinstaller` from libimobiledevice, downloaded on first use and checked against a SHA-256 in the source.
@@ -67,6 +67,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Log of ipatool commands with passwords, 2FA codes and passphrases hidden.
 - Notification when a new IPA Tool GUI release is published on GitHub.
 
-[Unreleased]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/DuyTaDinh/ipatool-gui/releases/tag/v1.0.0

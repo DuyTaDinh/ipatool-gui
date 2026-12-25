@@ -34,7 +34,7 @@ namespace IpaToolGui.Services
         // download trustworthy, so an empty one blocks the download instead of skipping the check.
         public const string PackageVersion = "1";
         public const string PackageUrl = "https://github.com/" + Updater.GuiRepo + "/releases/download/device-tools-" + PackageVersion + "/device-tools-win-x64.zip";
-        public const string PackageSha256 = "";
+        public const string PackageSha256 = "5d3373900cc1c7a84b9972ef86055575bea759d78cdc36e67cb906778d88f390";
 
         public const string AppleDevicesStoreUrl = "ms-windows-store://pdp/?ProductId=9NP83LWLPZ9K";
 
