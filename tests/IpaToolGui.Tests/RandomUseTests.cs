@@ -46,6 +46,7 @@ namespace IpaToolGui.Tests
         private readonly List<string> _log = new List<string>();
         private Random _random;
         private int _files;
+        private FakePhone _wifi;
 
         // ------------------------------------------------------------------ what a user can do
 
@@ -67,6 +68,8 @@ namespace IpaToolGui.Tests
             (1, () => OnCard(app => app.SizeBytes = app.SizeBytes > 0 ? 0 : 1L << 60, "too big for the drive, or not")),
             (3, () => { Driver.Phones = Pick(Phones); Note("phones: " + string.Join(", ", Driver.Phones)); }),
             (1, () => { Driver.Connection++; Note("quick reconnect"); }),
+            (2, () => Toggle("phone A is on Wi-Fi", !_wifi.Present, on => _wifi.Present = on)),
+            (1, SwitchWifi),
             (1, () => { Note("check again"); Do(() => Poll("User")); }),
             (1, () => { Note("refresh"); Do(() => Poll("Refresh")); }),
             (1, () => Toggle("the phone is silent", Environment.GetEnvironmentVariable("FAKE_UNTRUSTED") == null, on => Environment.SetEnvironmentVariable("FAKE_UNTRUSTED", on ? "1" : null))),
@@ -125,6 +128,21 @@ namespace IpaToolGui.Tests
             action(app);
         });
 
+        /// <summary>The check box on the page of the phone, or the button on the page that looks for it.</summary>
+        private void SwitchWifi()
+        {
+            Open("NavDevice");
+            Do(() =>
+            {
+                var box = Named<CheckBox>("DeviceWifi");
+                if (!box.IsVisible || !box.IsEnabled) return;
+                box.IsChecked = box.IsChecked != true;
+                Note("use Wi-Fi: " + box.IsChecked);
+                box.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            });
+            if (_random.Next(3) == 0) ClickOn("NavDevice", "DeviceWifiStop");
+        }
+
         private void Toggle(string what, bool on, Action<bool> set)
         {
             Note(what + ": " + on);
@@ -161,7 +179,7 @@ namespace IpaToolGui.Tests
             var jobs = Jobs.ToList();
             foreach (var j in jobs)
             {
-                if ((j.Install == InstallState.Waiting || j.Install == InstallState.Running) && !Flag("_installing")) return "nothing installs " + Show(j);
+                if ((j.Install == InstallState.Waiting || j.Install == InstallState.Running) && !Flag("_installing") && !(bool)Invoke("IsPaused", j)) return "nothing installs " + Show(j);
                 if ((j.State == JobState.Queued || j.State == JobState.Running) && !Flag("_queueRunning")) return "nothing downloads " + Show(j);
             }
             if (jobs.Count(j => j.Install == InstallState.Running) > 1) return "two installs at the same time";
@@ -176,7 +194,7 @@ namespace IpaToolGui.Tests
             var retryable = failed.Count(j => !j.IsCancelled);
             if (retry.Visibility == Visibility.Visible && retryable == 0) return "a retry button that does nothing";
             if (Batch.Count == 0 || Flag("_installing") || Flag("_queueRunning")) return null; // reported as a success, or not up to date yet
-            if (!Named<TextBlock>("BatchText").Text.StartsWith($"{Batch.Count - failed.Count} of {Batch.Count} ")) return "wrong numbers in the summary";
+            if (!Named<TextBlock>("BatchText").Text.StartsWith($"{Batch.Count(j => j.Succeeded)} of {Batch.Count} ")) return "wrong numbers in the summary";
             return (string)retry.Content == $"Retry failed ({retryable})" ? null : "a wrong number on the retry button";
         }
 
@@ -230,6 +248,17 @@ namespace IpaToolGui.Tests
             var unobserved = new List<Exception>();
             TaskScheduler.UnobservedTaskException += (o, e) => { lock (unobserved) unobserved.Add(e.Exception); };
 
+            using (_wifi = new FakePhone())
+            using (_wifi.Announce(PhoneA)) UseIt(seconds);
+
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            Thread.Sleep(200);
+            lock (unobserved) Assert.AreEqual(0, unobserved.Count, string.Join("\n", unobserved));
+        }
+
+        private void UseIt(int seconds)
+        {
             Start(Apps);
             Until(() => Named<TextBlock>("AccountEmail").Text == "demo@example.com", "signed in");
             Driver.Phones = new[] { PhoneA };
@@ -249,11 +278,6 @@ namespace IpaToolGui.Tests
                 }
                 Settle();
             }
-
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            Thread.Sleep(200);
-            lock (unobserved) Assert.AreEqual(0, unobserved.Count, string.Join("\n", unobserved));
         }
 
         private void Note(string what) => _log.Add(DateTime.Now.ToString("mm:ss.f ") + what);

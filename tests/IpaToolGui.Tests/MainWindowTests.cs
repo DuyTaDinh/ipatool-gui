@@ -14,7 +14,7 @@ namespace IpaToolGui.Tests
 {
     /// <summary>The flows that are easy to break: comparing with the phone, installing several apps, and pulling the cable.</summary>
     [TestClass]
-    public class MainWindowTests
+    public partial class MainWindowTests
     {
         internal const string PhoneA = "00008120-000A1B2C3D4E5F60";
         internal const string PhoneB = "00008120-00000000000000BB";
@@ -76,7 +76,7 @@ namespace IpaToolGui.Tests
         }
 
         /// <summary>For the few actions that need a dialog or a mouse in real life.</summary>
-        internal static void Invoke(string method, params object[] args) =>
+        internal static object Invoke(string method, params object[] args) =>
             typeof(MainWindow).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(Window, args);
 
         internal static void Poll(string kind) =>
@@ -194,7 +194,7 @@ namespace IpaToolGui.Tests
         {
             Install("Epsilon");
             Until(() => Jobs.Any() && Job("Epsilon").Install == InstallState.Failed, "the install failed", AllJobs);
-            StringAssert.StartsWith(Get(() => Job("Epsilon").StatusText), "The iPhone was disconnected");
+            StringAssert.StartsWith(Get(() => Job("Epsilon").StatusText), "The connection was lost while your iPhone was installing.");
             Assert.AreEqual(PrimaryAction.Install, Get(() => App("Epsilon").Primary));
         }
 
@@ -762,7 +762,7 @@ namespace IpaToolGui.Tests
             try { InstallFromRow("Delta"); }
             finally { WhileAsking = null; }
             Until(() => Job("Delta").Install == InstallState.Failed, "that is a failure like any other", AllJobs);
-            StringAssert.StartsWith(Get(() => Job("Delta").StatusText), "The iPhone was disconnected");
+            StringAssert.StartsWith(Get(() => Job("Delta").StatusText), "The connection to your iPhone was lost.");
         }
 
         [TestMethod]

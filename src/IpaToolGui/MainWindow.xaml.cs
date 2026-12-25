@@ -1949,6 +1949,7 @@ namespace IpaToolGui
             _loginCts?.Cancel();
             _versionsCts?.Cancel();
             _purchasesCts?.Cancel();
+            _wifi?.Dispose();
         }
     }
 }

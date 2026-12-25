@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -22,6 +23,10 @@ namespace IpaToolGui.Tests
         public volatile string[] Phones = new string[0];
         /// <summary>Apple's service gives every connection a new number, so this changes when a cable is unplugged for a moment.</summary>
         public volatile int Connection = 1;
+        /// <summary>Pair records by UDID, for phones that can be used over Wi-Fi.</summary>
+        public readonly ConcurrentDictionary<string, string> Records = new ConcurrentDictionary<string, string>();
+        /// <summary>Where a connection to a phone on the cable leads.</summary>
+        public volatile int LockdownPort;
 
         public int Port => ((IPEndPoint)_server.LocalEndpoint).Port;
 
@@ -35,20 +40,47 @@ namespace IpaToolGui.Tests
         {
             while (true)
             {
-                using (var c = _server.AcceptTcpClient())
+                var c = _server.AcceptTcpClient();
+                new Thread(() =>
                 {
-                    try
+                    using (c)
                     {
-                        var s = c.GetStream();
-                        s.Read(new byte[4096], 0, 4096);
-                        var body = Encoding.UTF8.GetBytes("<plist version=\"1.0\"><dict><key>DeviceList</key><array>" + string.Concat(Phones.Select(p =>
-                            "<dict><key>Properties</key><dict><key>ConnectionType</key><string>USB</string><key>DeviceID</key><integer>" + Connection + "</integer><key>SerialNumber</key><string>" + p + "</string></dict></dict>")) +
-                            "</array></dict></plist>");
-                        foreach (var i in new[] { 16 + body.Length, 1, 8, 1 }) s.Write(BitConverter.GetBytes(i), 0, 4);
-                        s.Write(body, 0, body.Length);
+                        try { Answer(c); }
+                        catch (Exception ex) when (ex is IOException || ex is SocketException || ex is ObjectDisposedException || ex is InvalidOperationException) { /* client went away */ }
                     }
-                    catch (IOException) { /* client went away */ }
-                }
+                }) { IsBackground = true }.Start();
+            }
+        }
+
+        private void Answer(TcpClient c)
+        {
+            var s = c.GetStream();
+            var request = Plist.ParseDictionary(Usbmux.ReadPacketAsync(s).Result.Plist);
+            void Reply(string body) => Usbmux.WritePacketAsync(s, 1, "<plist version=\"1.0\"><dict>" + body + "</dict></plist>").Wait();
+            void Result(int number) => Reply("<key>MessageType</key><string>Result</string><key>Number</key><integer>" + number + "</integer>");
+
+            switch (request.Str("MessageType"))
+            {
+                case "ReadPairRecord":
+                    if (Records.TryGetValue(request.Str("PairRecordID"), out var record)) Reply("<key>PairRecordData</key><data>" + Convert.ToBase64String(Encoding.UTF8.GetBytes(record)) + "</data>");
+                    else Result(2);
+                    break;
+                case "Connect":
+                    using (var phone = new TcpClient())
+                    {
+                        if (IPAddress.NetworkToHostOrder((short)request.Long("PortNumber")) != unchecked((short)62078)) throw new IOException("not the lockdown port");
+                        phone.Connect(IPAddress.Loopback, LockdownPort);
+                        Result(0);
+                        var there = s.CopyToAsync(phone.GetStream());
+                        var back = phone.GetStream().CopyToAsync(s);
+                        System.Threading.Tasks.Task.WaitAny(there, back); // one side has ended, so the connection is over
+                        foreach (var t in new[] { there, back }) t.ContinueWith(x => x.Exception);
+                    }
+                    break;
+                default:
+                    Reply("<key>DeviceList</key><array>" + string.Concat(Phones.Select(p =>
+                        "<dict><key>Properties</key><dict><key>ConnectionType</key><string>USB</string><key>DeviceID</key><integer>" + Connection + "</integer><key>SerialNumber</key><string>" + p + "</string></dict></dict>")) + "</array>");
+                    break;
             }
         }
     }
@@ -87,6 +119,8 @@ namespace IpaToolGui.Tests
             Data = Path.Combine(Path.GetTempPath(), "ipatoolgui-ui-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Data);
             Driver = new FakeDriver();
+            WifiLink.Find = pair => new IPAddress[0]; // never a real phone
+            WifiLink.LockdownPort = 1;
             Environment.SetEnvironmentVariable("IPATOOLGUI_DATA", Data);
             Environment.SetEnvironmentVariable("IPATOOLGUI_USBMUX_PORT", Driver.Port.ToString());
             Environment.SetEnvironmentVariable("FAKE_INSTALL_LOG", InstallLog);

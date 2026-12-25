@@ -249,6 +249,8 @@ namespace IpaToolGui.Models
         public bool InstallWhenDone { get; set; }
         /// <summary>The device this job was started for. Another one that is plugged in meanwhile must not get the app.</summary>
         public DeviceInfo Target { get; set; }
+        /// <summary>The connection broke after the whole file was on the device, which may finish alone.</summary>
+        public bool MayStillFinish { get; set; }
         /// <summary>App version inside the downloaded file, read from its name.</summary>
         public string FileVersion { get; set; }
         private string _account;

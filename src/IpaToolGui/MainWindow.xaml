@@ -732,7 +732,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock x:Name="DeviceName" FontSize="19" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="360" />
                                 <Border Background="{DynamicResource SuccessSoftBrush}" CornerRadius="6" Padding="9,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Text="USB" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}" />
+                                    <TextBlock x:Name="DeviceLink" Text="USB" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}" />
                                 </Border>
                             </StackPanel>
                             <TextBlock x:Name="DeviceMeta" Foreground="{DynamicResource SubtleTextBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
@@ -745,6 +745,8 @@
                                     <TextBlock x:Name="DeviceDiskText" Foreground="{DynamicResource SubtleTextBrush}" FontSize="12" Margin="0,6,0,0" />
                                 </StackPanel>
                             </Grid>
+                            <CheckBox x:Name="DeviceWifi" Style="{StaticResource Check}" Content="{l:Tr dev_wifi}" Click="DeviceWifi_Click" Margin="0,14,0,0" HorizontalAlignment="Left" />
+                            <TextBlock x:Name="DeviceWifiHint" Style="{StaticResource Hint}" Margin="30,2,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" VerticalAlignment="Center">
                             <Button Style="{StaticResource PrimaryButton}" Content="{l:Tr dev_pick}" Click="DevicePick_Click" MinWidth="200" />
@@ -794,11 +796,13 @@
                         <TextBlock x:Name="DeviceGuideText" Foreground="{DynamicResource SubtleTextBrush}" TextAlignment="Center" TextWrapping="Wrap" LineHeight="20" />
                         <TextBox x:Name="DeviceGuideDetail" Style="{StaticResource SelectableText}" Foreground="{DynamicResource SubtleTextBrush}" FontSize="12"
                                  TextAlignment="Center" Margin="0,8,0,0" Visibility="Collapsed" />
+                        <ProgressBar x:Name="DeviceSearching" Style="{StaticResource ThinProgress}" IsIndeterminate="True" Width="220" Margin="0,18,0,0" Visibility="Collapsed" />
                         <ProgressBar x:Name="DeviceToolsProgress" Style="{StaticResource ThinProgress}" Margin="0,18,0,0" Visibility="Collapsed" />
                         <WrapPanel HorizontalAlignment="Center" Margin="0,18,0,0">
                             <Button x:Name="DeviceStoreButton" Style="{StaticResource PrimaryButton}" Content="{l:Tr dev_nodriver_button}" Click="DeviceStore_Click" Margin="4,0" />
                             <Button x:Name="DeviceToolsButton" Style="{StaticResource PrimaryButton}" Content="{l:Tr dev_tools_button}" Click="DeviceTools_Click" Margin="4,0" />
                             <Button x:Name="DeviceRetry" Style="{StaticResource SecondaryButton}" Content="{l:Tr dev_refresh}" Click="DeviceRefresh_Click" Margin="4,0" />
+                            <Button x:Name="DeviceWifiStop" Style="{StaticResource SecondaryButton}" Content="{l:Tr dev_search_stop}" Click="DeviceWifiStop_Click" Margin="4,0" Visibility="Collapsed" />
                         </WrapPanel>
                     </StackPanel>
                 </Border>

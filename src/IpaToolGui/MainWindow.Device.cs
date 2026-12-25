@@ -13,7 +13,7 @@ using Microsoft.Win32;
 
 namespace IpaToolGui
 {
-    /// <summary>The iPhone page: finding the device over USB, comparing apps with it, and the install queue.</summary>
+    /// <summary>The iPhone page: finding the device, comparing apps with it, and the install queue.</summary>
     public partial class MainWindow
     {
         private readonly DeviceTools _deviceTools = new DeviceTools(AppPaths.DeviceToolsDir);
@@ -49,7 +49,10 @@ namespace IpaToolGui
             Closed += (s, e) => _notifier.Dispose();
             _deviceTools.Output += line => Dispatcher.BeginInvoke(new Action(() => AppendLog(line)));
             _deviceTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-            _deviceTimer.Tick += async (s, e) => { if (WindowState != WindowState.Minimized) await PollDeviceAsync(); };
+            _deviceTimer.Tick += async (s, e) =>
+            {
+                if (WindowState != WindowState.Minimized || _jobs.Any(j => j.Install == InstallState.Waiting)) await PollDeviceAsync();
+            };
         }
 
         // ------------------------------------------------------------------ detection
@@ -81,14 +84,19 @@ namespace IpaToolGui
         /// <summary>Asking Apple's driver for the device list is cheap; the tools only run when something may have changed.</summary>
         private async Task ReadDevicesAsync(Poll kind)
         {
-            if (kind == Poll.User) _deviceTimer.Start();
+            if (kind == Poll.User)
+            {
+                _deviceTimer.Start();
+                _wifi?.Hurry();
+            }
             try
             {
-                var usb = (await Usbmux.ListAsync())?.Where(d => d.IsUsb).ToList();
-                if (usb == null || usb.Count == 0)
+                var here = (await Usbmux.ListAsync())?.Where(d => d.IsUsb).ToList();
+                if (here != null) AddWifiDevice(here);
+                if (here == null || here.Count == 0)
                 {
                     _refused.Clear();
-                    SetDevice(usb == null ? DeviceStatus.NoDriver : DeviceStatus.NoDevice, null, null);
+                    SetDevice(here == null ? DeviceStatus.NoDriver : DeviceStatus.NoDevice, null, null);
                     return;
                 }
 
@@ -98,10 +106,17 @@ namespace IpaToolGui
                     return;
                 }
 
-                foreach (var gone in _refused.Keys.Except(usb.Select(d => d.Connection)).ToList()) _refused.Remove(gone);
+                foreach (var gone in _refused.Keys.Except(here.Select(d => d.Connection)).ToList()) _refused.Remove(gone);
 
-                if (kind != Poll.User && _device != null && usb.Any(d => d.Udid == _device.Udid))
+                // Apps are on their way to this one, so another device doesn't take its place.
+                bool IsBusy(string udid) => udid == _device?.Udid && _jobs.Any(j => j.CanCancel && j.Target?.Udid == udid);
+
+                var current = here.Find(d => d.Udid == _device?.Udid);
+                // A cable that is plugged in says which device is wanted now, more than one that happens to be on Wi-Fi.
+                if (kind != Poll.User && current != null && (current.IsUsb || IsBusy(current.Udid) || !here.Any(d => d.IsUsb && !_refused.ContainsKey(d.Connection))))
                 {
+                    NoteConnection(current, _device);
+
                     if (kind == Poll.Refresh)
                     {
                         // One failed answer (the phone is busy or locked) is no reason to give up a working device.
@@ -121,15 +136,17 @@ namespace IpaToolGui
                 }
 
                 (DeviceStatus Status, DeviceInfo Info, string Detail)? found = null;
-                foreach (var usbDevice in usb.OrderByDescending(d => d.Udid == _device?.Udid))
+                UsbDevice foundOn = null;
+                foreach (var candidate in here.OrderByDescending(d => IsBusy(d.Udid)).ThenByDescending(d => d.IsUsb).ThenByDescending(d => d == current))
                 {
-                    if (!_refused.TryGetValue(usbDevice.Connection, out var detail))
+                    if (candidate == current && kind != Poll.User) return; // the one on the cable isn't ready, and this one still works
+                    if (!_refused.TryGetValue(candidate.Connection, out var detail))
                     {
-                        var udid = usbDevice.Udid;
-                        bool IsBusy() => udid == _device?.Udid && _jobs.Any(j => j.CanCancel && j.Target?.Udid == udid);
-                        var busy = IsBusy();
+                        var udid = candidate.Udid;
+                        var busy = IsBusy(udid);
                         var answer = await _deviceTools.GetInfoAsync(udid);
-                        if (answer.Status != DeviceStatus.Ready && (busy || IsBusy()))
+                        if (!candidate.IsUsb && _wifi.Device?.Connection != candidate.Connection) continue; // gone meanwhile
+                        if (answer.Status != DeviceStatus.Ready && (busy || IsBusy(udid)))
                         {
                             // Apps are on their way to this phone, or were when it was asked. Giving it up would make the next ones fail.
                             AppendLog(Loc.F("log_device_failed", answer.Detail));
@@ -137,17 +154,25 @@ namespace IpaToolGui
                         }
                         if (answer.Status != DeviceStatus.Error)
                         {
-                            if (found == null || answer.Status > found.Value.Status) found = answer;
+                            if (found == null || answer.Status > found.Value.Status)
+                            {
+                                found = answer;
+                                foundOn = candidate;
+                            }
                             if (answer.Status == DeviceStatus.Ready) break;
                             continue;
                         }
-                        // Asking every 3 seconds would keep showing the Trust prompt that was just refused.
-                        _refused[usbDevice.Connection] = detail = answer.Detail ?? "";
-                        AppendLog(Loc.F("log_device_failed", detail));
+                        detail = answer.Detail ?? "";
+                        if (candidate.IsUsb || detail != _deviceDetail) AppendLog(Loc.F("log_device_failed", detail));
+                        // Asking every 3 seconds would keep showing the Trust prompt that was just refused. Over Wi-Fi there is no
+                        // prompt, and the next answer can be a good one.
+                        if (candidate.IsUsb) _refused[candidate.Connection] = detail;
                     }
                     if (found == null) found = (DeviceStatus.Error, null, detail);
                 }
 
+                if (found == null) found = (DeviceStatus.NoDevice, null, null);
+                if (found.Value.Status == DeviceStatus.Ready) NoteConnection(foundOn, found.Value.Info);
                 SetDevice(found.Value.Status, found.Value.Info, found.Value.Detail);
                 if (_device != null) await LoadDeviceAppsAsync();
             }
@@ -197,6 +222,8 @@ namespace IpaToolGui
                 _deviceAppsFailures = 0;
             }
             if (changed || info != null) RefreshDeviceFlags();
+            UpdateWaitingInstalls();
+            if (NextInstall() != null) _ = ProcessInstallsAsync(); // they waited for this device
         }
 
         /// <summary>Everything that depends on the device: card buttons, tabs, job buttons and the iPhone page.</summary>
@@ -221,6 +248,10 @@ namespace IpaToolGui
             job.OnDevice = job.FileVersion != null
                 ? AppStatus.Find(job.App, _deviceApps)?.Version == job.FileVersion
                 : job.Install == InstallState.Done && _device != null && job.Target?.Udid == _device.Udid;
+            if (!job.MayStillFinish || !job.OnDevice || job.Install != InstallState.Failed || job.Target.Udid != _device?.Udid) return;
+            job.MayStillFinish = false;
+            Installed(job); // the connection broke while the device was installing it, and it has finished alone
+            if (_batch.Contains(job)) UpdateBatchBanner();
         }
 
         private static bool CanPutOnDevice(AppItem app) => app.Primary == PrimaryAction.Install || app.Primary == PrimaryAction.Update;
@@ -240,6 +271,13 @@ namespace IpaToolGui
             if (ready)
             {
                 DeviceName.Text = string.IsNullOrWhiteSpace(_device.Name) ? _device.Kind : _device.Name;
+                DeviceLink.Text = _deviceOnUsb ? "USB" : "Wi-Fi";
+                if (!_wifiBusy)
+                {
+                    DeviceWifi.IsChecked = UsesWifi(_device.Udid);
+                    DeviceWifi.IsEnabled = _deviceOnUsb || !_installing; // turning it off now would break the installation
+                }
+                DeviceWifiHint.Text = Loc.F("dev_wifi_hint", _device.Kind);
                 var parts = new List<string> { DeviceModels.Name(_device.ProductType), $"{_device.OsName} {_device.OsVersion}" };
                 if (_deviceApps != null) parts.Add(Loc.F("dev_apps", _deviceApps.Count));
                 else if (_deviceAppsFailures > 0) parts.Add(Loc.T("dev_apps_unknown"));
@@ -263,8 +301,18 @@ namespace IpaToolGui
                 case DeviceStatus.Error: key = "dev_error"; break;
                 default: key = "dev_none"; break;
             }
-            Bind(DeviceGuideTitle, key + "_title");
-            Bind(DeviceGuideText, key + "_text");
+            var searching = _deviceStatus == DeviceStatus.NoDevice && _settings.WifiDevices.Count > 0;
+            if (searching)
+            {
+                DeviceGuideTitle.Text = Loc.F("dev_search_title", string.Join(", ", _settings.WifiDevices.Select(d => string.IsNullOrWhiteSpace(d.Name) ? d.Kind : d.Name)));
+                Bind(DeviceGuideText, "dev_search_text");
+            }
+            else
+            {
+                Bind(DeviceGuideTitle, key + "_title");
+                Bind(DeviceGuideText, key + "_text");
+            }
+            DeviceSearching.Visibility = DeviceWifiStop.Visibility = searching ? Visibility.Visible : Visibility.Collapsed;
             DeviceGuideDetail.Text = _deviceDetail ?? "";
             DeviceGuideDetail.Visibility = _deviceStatus == DeviceStatus.Error && !string.IsNullOrEmpty(_deviceDetail) ? Visibility.Visible : Visibility.Collapsed;
             DeviceStoreButton.Visibility = _deviceStatus == DeviceStatus.NoDriver ? Visibility.Visible : Visibility.Collapsed;
@@ -425,24 +473,36 @@ namespace IpaToolGui
             job.Target = target;
             job.Indeterminate = true;
             job.Install = InstallState.Waiting;
-            job.StatusText = Loc.F("job_install_waiting", target.Kind);
+            job.MayStillFinish = false;
+            job.StatusText = Loc.F(IsPaused(job) ? "job_install_paused" : "job_install_waiting", target.Kind);
+            if (IsPaused(job)) _wifi?.Hurry();
             UpdateJobDevice(job); // installed before or not: if it fails this time, it can be tried again
             UpdateDownloadBadge();
             if (SummaryShown) UpdateBatchBanner();
             _ = ProcessInstallsAsync();
         }
 
+        /// <summary>The oldest one that can start: its device is here, or won't come back by itself.</summary>
+        private DownloadJob NextInstall() => _jobs.LastOrDefault(j => j.Install == InstallState.Waiting && !IsPaused(j));
+
         /// <summary>One app at a time: a device installs sequentially anyway, and progress stays readable.</summary>
         private async Task ProcessInstallsAsync()
         {
             if (_installing) return;
             _installing = true;
+            UpdateDeviceUi();
             try
             {
-                while (!_closing && _jobs.LastOrDefault(j => j.Install == InstallState.Waiting) is DownloadJob job)
+                while (!_closing && NextInstall() is DownloadJob job)
                 {
                     await RunInstallAsync(job);
                     JobEnded(job);
+                    if (job.Install == InstallState.Failed && UsesWifi(job.Target.Udid))
+                    {
+                        // Perhaps the cable was pulled. Then the next ones wait for the device instead of failing one after the other.
+                        while (!_poll.IsCompleted) await Task.WhenAny(_poll);
+                        await PollDeviceAsync();
+                    }
                     // After reporting it, because this can take a while.
                     if (job.Install == InstallState.Done && _device?.Udid == job.Target.Udid) await NoteInstalledAsync(job);
                 }
@@ -451,7 +511,12 @@ namespace IpaToolGui
             {
                 _installing = false;
             }
-            if (!_closing) await PollDeviceAsync(Poll.Refresh); // storage, and what a cancelled install left behind
+            if (_closing) return;
+            UpdateDeviceUi();
+            UpdateWaitingInstalls();
+            if (_batch.Any(IsPaused)) UpdateBatchBanner();
+            ReportWhenIdle();
+            await PollDeviceAsync(Poll.Refresh); // storage, and what a cancelled install left behind
         }
 
         private async Task RunInstallAsync(DownloadJob job)
@@ -469,16 +534,22 @@ namespace IpaToolGui
             job.Install = InstallState.Running;
             job.StatusText = Loc.F("job_install_copying", device.Kind);
 
-            var installed = AppStatus.Find(job.App, _deviceApps) != null;
+            var installed = AppStatus.Find(job.App, _deviceApps);
             var copied = false;
-            var r = await _deviceTools.InstallAsync(device.Udid, job.OutputPath, installed, pct => Dispatcher.BeginInvoke(new Action(() =>
+            var r = await _deviceTools.InstallAsync(device.Udid, job.OutputPath, installed != null, pct => Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (job.Install != InstallState.Running || pct < 0) return;
                 copied = true;
                 job.Indeterminate = false;
                 job.Progress = pct;
                 job.StatusText = Loc.F("job_install_progress", device.Kind, pct);
-            })), job.Cts.Token);
+            })), job.Cts.Token, pct => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (job.Install != InstallState.Running || copied) return;
+                job.Indeterminate = false;
+                job.Progress = pct;
+                job.StatusText = Loc.F("job_install_copying_pct", device.Kind, pct);
+            })));
 
             if (r.Cancelled)
             {
@@ -489,16 +560,23 @@ namespace IpaToolGui
             else if (!r.Ok)
             {
                 job.Refused = job.WrongAccount = r.ErrorKey == "dev_err_verify";
-                InstallFailed(job, r.ErrorKey, r.Detail);
+                var late = copied && r.ErrorKey == "dev_err_gone"; // the device has the whole file and goes on without us
+                job.MayStillFinish = late && installed?.Version != job.FileVersion;
+                InstallFailed(job, late ? "dev_err_gone_late" : r.ErrorKey, r.Detail);
             }
             else
             {
-                job.Install = InstallState.Done;
-                job.StatusText = $"{Path.GetFileName(job.OutputPath)}  ·  {Loc.F("job_installed", device.Name ?? device.Kind)}";
+                Installed(job);
                 _installsDone++;
                 UpdateJobDevice(job);
                 if (!InBatch(job)) ShowToast(Loc.F("toast_installed_on", job.App.DisplayName, device.Kind), ToastKind.Success);
             }
+        }
+
+        private static void Installed(DownloadJob job)
+        {
+            job.Install = InstallState.Done;
+            job.StatusText = $"{Path.GetFileName(job.OutputPath)}  ·  {Loc.F("job_installed", job.Target.Name ?? job.Target.Kind)}";
         }
 
         /// <summary>Records the new version without re-reading the whole list, unless the file doesn't say what it contains.</summary>
@@ -574,8 +652,11 @@ namespace IpaToolGui
             ReportWhenIdle();
         }
 
-        /// <summary>Something goes on without the user. Waiting for a sign-in doesn't count: that can take days.</summary>
-        private bool IsUnderWay(DownloadJob job) => job.CanCancel && !WaitsForSignIn(job);
+        /// <summary>Waiting for a sign-in or for a device that is away can take days.</summary>
+        private bool WaitsForUser(DownloadJob job) => WaitsForSignIn(job) || IsPaused(job);
+
+        /// <summary>Something goes on without the user.</summary>
+        private bool IsUnderWay(DownloadJob job) => job.CanCancel && !WaitsForUser(job);
 
         private void ReportWhenIdle()
         {
@@ -613,7 +694,7 @@ namespace IpaToolGui
 
             var failed = _batch.Where(j => !j.Succeeded && !j.CanCancel).ToList();
             var result = Loc.F("batch_done", _batch.Count(j => j.Succeeded), _batch.Count);
-            var reasons = failed.Concat(_batch.Where(WaitsForSignIn)).GroupBy(j => j.StatusText.Split('\n')[0].Trim()).OrderByDescending(g => g.Count())
+            var reasons = failed.Concat(_batch.Where(WaitsForUser)).GroupBy(j => j.StatusText.Split('\n')[0].Trim()).OrderByDescending(g => g.Count())
                 .Select(g => "•  " + string.Join(", ", g.Take(4).Select(j => j.App.DisplayName)) + (g.Count() > 4 ? "…" : "") + ": " + g.Key);
             BatchText.Text = string.Join(Environment.NewLine, new[] { result }.Concat(reasons));
             var retry = Retryable.Length;

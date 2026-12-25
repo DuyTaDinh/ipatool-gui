@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -37,6 +38,19 @@ namespace IpaToolGui.Services
 
         public static Dictionary<string, object> ParseDictionary(string text) =>
             Parse(text) as Dictionary<string, object> ?? new Dictionary<string, object>();
+
+        /// <summary>A plist with one dictionary of texts, numbers and yes/no values.</summary>
+        public static string Write(params (string Key, object Value)[] entries)
+        {
+            var sb = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict>");
+            foreach (var (key, value) in entries)
+            {
+                sb.Append(new XElement("key", key).ToString(SaveOptions.DisableFormatting));
+                if (value is bool b) sb.Append(b ? "<true/>" : "<false/>");
+                else sb.Append(new XElement(value is int || value is long ? "integer" : "string", value).ToString(SaveOptions.DisableFormatting));
+            }
+            return sb.Append("</dict></plist>").ToString();
+        }
 
         private static object Value(XElement e)
         {

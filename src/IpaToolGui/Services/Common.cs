@@ -97,6 +97,9 @@ namespace IpaToolGui.Services
         /// <summary>"system" (default: follow Windows), "dark" or "light".</summary>
         public string Theme { get; set; } = ThemeManager.System;
 
+        /// <summary>Devices that are also used over Wi-Fi.</summary>
+        public List<WifiDevice> WifiDevices { get; set; } = new List<WifiDevice>();
+
         public static AppSettings Load()
         {
             AppSettings s = null;
@@ -113,6 +116,7 @@ namespace IpaToolGui.Services
             s = s ?? new AppSettings();
             if (string.IsNullOrWhiteSpace(s.DownloadFolder)) s.DownloadFolder = AppPaths.DefaultDownloadDir;
             if (string.IsNullOrWhiteSpace(s.Country)) s.Country = DefaultCountry();
+            s.WifiDevices = (s.WifiDevices ?? new List<WifiDevice>()).Where(d => !string.IsNullOrEmpty(d?.Udid)).ToList();
             return s;
         }
 
