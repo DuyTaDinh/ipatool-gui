@@ -69,7 +69,7 @@
 ## 5. Search and download an IPA
 
 1. **Search & download** starts with the top free iPhone apps of the selected store. Type one of:
-   - an app name: `Wikipedia` (for Apple TV, Apple Watch and Vision Pro this needs signing in)
+   - an app name: `Wikipedia`
    - a bundle ID: `org.wikimedia.wikipedia`
    - an App ID (the number in an App Store link such as `apps.apple.com/.../id324715238`): `324715238`
    - or the App Store link itself: `https://apps.apple.com/us/app/wikipedia/id324715238` (the country in the link is used for that lookup)

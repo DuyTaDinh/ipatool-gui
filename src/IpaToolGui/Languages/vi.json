@@ -343,7 +343,6 @@
   "toast_reset": "Đã đặt lại phiên đăng nhập.",
   "toast_delete_failed": "Không xóa được: {0}",
   "toast_log_copied": "Đã sao chép nhật ký.",
-  "toast_search_login": "Đăng nhập để tìm theo tên trên nền tảng này.",
   "toast_no_device": "Hãy cắm iPhone hoặc iPad trước.",
   "toast_device_not_ready": "Thiết bị chưa sẵn sàng. Hãy làm theo hướng dẫn trên trang này.",
   "toast_install_queued": "Đang cài “{0}”. Xem ở mục Tải xuống.",

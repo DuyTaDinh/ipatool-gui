@@ -69,7 +69,7 @@
 ## 5. 搜索并下载 IPA
 
 1. **搜索与下载** 打开时会显示所选商店的 iPhone 免费 App 排行。输入以下任意一种：
-   - App 名称：`Wikipedia`（Apple TV、Apple Watch 和 Vision Pro 需要登录）
+   - App 名称：`Wikipedia`
    - Bundle ID：`org.wikimedia.wikipedia`
    - App ID（App Store 链接中的数字，例如 `apps.apple.com/.../id324715238`）：`324715238`
    - 或直接粘贴 App Store 链接：`https://apps.apple.com/cn/app/wikipedia/id324715238`（本次查询会使用链接中的国家/地区）

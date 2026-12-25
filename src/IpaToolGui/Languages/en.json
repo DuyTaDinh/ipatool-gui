@@ -343,7 +343,6 @@
   "toast_reset": "Session reset.",
   "toast_delete_failed": "Couldn't delete: {0}",
   "toast_log_copied": "Log copied.",
-  "toast_search_login": "Sign in to search this platform by name.",
   "toast_no_device": "Connect an iPhone or iPad first.",
   "toast_device_not_ready": "The device isn't ready yet. Follow the steps on this page.",
   "toast_install_queued": "Installing “{0}”. See Downloads.",

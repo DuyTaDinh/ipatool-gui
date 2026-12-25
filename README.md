@@ -45,7 +45,7 @@
 
 | | |
 |---|---|
-| 🔎 **Search** | By name, **bundle ID** (`com.facebook.Facebook`) or **App ID** (`284882215`), for iPhone/iPad, Mac, Apple TV, Apple Watch and Vision Pro. You can also paste an App Store link, and pick the store country next to the filters (apps released only in some countries appear only in their store). Searching iPhone/iPad and Mac apps works without signing in, and the page starts with the country's top free apps. |
+| 🔎 **Search** | By name, **bundle ID** (`com.facebook.Facebook`) or **App ID** (`284882215`), for iPhone/iPad and Mac. You can also paste an App Store link, and pick the store country next to the filters (apps released only in some countries appear only in their store). Searching works without signing in, and the page starts with the country's top free apps. |
 | 🖼️ **App Store-style preview** | Icon, **screenshots**, description, what's new, rating, size, minimum OS, age rating and an **Open in the App Store** button. |
 | 📱 **Install on iPhone / iPad** | Over a USB cable. Every app has one main button that follows your device: **Install**, **Update**, or **Needs iOS N**, which opens the older versions. You can also drop `.ipa` files anywhere on the window. Needs Apple's USB driver, from [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) or iTunes. See [the install guide](docs/INSTALL.md#8-install-on-an-iphone-or-ipad). |
 | ⬇️ **Download queue** | Progress bar, cancel, resume after an interruption, show the file in Explorer, a disk space check before it starts and a Windows notification when everything is done. |

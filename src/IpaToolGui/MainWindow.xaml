@@ -520,9 +520,6 @@
                             <TextBlock Text="{l:Tr filter_platform}" Style="{StaticResource InlineLabel}" Margin="0,0,10,6" />
                             <RadioButton GroupName="SearchPlatform" Style="{StaticResource Pill}" Content="iPhone / iPad" Tag="" IsChecked="True" />
                             <RadioButton GroupName="SearchPlatform" Style="{StaticResource Pill}" Content="Mac" Tag="macos" />
-                            <RadioButton GroupName="SearchPlatform" Style="{StaticResource Pill}" Content="Apple TV" Tag="appletv" />
-                            <RadioButton GroupName="SearchPlatform" Style="{StaticResource Pill}" Content="Apple Watch" Tag="watchos" />
-                            <RadioButton GroupName="SearchPlatform" Style="{StaticResource Pill}" Content="Vision Pro" Tag="visionos" />
                             <Rectangle Width="1" Fill="{DynamicResource LineBrush}" Margin="8,3,16,9" />
                             <TextBlock Text="{l:Tr filter_results}" Style="{StaticResource InlineLabel}" Margin="0,0,10,6" />
                             <RadioButton GroupName="SearchLimit" Style="{StaticResource Pill}" Content="10" Tag="10" IsChecked="True" />
@@ -626,7 +623,6 @@
                             <RadioButton GroupName="PurchasePlatform" Style="{StaticResource Pill}" Content="iPhone" Tag="iphone" Checked="PurchasePlatform_Checked" />
                             <RadioButton GroupName="PurchasePlatform" Style="{StaticResource Pill}" Content="iPad" Tag="ipad" Checked="PurchasePlatform_Checked" />
                             <RadioButton GroupName="PurchasePlatform" Style="{StaticResource Pill}" Content="Mac" Tag="macos" Checked="PurchasePlatform_Checked" />
-                            <RadioButton GroupName="PurchasePlatform" Style="{StaticResource Pill}" Content="Apple TV" Tag="appletv" Checked="PurchasePlatform_Checked" />
                         </WrapPanel>
                     </StackPanel>
                 </Border>

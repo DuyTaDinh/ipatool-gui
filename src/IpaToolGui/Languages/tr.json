@@ -343,7 +343,6 @@
   "toast_reset": "Oturum sıfırlandı.",
   "toast_delete_failed": "Silinemedi: {0}",
   "toast_log_copied": "Günlük kopyalandı.",
-  "toast_search_login": "Bu platformda ada göre aramak için giriş yapın.",
   "toast_no_device": "Önce bir iPhone veya iPad bağlayın.",
   "toast_device_not_ready": "Cihaz henüz hazır değil. Bu sayfadaki adımları izleyin.",
   "toast_install_queued": "“{0}” yükleniyor. İndirmeler'e bakın.",

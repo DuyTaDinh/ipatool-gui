@@ -69,7 +69,7 @@
 ## 5. Tìm và tải IPA
 
 1. Mục **Tìm & tải app** mở ra với các app iPhone miễn phí hàng đầu của store đang chọn. Gõ một trong các kiểu sau:
-   - Tên app: `Wikipedia` (với Apple TV, Apple Watch và Vision Pro thì cần đăng nhập)
+   - Tên app: `Wikipedia`
    - Bundle ID: `org.wikimedia.wikipedia`
    - App ID (số trong link App Store dạng `apps.apple.com/.../id324715238`): `324715238`
    - hoặc dán nguyên link App Store: `https://apps.apple.com/vn/app/wikipedia/id324715238` (app dùng quốc gia trong link cho lần tra đó)

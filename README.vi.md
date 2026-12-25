@@ -37,7 +37,7 @@
 
 | | |
 |---|---|
-| 🔎 **Tìm app** | Theo tên, **bundle ID** (`com.facebook.Facebook`) hoặc **App ID** (`284882215`). Lọc iPhone/iPad, Mac, Apple TV, Apple Watch, Vision Pro. Có thể dán thẳng link App Store, và chọn quốc gia store ngay cạnh bộ lọc (app chỉ phát hành ở một số nước chỉ hiện trong store của nước đó). Tìm app iPhone/iPad và Mac không cần đăng nhập, và trang mở ra với các app miễn phí hàng đầu của nước đó. |
+| 🔎 **Tìm app** | Theo tên, **bundle ID** (`com.facebook.Facebook`) hoặc **App ID** (`284882215`). Lọc iPhone/iPad và Mac. Có thể dán thẳng link App Store, và chọn quốc gia store ngay cạnh bộ lọc (app chỉ phát hành ở một số nước chỉ hiện trong store của nước đó). Tìm app không cần đăng nhập, và trang mở ra với các app miễn phí hàng đầu của nước đó. |
 | 🖼️ **Xem trước như App Store** | Icon, **ảnh chụp màn hình**, mô tả, "Có gì mới", rating, dung lượng, iOS tối thiểu, nút **Mở trên App Store**. |
 | 📱 **Cài lên iPhone / iPad** | Qua cáp USB. Mỗi app có một nút chính tự đổi theo máy của bạn: **Cài**, **Cập nhật**, hoặc **Cần iOS N** (mở danh sách phiên bản cũ). Cũng có thể thả file `.ipa` vào bất kỳ đâu trong cửa sổ. Cần driver USB của Apple, có trong [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) hoặc iTunes. Xem [hướng dẫn](docs/INSTALL.vi.md#8-cài-lên-iphone-hoặc-ipad). |
 | ⬇️ **Hàng đợi tải** | Thanh tiến độ, hủy, tải tiếp phần dở, mở thư mục chứa file, kiểm tra ổ đĩa còn chỗ trước khi tải và thông báo Windows khi mọi thứ xong. |

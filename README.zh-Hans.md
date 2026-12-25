@@ -45,7 +45,7 @@
 
 | | |
 |---|---|
-| 🔎 **搜索** | 按名称、**Bundle ID**（`com.facebook.Facebook`）或 **App ID**（`284882215`）搜索，支持 iPhone/iPad、Mac、Apple TV、Apple Watch 和 Vision Pro。也可以直接粘贴 App Store 链接，并在筛选项旁选择商店国家/地区（仅在部分国家/地区发布的 App 只会出现在对应的商店中）。搜索 iPhone/iPad 和 Mac App 无需登录，页面打开时会显示该国家/地区的免费 App 排行。 |
+| 🔎 **搜索** | 按名称、**Bundle ID**（`com.facebook.Facebook`）或 **App ID**（`284882215`）搜索，支持 iPhone/iPad 和 Mac。也可以直接粘贴 App Store 链接，并在筛选项旁选择商店国家/地区（仅在部分国家/地区发布的 App 只会出现在对应的商店中）。搜索无需登录，页面打开时会显示该国家/地区的免费 App 排行。 |
 | 🖼️ **App Store 风格预览** | 图标、**截图**、描述、新功能、评分、大小、最低系统版本、年龄分级，以及 **在 App Store 中打开** 按钮。 |
 | 📱 **安装到 iPhone / iPad** | 通过 USB 数据线。每个 App 只有一个主按钮，并随你的设备变化：**安装**、**更新**，或 **需要 iOS N**（打开历史版本）。也可以将 `.ipa` 文件拖到窗口任意位置。需要 Apple 的 USB 驱动，可通过 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k) 或 iTunes 获得。参见[安装指南](docs/INSTALL.zh-Hans.md#8-安装到-iphone-或-ipad)。 |
 | ⬇️ **下载队列** | 进度条、取消、中断后继续下载、在资源管理器中显示文件、开始前检查磁盘空间，全部完成后发送 Windows 通知。 |

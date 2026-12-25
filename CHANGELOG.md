@@ -21,6 +21,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - The Log counts owned apps instead of naming them, and hides the iPhone's ID.
 - `SECURITY.md` explains that ipatool 2.8.2 and later accept new App Store terms while getting a license.
 
+### Removed
+- The Apple TV, Apple Watch and Vision Pro filters on **Search**, and Apple TV on **Owned apps**. Only iPhone/iPad apps can be installed from Windows, and searching these platforms by name had no fallback when `ipatool search` failed. Such apps still appear under **Owned apps → All**.
+
 ### Fixed
 - `invalid credentials` from ipatool 2.8.2 and later is shown as a translated message.
 - The message for `country code is invalid` no longer describes the ipatool 2.8.1 problem that 2.8.2 fixed.

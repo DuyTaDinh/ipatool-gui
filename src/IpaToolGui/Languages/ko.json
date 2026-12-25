@@ -343,7 +343,6 @@
   "toast_reset": "세션을 초기화했습니다.",
   "toast_delete_failed": "삭제할 수 없습니다: {0}",
   "toast_log_copied": "로그를 복사했습니다.",
-  "toast_search_login": "이 플랫폼을 이름으로 검색하려면 로그인하세요.",
   "toast_no_device": "먼저 iPhone 또는 iPad를 연결하세요.",
   "toast_device_not_ready": "기기가 아직 준비되지 않았습니다. 이 페이지의 안내를 따르세요.",
   "toast_install_queued": "“{0}” 설치를 시작합니다. 다운로드에서 확인하세요.",

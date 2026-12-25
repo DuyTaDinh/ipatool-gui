@@ -775,13 +775,6 @@ namespace IpaToolGui
 
             bool isId = Regex.IsMatch(q, @"^(id)?\d{6,}$", RegexOptions.IgnoreCase);
             bool isBundle = !isId && BundlePattern.IsMatch(q);
-            // Without an Apple ID a name search goes to the public App Store, which only covers iPhone/iPad and Mac.
-            if (!isId && !isBundle && !_loggedIn && platform != "" && platform != "macos")
-            {
-                ShowLogin();
-                ShowToast(Loc.T("toast_search_login"), ToastKind.Info);
-                return;
-            }
 
             SetSearchBusy(true);
             _searchItems.Clear();

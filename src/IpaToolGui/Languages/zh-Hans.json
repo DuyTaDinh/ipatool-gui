@@ -343,7 +343,6 @@
   "toast_reset": "会话已重置。",
   "toast_delete_failed": "无法删除：{0}",
   "toast_log_copied": "已复制日志。",
-  "toast_search_login": "请登录后按名称搜索此平台。",
   "toast_no_device": "请先连接 iPhone 或 iPad。",
   "toast_device_not_ready": "设备尚未就绪。请按照此页面上的步骤操作。",
   "toast_install_queued": "正在安装“{0}”。请查看“下载”。",
