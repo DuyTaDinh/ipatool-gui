@@ -173,7 +173,7 @@ dotnet test tests/IpaToolGui.Tests
 
 The tests use stand-ins for ipatool and the iPhone tools (`tests/FakeTools`), so they need neither an Apple ID nor an iPhone. Set `IPATOOLGUI_DATA` to an empty folder to give a build its own settings and lists. The Apple ID session (`%USERPROFILE%\.ipatool`) is still shared: signing in, signing out or resetting it there affects your real one.
 
-GitHub Actions builds and tests every pull request and every push to `main`. Pushing a `vX.Y.Z` tag publishes a release with `IpaToolGui.exe`, its `.sha256` and a provenance attestation. The iPhone tools have their own workflow, [device-tools.yml](.github/workflows/device-tools.yml); the comment at its top explains how to publish a new version.
+GitHub Actions builds and tests every pull request and every push to `main`. Pushing a `vX.Y.Z` tag publishes a release with `IpaToolGui.exe`, its `.sha256` and a provenance attestation. Before tagging, write what's new for users in `docs/releases/X.Y.Z.md`; `release-notes.ps1` joins it with `docs/release-notes.md`. The iPhone tools have their own workflow, [device-tools.yml](.github/workflows/device-tools.yml); the comment at its top explains how to publish a new version.
 
 ```
 src/IpaToolGui/

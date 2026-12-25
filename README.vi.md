@@ -161,7 +161,7 @@ dotnet test tests/IpaToolGui.Tests
 
 Test dùng bản giả của ipatool và bộ công cụ iPhone (`tests/FakeTools`), nên không cần Apple ID hay iPhone. Đặt biến môi trường `IPATOOLGUI_DATA` trỏ tới một thư mục trống để bản build có cài đặt và danh sách riêng. Phiên đăng nhập Apple ID (`%USERPROFILE%\.ipatool`) vẫn dùng chung: đăng nhập, đăng xuất hay đặt lại phiên ở đó sẽ ảnh hưởng tới phiên thật.
 
-GitHub Actions build và chạy test cho mỗi pull request và mỗi lần push lên `main`. Push tag `vX.Y.Z` sẽ phát hành bản mới kèm `IpaToolGui.exe`, file `.sha256` và provenance attestation. Bộ công cụ iPhone có workflow riêng là [device-tools.yml](.github/workflows/device-tools.yml); phần ghi chú đầu file giải thích cách phát hành bản mới.
+GitHub Actions build và chạy test cho mỗi pull request và mỗi lần push lên `main`. Push tag `vX.Y.Z` sẽ phát hành bản mới kèm `IpaToolGui.exe`, file `.sha256` và provenance attestation. Trước khi tạo tag, hãy viết điểm mới cho người dùng vào `docs/releases/X.Y.Z.md`; `release-notes.ps1` ghép file này với `docs/release-notes.md`. Bộ công cụ iPhone có workflow riêng là [device-tools.yml](.github/workflows/device-tools.yml); phần ghi chú đầu file giải thích cách phát hành bản mới.
 
 ```
 src/IpaToolGui/

@@ -25,6 +25,14 @@ jobs:
           if ($env:GITHUB_REF -like "refs/tags/v*") { $version = $env:GITHUB_REF_NAME.TrimStart("v") }
           ./build.ps1 -Version $version
 
+      # Runs on every build, so a missing docs/releases/<version>.md shows up before the tag.
+      - name: Write release notes
+        shell: pwsh
+        run: |
+          $version = ""
+          if ($env:GITHUB_REF -like "refs/tags/v*") { $version = $env:GITHUB_REF_NAME.TrimStart("v") }
+          ./release-notes.ps1 -Version $version
+
       - name: Test
         run: dotnet test tests/IpaToolGui.Tests
 
@@ -52,4 +60,4 @@ jobs:
         run: >
           gh release create "$env:GITHUB_REF_NAME" dist/IpaToolGui.exe dist/IpaToolGui.exe.sha256
           --title "IPA Tool GUI $env:GITHUB_REF_NAME"
-          --notes-file docs/release-notes.md
+          --notes-file dist/release-notes.md
