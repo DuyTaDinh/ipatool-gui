@@ -47,7 +47,7 @@
 |---|---|
 | 🔎 **Search** | By name, **bundle ID** (`com.facebook.Facebook`) or **App ID** (`284882215`), for iPhone/iPad and Mac. You can also paste an App Store link, and pick the store country next to the filters (apps released only in some countries appear only in their store). Searching works without signing in, and the page starts with the country's top free apps. |
 | 🖼️ **App Store-style preview** | Icon, **screenshots**, description, what's new, rating, size, minimum OS, age rating and an **Open in the App Store** button. |
-| 📱 **Install on iPhone / iPad** | Over a USB cable. Every app has one main button that follows your device: **Install**, **Update**, or **Needs iOS N**, which opens the older versions. You can also drop `.ipa` files anywhere on the window. Needs Apple's USB driver, from [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) or iTunes. See [the install guide](docs/INSTALL.md#8-install-on-an-iphone-or-ipad). |
+| 📱 **Install on iPhone / iPad** | Over a USB cable or Wi-Fi. Every app has one main button that follows your device: **Install**, **Update**, or **Needs iOS N**, which opens the older versions. You can also drop `.ipa` files anywhere on the window. Needs Apple's USB driver, from [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) or iTunes. See [the install guide](docs/INSTALL.md#8-install-on-an-iphone-or-ipad). |
 | ⬇️ **Download queue** | Progress bar, cancel, resume after an interruption, show the file in Explorer, a disk space check before it starts and a Windows notification when everything is done. |
 | 🕘 **Older versions** | Lists every version Apple still has, resolves version numbers and release dates, and downloads exactly the one you pick. |
 | 🛍️ **Owned apps** | Everything your Apple ID has downloaded or bought, including apps removed from the Store. The list is kept on your PC so it opens at once, has a filter, and shows which apps are missing or out of date on your iPhone. Select several to download or install them together, or click **Update all**; after installing, a summary says what failed, why, and lets you retry. |
@@ -192,6 +192,9 @@ src/IpaToolGui/
    ├─ Itunes.cs           iTunes Lookup/Search API: store info, screenshots, fallback search
    ├─ DeviceTools.cs      runs ideviceinfo / ideviceinstaller; downloads and verifies them
    ├─ Usbmux.cs           asks Apple's driver which devices are connected
+   ├─ WifiLink.cs         finds a device on Wi-Fi and keeps the connection alive
+   ├─ DeviceMux.cs        leads the iPhone tools to a device on Wi-Fi
+   ├─ Lockdown.cs         pair record and encrypted session with a device
    ├─ AppStatus.cs        compares versions and picks the main button of an app
    ├─ PurchaseCache.cs    owned apps saved per Apple ID
    ├─ Loc.cs              localization + {l:Tr key} XAML markup extension

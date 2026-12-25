@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - **Several Apple IDs**: click your name in the sidebar to switch, add one or sign one out. The session you already have is kept as the first one. Each Apple ID has its own session, passphrase, favorites, owned apps and store country. A download runs with the Apple ID it was started with, also after switching.
+- **Install over Wi-Fi**: connect an iPhone or iPad with the cable once and tick **Also use it over Wi-Fi**. After that the app finds it on your network, shows how much of an app has been copied, and lets waiting apps go on when the device is back after a break. The cable still works, and wins when it is plugged in.
 - **Use another Apple ID** on a download that failed because of the country or a missing license, or because the iPhone refused the signature.
 - When a session ends, the app keeps showing your name and apps, and its waiting downloads go on after you sign in again instead of failing one by one.
 
@@ -14,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Reset session** signs out every saved Apple ID.
 - **Use another passphrase** no longer saves a passphrase that doesn't open the session.
 - **Show in folder** in **Downloads** is an icon, so that the app name has more room.
+- When the connection breaks while the device is already installing, the app says that the device may finish alone, and notices when it did.
 
 ### Fixed
 - An expired session of an Apple ID with two-factor authentication (`auth code is required`) is recognized, and the app offers to sign in again.
