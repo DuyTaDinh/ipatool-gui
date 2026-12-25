@@ -272,8 +272,18 @@ namespace IpaToolGui
 
         private void UpdateWaitingJobs()
         {
-            foreach (var job in _jobs.Where(j => j.State == JobState.Queued))
-                job.StatusText = WaitsForSignIn(job) ? Loc.F("job_waiting_signin", job.Account) : Loc.T("job_waiting");
+            foreach (var job in _jobs)
+            {
+                job.NeedsSignIn = WaitsForSignIn(job);
+                if (job.State == JobState.Queued)
+                    job.StatusText = job.NeedsSignIn ? Loc.F("job_waiting_signin", job.Account) : Loc.T("job_waiting");
+            }
+        }
+
+        /// <summary>Opens the sign-in for the Apple ID this download waits for, which may not be the one in use.</summary>
+        private void JobSignIn_Click(object sender, RoutedEventArgs e)
+        {
+            if (JobOf(sender) is DownloadJob job && _accounts.Find(job.Account) is Account account) ShowLogin(account);
         }
 
         private void JobOther_Click(object sender, RoutedEventArgs e)

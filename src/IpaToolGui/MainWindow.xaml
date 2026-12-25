@@ -322,6 +322,8 @@
                                 <TextBlock Text="{l:Tr card_install_short}" />
                             </StackPanel>
                         </Button>
+                        <Button Style="{StaticResource PrimaryButton}" Content="{l:Tr account_sign_in_again}" Tag="{Binding}" Click="JobSignIn_Click" Margin="0,0,8,0"
+                                AutomationProperties.Name="{l:Tr account_sign_in_again}" Visibility="{Binding OfferSignIn, Converter={StaticResource BoolVis}}" />
                         <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr job_other_account}" Tag="{Binding}" Click="JobOther_Click" Margin="0,0,8,0"
                                 ToolTip="{l:Tr job_other_account_tooltip}" Visibility="{Binding OfferOtherAccount, Converter={StaticResource BoolVis}}" />
                         <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr job_retry}" Tag="{Binding}" Click="JobRetry_Click"
