@@ -1,6 +1,6 @@
 # Bảo mật & quyền riêng tư
 
-[English](SECURITY.md) · **Tiếng Việt** · [简体中文](SECURITY.zh-Hans.md)
+[English](SECURITY.md) · **Tiếng Việt** · [简体中文](SECURITY.zh-Hans.md) · [Русский](SECURITY.ru.md)
 
 ## App xử lý thông tin đăng nhập như thế nào
 

@@ -9,14 +9,14 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="README.vi.md">Tiếng Việt</a> · <b>简体中文</b>
+  <a href="README.md">English</a> · <a href="README.vi.md">Tiếng Việt</a> · <b>简体中文</b> · <a href="README.ru.md">Русский</a>
 </p>
 
 <p align="center">
   <a href="https://github.com/DuyTaDinh/ipatool-gui/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/DuyTaDinh/ipatool-gui?color=4F6BFF"></a>
   <a href="https://github.com/DuyTaDinh/ipatool-gui/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/DuyTaDinh/ipatool-gui/build.yml?branch=main"></a>
   <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4">
-  <img alt="Languages" src="https://img.shields.io/badge/UI-EN%20%7C%20VI%20%7C%20ZH%20%7C%20KO%20%7C%20TR-8E5CFF">
+  <img alt="Languages" src="https://img.shields.io/badge/UI-EN%20%7C%20VI%20%7C%20ZH%20%7C%20KO%20%7C%20TR%20%7C%20RU-8E5CFF">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/DuyTaDinh/ipatool-gui?color=1A8F5A"></a>
 </p>
 
@@ -39,7 +39,7 @@
 - **无需安装。** 只有一个 `IpaToolGui.exe`（约 500 KB），可在任何 Windows 10/11 电脑上运行，不需要 .NET、Python 或 Node。
 - **始终使用最新的 ipatool。** 应用会从 GitHub 下载官方版本，校验 SHA-256 并自动更新。
 - **从 App Store 直达 iPhone。** 连接设备后，每个 App 都会显示当前该做的那一件事：安装、更新，或选择仍能在设备上运行的旧版本。
-- **简单易用，支持你的语言。** English、Tiếng Việt、简体中文、한국어 和 Türkçe，深色与浅色主题。错误信息会告诉你如何解决问题，而不是直接显示原始错误。
+- **简单易用，支持你的语言。** English、Tiếng Việt、简体中文、한국어、Türkçe 和 Русский，深色与浅色主题。错误信息会告诉你如何解决问题，而不是直接显示原始错误。
 
 ## 功能
 
@@ -55,7 +55,7 @@
 | 🔐 **Apple ID 登录** | 支持双重认证。会话已加密，密钥由 Windows DPAPI 保护。 |
 | 🤖 **终端与 AI 代理** | 可选择创建开始菜单快捷方式（在 Windows 搜索中找到应用），并将 ipatool 添加到用户 PATH，让终端或 AI 代理（Claude Code、Codex、Cursor…）使用你在应用中登录的会话运行 `ipatool`。详见[安装指南](docs/INSTALL.zh-Hans.md#11-在-ipatool-命令行中使用同一会话)。 |
 | 🎟️ **自动获取许可** | 像在 App Store 中一样，自动“获取”你尚未拥有的免费 App。绝不会购买付费 App。 |
-| 🌐 **5 种语言** | 自动跟随 Windows 语言；可随时切换，无需重启。 |
+| 🌐 **6 种语言** | 自动跟随 Windows 语言；可随时切换，无需重启。 |
 | 🌗 **深色 / 浅色 / 跟随系统** | 默认跟随 Windows，包括窗口标题栏。 |
 | 🔄 **自动更新** | ipatool 会自动更新；IPA Tool GUI 有新版本时会通知你。 |
 | 🧾 **日志** | 记录运行过的 ipatool 命令及其输出、安装过程和 iPhone 工具的错误，并隐藏密码、验证码、密码短语和 iPhone 标识符，方便提交问题报告。 |
@@ -76,8 +76,8 @@
 | ![登录](docs/images/login-dark.png) | ![英语](docs/images/search-dark.png) |
 | **Tiếng Việt** | **한국어** |
 | ![越南语](docs/images/lang-vi.png) | ![韩语](docs/images/lang-ko.png) |
-| **Türkçe** | |
-| ![土耳其语](docs/images/lang-tr.png) | |
+| **Türkçe** | **Русский** |
+| ![土耳其语](docs/images/lang-tr.png) | ![Русский](docs/images/lang-ru.png) |
 
 </details>
 
@@ -101,6 +101,12 @@
 - 能访问 `github.com`、`itunes.apple.com` 以及 Apple 的 App Store 服务器。
 
 ## 常见问题
+
+<details>
+<summary><b>可以下载已从 App Store 下架的 App 吗？</b></summary>
+
+可以，前提是此 Apple ID 以前下载或购买过它，并且 Apple 仍保留该文件。打开 **已购项目**，或用 App ID 搜索。从未拥有过的 App 无法下载：Apple 不再为它发放新的许可。
+</details>
 
 <details>
 <summary><b>登录失败，提示 <code>HTTP 403</code> / <code>unexpected response from Apple</code></b></summary>
@@ -198,7 +204,7 @@ src/IpaToolGui/
 欢迎提交 issue 和 pull request：修复错误、改进界面，尤其欢迎 **翻译**。
 
 - **添加或改进语言：** 将 `src/IpaToolGui/Languages/en.json` 复制为 `<代码>.json`，翻译其中的值（保留 `{0}`、`{1}` 占位符），然后在 `Services/Loc.cs` 的 `Loc.Languages` 中添加该语言，并在 `MainWindow.xaml` 的设置页面中添加一个按钮。所有语言文件的键必须与 `en.json` 一致。
-- **文档：** 每份文档都有英文版（`NAME.md`）、越南语版（`NAME.vi.md`）和简体中文版（`NAME.zh-Hans.md`），并在文件开头互相链接。修改其中一个时，请同时更新其他版本。`CHANGELOG.md`、`LICENSE` 和 `THIRD_PARTY_NOTICES.md` 只有英文版。
+- **文档：** 每份文档都有英文版（`NAME.md`）、越南语版（`NAME.vi.md`）、简体中文版（`NAME.zh-Hans.md`）和俄语版（`NAME.ru.md`），并在文件开头互相链接。修改其中一个时，请同时更新其他版本。`CHANGELOG.md`、`LICENSE` 和 `THIRD_PARTY_NOTICES.md` 只有英文版。
 - **问题报告：** 使用 [Bug report](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) 模板并附上 **日志**（切勿附上密码）。
 - **ipatool 本身的问题**（命令行也出现同样的错误）：请到 [majd/ipatool](https://github.com/majd/ipatool/issues) 报告。
 - **Pull request：** 确保 `./build.ps1` 和测试都能通过，描述所做的更改，界面改动请附截图。

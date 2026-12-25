@@ -1,6 +1,6 @@
 # Hướng dẫn cài đặt & sử dụng
 
-[← Về README](../README.vi.md) · [English](INSTALL.md) · **Tiếng Việt** · [简体中文](INSTALL.zh-Hans.md)
+[← Về README](../README.vi.md) · [English](INSTALL.md) · **Tiếng Việt** · [简体中文](INSTALL.zh-Hans.md) · [Русский](INSTALL.ru.md)
 
 - [1. Yêu cầu](#1-yêu-cầu)
 - [2. Tải về](#2-tải-về)
@@ -138,7 +138,7 @@ IPA từ App Store chỉ dùng được trên máy **đăng nhập đúng Apple 
 
 Vào **Cài đặt → Giao diện**:
 
-- **Ngôn ngữ:** *Tự động (theo Windows)* (mặc định) dùng theo ngôn ngữ hiển thị của Windows, không có thì dùng English. Hoặc chọn Tiếng Việt, English, 简体中文, 한국어, Türkçe. Đổi xong áp dụng ngay.
+- **Ngôn ngữ:** *Tự động (theo Windows)* (mặc định) dùng theo ngôn ngữ hiển thị của Windows, không có thì dùng English. Hoặc chọn Tiếng Việt, English, 简体中文, 한국어, Türkçe hoặc Русский. Đổi xong áp dụng ngay.
 - **Chế độ màu:** *Theo hệ thống* (mặc định) đi theo cài đặt Sáng/Tối của Windows, kể cả thanh tiêu đề cửa sổ. Hoặc cố định **Tối** hay **Sáng**.
 
 ### Phím tắt

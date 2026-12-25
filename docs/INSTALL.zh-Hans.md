@@ -1,6 +1,6 @@
 # 安装与使用指南
 
-[← 返回 README](../README.zh-Hans.md) · [English](INSTALL.md) · [Tiếng Việt](INSTALL.vi.md) · **简体中文**
+[← 返回 README](../README.zh-Hans.md) · [English](INSTALL.md) · [Tiếng Việt](INSTALL.vi.md) · **简体中文** · [Русский](INSTALL.ru.md)
 
 - [1. 系统要求](#1-系统要求)
 - [2. 下载](#2-下载)
@@ -138,7 +138,7 @@ App Store 的 IPA 只能在 **登录了下载所用 Apple ID** 的设备上使�
 
 打开 **设置 → 外观**：
 
-- **语言：** *自动（跟随 Windows）*（默认）跟随 Windows 显示语言，无法匹配时使用英语。也可以选择 Tiếng Việt、English、简体中文、한국어 或 Türkçe。更改会立即生效。
+- **语言：** *自动（跟随 Windows）*（默认）跟随 Windows 显示语言，无法匹配时使用英语。也可以选择 Tiếng Việt、English、简体中文、한국어、Türkçe 或 Русский。更改会立即生效。
 - **主题：** *跟随系统*（默认）跟随 Windows 的浅色/深色设置，包括窗口标题栏。也可以固定为 **深色** 或 **浅色**。
 
 ### 键盘快捷键

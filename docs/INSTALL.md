@@ -1,6 +1,6 @@
 # Install & usage guide
 
-[← Back to README](../README.md) · **English** · [Tiếng Việt](INSTALL.vi.md) · [简体中文](INSTALL.zh-Hans.md)
+[← Back to README](../README.md) · **English** · [Tiếng Việt](INSTALL.vi.md) · [简体中文](INSTALL.zh-Hans.md) · [Русский](INSTALL.ru.md)
 
 - [1. Requirements](#1-requirements)
 - [2. Download](#2-download)
@@ -138,7 +138,7 @@ App Store IPAs only work on a device that is **signed in with the Apple ID that 
 
 Open **Settings → Appearance**:
 
-- **Language:** *Auto (Windows)* (default) follows your Windows display language and falls back to English. Or pick Tiếng Việt, English, 简体中文, 한국어 or Türkçe. The change applies immediately.
+- **Language:** *Auto (Windows)* (default) follows your Windows display language and falls back to English. Or pick Tiếng Việt, English, 简体中文, 한국어, Türkçe or Русский. The change applies immediately.
 - **Theme:** *System* (default) follows Windows' light/dark setting, including the window title bar. Or force **Dark** or **Light**.
 
 ### Keyboard shortcuts

@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Keyboard shortcuts: `Ctrl+1`–`Ctrl+7`, `Ctrl+F`, `F5`.
 - Apps that the selected store doesn't list are marked.
 - `IPATOOLGUI_DATA` points the app at another data folder, for trying a build without touching the real one.
+- Russian: the app, the README, the install guide and `SECURITY.md`.
 - Tests, with stand-ins for ipatool, the iPhone tools and Apple's driver.
 
 ### Changed

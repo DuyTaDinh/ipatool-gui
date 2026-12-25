@@ -1,6 +1,6 @@
 # Security & privacy
 
-**English** · [Tiếng Việt](SECURITY.vi.md) · [简体中文](SECURITY.zh-Hans.md)
+**English** · [Tiếng Việt](SECURITY.vi.md) · [简体中文](SECURITY.zh-Hans.md) · [Русский](SECURITY.ru.md)
 
 ## How the app handles your credentials
 

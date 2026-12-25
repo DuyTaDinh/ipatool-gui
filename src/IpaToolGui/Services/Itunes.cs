@@ -179,7 +179,7 @@ namespace IpaToolGui.Services
         }
 
         // Countries with an App Store (Apple's availability list). The first ones match the UI languages.
-        private static readonly string[] PinnedStores = { "US", "VN", "CN", "HK", "TW", "JP", "KR", "TR", "GB" };
+        private static readonly string[] PinnedStores = { "US", "VN", "CN", "HK", "TW", "JP", "KR", "TR", "RU", "GB" };
         private static readonly string[] AllStores = (
             "AE AF AG AI AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BJ BM BN BO BR BS BT BW BY BZ CA CD CG CH CI CL CM CN CO CR " +
             "CV CY CZ DE DK DM DO DZ EC EE EG ES FI FJ FM FR GA GB GD GE GH GM GR GT GW GY HK HN HR HU ID IE IL IN IQ IS IT JM " +

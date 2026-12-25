@@ -40,6 +40,7 @@ namespace IpaToolGui.Services
             new LanguageInfo("zh-Hans", "简体中文", "zh-CN"),
             new LanguageInfo("ko", "한국어", "ko-KR"),
             new LanguageInfo("tr", "Türkçe", "tr-TR"),
+            new LanguageInfo("ru", "Русский", "ru-RU"),
         };
 
         public static Loc Instance { get; } = new Loc();
@@ -76,6 +77,7 @@ namespace IpaToolGui.Services
                 case "zh": return "zh-Hans";
                 case "ko": return "ko";
                 case "tr": return "tr";
+                case "ru": return "ru";
                 default: return Fallback;
             }
         }

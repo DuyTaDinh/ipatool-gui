@@ -9,14 +9,14 @@
 </p>
 
 <p align="center">
-  <b>English</b> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.zh-Hans.md">简体中文</a>
+  <b>English</b> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.ru.md">Русский</a>
 </p>
 
 <p align="center">
   <a href="https://github.com/DuyTaDinh/ipatool-gui/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/DuyTaDinh/ipatool-gui?color=4F6BFF"></a>
   <a href="https://github.com/DuyTaDinh/ipatool-gui/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/DuyTaDinh/ipatool-gui/build.yml?branch=main"></a>
   <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4">
-  <img alt="Languages" src="https://img.shields.io/badge/UI-EN%20%7C%20VI%20%7C%20ZH%20%7C%20KO%20%7C%20TR-8E5CFF">
+  <img alt="Languages" src="https://img.shields.io/badge/UI-EN%20%7C%20VI%20%7C%20ZH%20%7C%20KO%20%7C%20TR%20%7C%20RU-8E5CFF">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/DuyTaDinh/ipatool-gui?color=1A8F5A"></a>
 </p>
 
@@ -39,7 +39,7 @@
 - **Nothing to install.** A single `IpaToolGui.exe` (~500 KB) that runs on any Windows 10/11 PC, with no .NET, Python or Node needed.
 - **Always the latest ipatool.** The app downloads the official build from GitHub, verifies its SHA-256 and keeps it updated.
 - **From the App Store to your iPhone.** Plug it in and every app shows the one thing to do: install it, update it, or pick an older version that still runs on it.
-- **Easy to use, in your language.** English, Tiếng Việt, 简体中文, 한국어 and Türkçe. Dark and light themes. Error messages tell you how to fix the problem instead of dumping raw errors.
+- **Easy to use, in your language.** English, Tiếng Việt, 简体中文, 한국어, Türkçe and Русский. Dark and light themes. Error messages tell you how to fix the problem instead of dumping raw errors.
 
 ## Features
 
@@ -55,7 +55,7 @@
 | 🔐 **Apple ID sign-in** | Two-factor authentication supported. The session is encrypted and its key is protected with Windows DPAPI. |
 | 🤖 **Terminal & AI agents** | Optionally adds a Start menu shortcut (find the app in Windows Search) and puts ipatool on your user PATH, so a terminal or an AI agent (Claude Code, Codex, Cursor…) can run `ipatool` with the session you signed in to in the app. See [the install guide](docs/INSTALL.md#11-using-the-ipatool-cli-with-the-same-session). |
 | 🎟️ **Automatic licenses** | Free apps you don't own yet are "Get"-ed for you, like on the App Store. Paid apps are never bought. |
-| 🌐 **5 languages** | Follows your Windows language automatically; switch at any time without restarting. |
+| 🌐 **6 languages** | Follows your Windows language automatically; switch at any time without restarting. |
 | 🌗 **Dark / Light / System theme** | Follows Windows by default, including the window title bar. |
 | 🔄 **Auto-update** | ipatool updates itself; the app tells you when a new IPA Tool GUI release is out. |
 | 🧾 **Log** | The ipatool commands that ran and their output, the installations and any errors of the iPhone tools, with passwords, 2FA codes, passphrases and your iPhone's ID hidden. Handy for bug reports. |
@@ -76,8 +76,8 @@
 | ![Sign in](docs/images/login-dark.png) | ![Vietnamese](docs/images/lang-vi.png) |
 | **简体中文** | **한국어** |
 | ![Chinese](docs/images/lang-zh.png) | ![Korean](docs/images/lang-ko.png) |
-| **Türkçe** | |
-| ![Turkish](docs/images/lang-tr.png) | |
+| **Türkçe** | **Русский** |
+| ![Turkish](docs/images/lang-tr.png) | ![Русский](docs/images/lang-ru.png) |
 
 </details>
 
@@ -100,6 +100,12 @@ Step-by-step guide, uninstalling and troubleshooting: **[docs/INSTALL.md](docs/I
 - Access to `github.com`, `itunes.apple.com` and Apple's App Store servers.
 
 ## FAQ
+
+<details>
+<summary><b>Can I download an app that was removed from the App Store?</b></summary>
+
+Yes, if this Apple ID has downloaded or bought it before and Apple still has the file. Open **Owned apps**, or search for its App ID. An app you never had can't be downloaded: Apple doesn't give out new licenses for it.
+</details>
 
 <details>
 <summary><b>Sign-in fails with <code>HTTP 403</code> / <code>unexpected response from Apple</code></b></summary>
@@ -197,7 +203,7 @@ src/IpaToolGui/
 Issues and pull requests are welcome: bug fixes, UI polish, and especially **translations**.
 
 - **Add or improve a language:** copy `src/IpaToolGui/Languages/en.json` to `<code>.json`, translate the values (keep `{0}`, `{1}` placeholders), then add the language to `Loc.Languages` in `Services/Loc.cs` and a pill in the Settings page of `MainWindow.xaml`. Every language file must have the same keys as `en.json`.
-- **Documentation:** each document has an English file (`NAME.md`), a Vietnamese one (`NAME.vi.md`) and a Simplified Chinese one (`NAME.zh-Hans.md`), linked to each other at the top. Update all of them when you change one. `CHANGELOG.md`, `LICENSE` and `THIRD_PARTY_NOTICES.md` stay English only.
+- **Documentation:** each document has an English file (`NAME.md`), a Vietnamese one (`NAME.vi.md`), a Simplified Chinese one (`NAME.zh-Hans.md`) and a Russian one (`NAME.ru.md`), linked to each other at the top. Update all of them when you change one. `CHANGELOG.md`, `LICENSE` and `THIRD_PARTY_NOTICES.md` stay English only.
 - **Bug reports:** use the [Bug report](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) template and attach the **Log** (never your password).
 - **Problems in ipatool itself** (the CLI fails the same way): please report them at [majd/ipatool](https://github.com/majd/ipatool/issues).
 - **Pull requests:** make sure `./build.ps1` and the tests succeed, describe the change, and add a screenshot for UI changes.

@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <b>Tiếng Việt</b> · <a href="README.zh-Hans.md">简体中文</a>
+  <a href="README.md">English</a> · <b>Tiếng Việt</b> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.ru.md">Русский</a>
 </p>
 
 <p align="center">
@@ -31,7 +31,7 @@
 - **Không cần cài đặt.** Chỉ 1 file `IpaToolGui.exe` (~500 KB), chạy trên mọi máy Windows 10/11, không cần .NET, Python hay Node.
 - **Luôn dùng ipatool mới nhất.** App tự tải bản chính thức từ GitHub, kiểm tra SHA-256 và tự cập nhật.
 - **Từ App Store tới iPhone.** Cắm máy vào là mỗi app hiện đúng việc cần làm: cài, cập nhật, hoặc chọn phiên bản cũ còn chạy được trên máy.
-- **Dễ dùng, đúng ngôn ngữ của bạn.** Có Tiếng Việt, English, 简体中文, 한국어 và Türkçe, giao diện Tối/Sáng. Thông báo lỗi kèm hướng dẫn cách sửa.
+- **Dễ dùng, đúng ngôn ngữ của bạn.** Có Tiếng Việt, English, 简体中文, 한국어, Türkçe và Русский, giao diện Tối/Sáng. Thông báo lỗi kèm hướng dẫn cách sửa.
 
 ## Tính năng
 
@@ -47,7 +47,7 @@
 | 🔐 **Đăng nhập Apple ID** | Hỗ trợ xác thực 2 bước. Phiên được mã hóa, khóa cất bằng Windows DPAPI. |
 | 🤖 **Terminal & AI agent** | Tuỳ chọn tạo shortcut Start Menu (tìm app bằng Windows Search) và thêm ipatool vào PATH của user, để terminal hoặc AI agent (Claude Code, Codex, Cursor…) chạy `ipatool` bằng phiên đã đăng nhập trong app. Xem [hướng dẫn cài đặt](docs/INSTALL.vi.md#11-dùng-chung-với-ipatool-dòng-lệnh). |
 | 🎟️ **Tự nhận license** | App miễn phí chưa sở hữu được tự "Nhận" như trên App Store. Không bao giờ mua app trả phí. |
-| 🌐 **5 ngôn ngữ** | Tự theo ngôn ngữ Windows; đổi bất kỳ lúc nào, không cần khởi động lại. |
+| 🌐 **6 ngôn ngữ** | Tự theo ngôn ngữ Windows; đổi bất kỳ lúc nào, không cần khởi động lại. |
 | 🌗 **Tối / Sáng / Theo hệ thống** | Mặc định theo Windows, đổi theo cả thanh tiêu đề cửa sổ. |
 | 🔄 **Tự cập nhật** | ipatool tự cập nhật; app báo khi có bản IPA Tool GUI mới. |
 | 🧾 **Nhật ký** | Các lệnh ipatool đã chạy và kết quả, các lượt cài và lỗi của bộ công cụ iPhone, với mật khẩu, mã 2FA, passphrase và mã định danh iPhone được ẩn. |
@@ -68,8 +68,8 @@
 | ![Đăng nhập](docs/images/login-dark.png) | ![Tiếng Anh](docs/images/search-dark.png) |
 | **简体中文** | **한국어** |
 | ![Tiếng Trung](docs/images/lang-zh.png) | ![Tiếng Hàn](docs/images/lang-ko.png) |
-| **Türkçe** | |
-| ![Tiếng Thổ Nhĩ Kỳ](docs/images/lang-tr.png) | |
+| **Türkçe** | **Русский** |
+| ![Tiếng Thổ Nhĩ Kỳ](docs/images/lang-tr.png) | ![Русский](docs/images/lang-ru.png) |
 
 </details>
 
@@ -88,6 +88,12 @@ Hướng dẫn chi tiết, gỡ cài đặt và xử lý lỗi: **[docs/INSTALL.
 **Yêu cầu:** Windows 10 (1903 trở lên) hoặc Windows 11, x64/ARM64; Apple ID đã từng dùng App Store; truy cập được GitHub và máy chủ Apple. Để cài lên iPhone/iPad: thêm [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) hoặc iTunes (driver USB của Apple).
 
 ## Câu hỏi thường gặp
+
+<details>
+<summary><b>Có tải được app đã bị gỡ khỏi App Store không?</b></summary>
+
+Được, nếu Apple ID này từng tải hoặc mua app đó và Apple vẫn còn giữ file. Mở **App đã sở hữu**, hoặc tìm bằng App ID. App bạn chưa từng có thì không tải được, vì Apple không cấp giấy phép mới cho app đó nữa.
+</details>
 
 <details>
 <summary><b>Đăng nhập bị lỗi <code>HTTP 403</code> / <code>unexpected response from Apple</code></b></summary>
@@ -185,7 +191,7 @@ src/IpaToolGui/
 Rất hoan nghênh issue và pull request: sửa lỗi, chỉnh giao diện, và nhất là **bản dịch**.
 
 - **Thêm hoặc sửa ngôn ngữ:** chép `src/IpaToolGui/Languages/en.json` thành `<mã>.json`, dịch phần giá trị (giữ nguyên `{0}`, `{1}`), rồi thêm ngôn ngữ vào `Loc.Languages` trong `Services/Loc.cs` và một nút ở trang Cài đặt trong `MainWindow.xaml`. Mọi file ngôn ngữ phải có đủ các key như `en.json`.
-- **Tài liệu:** mỗi tài liệu có bản tiếng Anh (`TÊN.md`), bản tiếng Việt (`TÊN.vi.md`) và bản tiếng Trung giản thể (`TÊN.zh-Hans.md`), liên kết qua lại ở đầu file. Sửa một bản thì cập nhật cả các bản còn lại. `CHANGELOG.md`, `LICENSE` và `THIRD_PARTY_NOTICES.md` chỉ có tiếng Anh.
+- **Tài liệu:** mỗi tài liệu có bản tiếng Anh (`TÊN.md`), bản tiếng Việt (`TÊN.vi.md`), bản tiếng Trung giản thể (`TÊN.zh-Hans.md`) và bản tiếng Nga (`TÊN.ru.md`), liên kết qua lại ở đầu file. Sửa một bản thì cập nhật cả các bản còn lại. `CHANGELOG.md`, `LICENSE` và `THIRD_PARTY_NOTICES.md` chỉ có tiếng Anh.
 - **Báo lỗi:** dùng mẫu [Bug report](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) và đính kèm **Nhật ký** (không bao giờ kèm mật khẩu).
 - **Lỗi của chính ipatool** (CLI cũng lỗi y như vậy): báo tại [majd/ipatool](https://github.com/majd/ipatool/issues).
 - **Pull request:** đảm bảo `./build.ps1` và test đều chạy thành công, mô tả thay đổi, và kèm ảnh chụp nếu đổi giao diện.

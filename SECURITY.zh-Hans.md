@@ -1,6 +1,6 @@
 # 安全与隐私
 
-[English](SECURITY.md) · [Tiếng Việt](SECURITY.vi.md) · **简体中文**
+[English](SECURITY.md) · [Tiếng Việt](SECURITY.vi.md) · **简体中文** · [Русский](SECURITY.ru.md)
 
 ## 应用如何处理你的登录信息
 
