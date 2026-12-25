@@ -106,7 +106,7 @@ Click **Cancel** to stop; **Retry** resumes from where it stopped instead of sta
 1. Click **Older versions** on an app card (or in the details view).
 2. Every version Apple still has is listed, **newest first**. The first few show their version number and release date automatically;
    click **Show version number** or **Get version numbers for the next 10** for more (about 1–3 seconds each).
-3. Click **Download this** on the version you need.
+3. Click **Download this** on the version you need. With an iPhone connected the button says **Install**, and does both.
 
 ## 7. Owned apps
 
@@ -130,10 +130,12 @@ Now every app has one main button:
 
 | Button | Meaning |
 |---|---|
-| **Install on iPhone** | Downloads the IPA if it isn't on your PC yet, then installs it |
-| **Update on iPhone** | The App Store has a newer version than your iPhone. The app's data is kept |
+| **Install** | Downloads the IPA if it isn't on your PC yet, then installs it |
+| **Update** | The App Store has a newer version than your iPhone. The app's data is kept |
 | **Needs iOS N** | The current version doesn't run on your device. Click it to pick an older one. **Install on iPhone after downloading** is ticked there; untick it to only download |
 | **Download IPA** | The device already has the current version |
+
+While an app is on its way, its button shows how far it is. **Update all** on the iPhone page updates everything that is out of date.
 
 To install IPA files you already have, drop them anywhere on the window or click **Install an IPA file...**.
 
@@ -165,7 +167,7 @@ Open **Settings → Appearance**:
 
 ### Keyboard shortcuts
 
-`Ctrl+1` … `Ctrl+7` open the pages from top to bottom, `Ctrl+F` goes to the search or filter box, `F5` refreshes the page and `Esc` closes a window inside the app.
+`Ctrl+1` … `Ctrl+7` open the pages from top to bottom, `Ctrl+F` goes to the search or filter box, `F5` refreshes the page and `Esc` closes a window inside the app. `Tab` goes through everything on a page, with a ring around where you are.
 
 ## 10. Updates
 

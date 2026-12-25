@@ -9,8 +9,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Install over Wi-Fi**: connect an iPhone or iPad with the cable once and tick **Also use it over Wi-Fi**. After that the app finds it on your network, shows how much of an app has been copied, and lets waiting apps go on when the device is back after a break. The cable still works, and wins when it is plugged in.
 - **Use another Apple ID** on a download that failed because of the country or a missing license, or because the iPhone refused the signature.
 - When a session ends, the app keeps showing your name and apps, and its waiting downloads go on after you sign in again instead of failing one by one.
+- **Update all** is also on the **iPhone** page.
+- The button of an app shows its progress while it is downloaded or installed, and messages about downloads have a **View** button.
+- An older version is installed with two clicks: **Older versions**, then **Install**.
+- The app can be used with the keyboard alone, and with a screen reader: a ring shows where you are, and everything has a name.
 
 ### Changed
+- All texts have enough contrast to be read easily (WCAG AA) in both themes. The blue is slightly darker.
+- The main button of an app says **Install** or **Update**, which leaves more room for the app's name. The device is in its tooltip.
+- Searching, app details and the list of older versions show that they are loading. A list that failed can be tried again on the spot.
+- Questions such as signing out are asked in the app's own look and language, and the button says what it does.
 - Only one window can be open; starting the app again brings it to the front.
 - **Reset session** signs out every saved Apple ID.
 - **Use another passphrase** no longer saves a passphrase that doesn't open the session.
@@ -18,6 +26,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - When the connection breaks while the device is already installing, the app says that the device may finish alone, and notices when it did.
 
 ### Fixed
+- An app that was being installed could be installed a second time when it was downloaded again meanwhile.
+- Starting a second copy of the app with another data folder could break an installation of the first one.
 - An expired session of an Apple ID with two-factor authentication (`auth code is required`) is recognized, and the app offers to sign in again.
 - **Reset session** deletes the right folder when `XDG_STATE_HOME` or `XDG_DATA_HOME` is set.
 
