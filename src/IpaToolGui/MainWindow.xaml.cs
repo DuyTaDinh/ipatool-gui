@@ -11,12 +11,15 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using IpaToolGui.Controls;
 using IpaToolGui.Models;
 using IpaToolGui.Services;
 using Microsoft.Win32;
@@ -102,6 +105,7 @@ namespace IpaToolGui
             _toastTimer.Tick += (s, e) =>
             {
                 _toastTimer.Stop();
+                Toast.IsHitTestVisible = false; // it is still there when it is faded out, and would swallow clicks
                 Toast.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(250)));
             };
 
@@ -320,7 +324,7 @@ namespace IpaToolGui
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, ex.Message, Loc.T("pick_invalid_title"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                ShowToast(Loc.T("pick_invalid_title") + ": " + ex.Message, ToastKind.Error);
             }
         }
 
@@ -469,6 +473,7 @@ namespace IpaToolGui
             PageLog.Visibility = NavLog.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
             PageSettings.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
 
+            PlaceToast();
             if (NavLog.IsChecked == true) LogBox.ScrollToEnd();
             if (NavDownloads.IsChecked == true && _uiReady) ScanDownloadFolder();
             if (NavFavorites.IsChecked == true && _uiReady) _ = RefreshFavoritesAsync();
@@ -494,10 +499,38 @@ namespace IpaToolGui
             else if (LoginOverlay.Visibility == Visibility.Visible) { LoginClose_Click(sender, e); e.Handled = true; }
         }
 
+        // ------------------------------------------------------------------ overlays
+
+        private bool OverlayOpen => new UIElement[] { DetailOverlay, VersionsOverlay, LoginOverlay, SetupOverlay }.Any(o => o.Visibility == Visibility.Visible);
+        /// <summary>What had the keyboard before the first overlay was opened.</summary>
+        private IInputElement _focusBefore;
+
+        /// <param name="first">Gets the keyboard; null when the caller takes care of it.</param>
+        private void OpenOverlay(UIElement overlay, UIElement first)
+        {
+            if (overlay.Visibility == Visibility.Visible) return;
+            if (!OverlayOpen) _focusBefore = FocusManager.GetFocusedElement(this);
+            overlay.Visibility = Visibility.Visible;
+            if (first != null) Dispatcher.BeginInvoke(new Action(() => first.Focus()), DispatcherPriority.Input);
+        }
+
+        private void CloseOverlay(UIElement overlay)
+        {
+            if (overlay.Visibility != Visibility.Visible) return;
+            overlay.Visibility = Visibility.Collapsed;
+            if (DetailOverlay.Visibility == Visibility.Visible) DetailScroll.Focus();
+            if (OverlayOpen) return;
+            // The button that opened it can be gone by now. Without a place to go on, Tab would start at the top of the window.
+            var before = _focusBefore as UIElement;
+            _focusBefore = null;
+            if (before?.IsVisible != true || !before.Focus())
+                new[] { NavSearch, NavFavorites, NavPurchases, NavDevice, NavDownloads, NavLog, NavSettings }.First(n => n.IsChecked == true).Focus();
+        }
+
         /// <summary>Ctrl+1..7 = pages, Ctrl+F = the page's search or filter box, F5 = refresh the page.</summary>
         private bool HandleShortcut(Key key)
         {
-            if (new UIElement[] { DetailOverlay, VersionsOverlay, LoginOverlay, SetupOverlay }.Any(o => o.Visibility == Visibility.Visible)) return false;
+            if (OverlayOpen) return false;
 
             if (Keyboard.Modifiers == ModifierKeys.Control)
             {
@@ -622,6 +655,7 @@ namespace IpaToolGui
                     }
                 }
 
+                SearchLoading.Visibility = Visibility.Collapsed; // what follows only adds details
                 foreach (var it in items) _searchItems.Add(it);
                 ApplyFavoriteFlags(items);
                 ApplyDeviceFlags(items);
@@ -715,7 +749,7 @@ namespace IpaToolGui
         private void SetSearchBusy(bool busy)
         {
             SearchButton.IsEnabled = !busy;
-            SearchSpinner.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+            SearchSpinner.Visibility = SearchLoading.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void ShowSearchError(string text)
@@ -807,10 +841,20 @@ namespace IpaToolGui
 
         private async Task ShowDetailAsync(AppItem app)
         {
+            var opens = _detailApp != app || DetailOverlay.Visibility != Visibility.Visible;
             _detailApp = app;
-            if (!app.HasStoreInfo && app.Id > 0) await Itunes.EnrichAsync(new[] { app }, _settings.Country);
-            if (_detailApp != app) return;
+            // Opened with what is known, instead of leaving the click without an answer until the store has one.
+            var incomplete = opens && !app.HasStoreInfo && app.Id > 0;
+            FillDetail(app, opens, incomplete);
+            if (opens) DetailScroll.ScrollToTop();
+            OpenOverlay(DetailOverlay, DetailScroll);
+            if (!incomplete) return;
+            await Itunes.EnrichAsync(new[] { app }, _settings.Country);
+            if (_detailApp == app) FillDetail(app, newShots: true, loading: false);
+        }
 
+        private void FillDetail(AppItem app, bool newShots, bool loading)
+        {
             DetailName.Text = app.DisplayName;
             DetailSeller.Text = app.Subtitle;
             DetailInitial.Text = app.Initial;
@@ -835,20 +879,15 @@ namespace IpaToolGui
             DetailFavoriteButton.DataContext = app;
             DetailInstallButton.DataContext = app;
             DetailDownloadButton.Style = (Style)FindResource(app.ShowInstall ? "SecondaryButton" : "PrimaryButton"); // one main button
-            if (DetailOverlay.Visibility != Visibility.Visible)
-            {
-                DetailShots.ItemsSource = app.Screenshots.Select(u => Images.FromUrl(u, 0, 760)).Where(i => i != null).ToList();
-                DetailScroll.ScrollToTop();
-            }
+            if (newShots) DetailShots.ItemsSource = app.Screenshots.Select(u => Images.FromUrl(u, 0, 760)).Where(i => i != null).ToList();
             DetailShotsPanel.Visibility = app.HasScreenshots ? Visibility.Visible : Visibility.Collapsed;
             DetailNotesTitle.Text = app.ReleaseNotesTitle;
             DetailNotes.Text = app.ReleaseNotes ?? "";
             DetailNotesPanel.Visibility = app.HasReleaseNotes ? Visibility.Visible : Visibility.Collapsed;
             DetailDesc.Text = app.Description ?? "";
             DetailDescPanel.Visibility = app.HasDescription ? Visibility.Visible : Visibility.Collapsed;
-            DetailNoInfo.Visibility = app.HasStoreInfo ? Visibility.Collapsed : Visibility.Visible;
-
-            DetailOverlay.Visibility = Visibility.Visible;
+            DetailNoInfo.Visibility = app.HasStoreInfo || loading ? Visibility.Collapsed : Visibility.Visible;
+            DetailLoading.Visibility = loading ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void AddChip(string text, string bgKey = null, string fgKey = null, bool mono = false)
@@ -863,7 +902,7 @@ namespace IpaToolGui
 
         private void CloseDetail()
         {
-            DetailOverlay.Visibility = Visibility.Collapsed;
+            CloseOverlay(DetailOverlay);
             DetailShots.ItemsSource = null;
             _detailApp = null;
         }
@@ -1133,12 +1172,12 @@ namespace IpaToolGui
             VersionsAppName.Text = $"{app.DisplayName}  ·  {app.BundleText}";
             SetVersionsInfo(() => Loc.T("versions_loading"));
             VersionsSpinner.Visibility = Visibility.Visible;
-            VersionsMore.Visibility = Visibility.Collapsed;
+            VersionsMore.Visibility = VersionsError.Visibility = Visibility.Collapsed;
             var canInstall = _device != null && AppStatus.IsDeviceApp(app);
             VersionsInstallCheck.Visibility = canInstall ? Visibility.Visible : Visibility.Collapsed;
             VersionsInstallCheck.IsChecked = canInstall;
             if (canInstall) VersionsInstallCheck.Content = Loc.F("versions_install", _device.Kind);
-            VersionsOverlay.Visibility = Visibility.Visible;
+            OpenOverlay(VersionsOverlay, canInstall ? (UIElement)VersionsInstallCheck : VersionsCloseButton);
 
             var r = await _tool.ListVersions(_versionsAccount, app, ct);
             if (ct.IsCancellationRequested) return;
@@ -1146,15 +1185,16 @@ namespace IpaToolGui
 
             if (!r.Ok)
             {
-                var err = Errors.Friendly(r.Error);
-                SetVersionsInfo(() => err);
+                SetVersionsInfo(() => "");
+                VersionsErrorText.Text = Errors.Friendly(r.Error);
+                VersionsError.Visibility = Visibility.Visible;
                 HandleToolError(r);
                 return;
             }
 
             var ids = r.Last("externalVersionIdentifiers")?.Strings("externalVersionIdentifiers").ToList() ?? new List<string>();
             ids.Reverse(); // Apple lists oldest first
-            for (int i = 0; i < ids.Count; i++) _versions.Add(new VersionItem { Id = ids[i], IsLatest = i == 0 });
+            for (int i = 0; i < ids.Count; i++) _versions.Add(new VersionItem { Id = ids[i], IsLatest = i == 0, Installs = VersionsInstallCheck.IsChecked == true });
 
             if (ids.Count == 0)
             {
@@ -1219,6 +1259,13 @@ namespace IpaToolGui
                 await LoadVersionDetailAsync(_versionsApp, v, _versionsCts?.Token ?? CancellationToken.None);
         }
 
+        private void VersionsRetry_Click(object sender, RoutedEventArgs e) => _ = OpenVersionsAsync(_versionsApp);
+
+        private void VersionsInstall_Changed(object sender, RoutedEventArgs e)
+        {
+            foreach (var v in _versions) v.Installs = VersionsInstallCheck.IsChecked == true;
+        }
+
         private void VersionDownload_Click(object sender, RoutedEventArgs e)
         {
             if (!((sender as FrameworkElement)?.Tag is VersionItem v) || _versionsApp == null) return;
@@ -1237,13 +1284,14 @@ namespace IpaToolGui
                 if (!MayUse(device, _versionsDevice)) return;
                 _versionsDevice = device;
             }
-            InstallApp(_versionsApp, id, label); // says so if there is no device any more
+            // Without a device any more it says so, and stays open. After a plain download it does, too: some people keep several versions.
+            if (InstallApp(_versionsApp, id, label) != null) CloseVersions();
         }
 
         private void CloseVersions()
         {
             _versionsCts?.Cancel();
-            VersionsOverlay.Visibility = Visibility.Collapsed;
+            CloseOverlay(VersionsOverlay);
         }
 
         private void VersionsClose_Click(object sender, RoutedEventArgs e) => CloseVersions();
@@ -1287,7 +1335,7 @@ namespace IpaToolGui
                         dup.Account = _accountEmail;
                         RetryDownloads(dup);
                     }
-                    ShowToast(Loc.F(usable ? "toast_install_queued" : "toast_queued", app.DisplayName), ToastKind.Info);
+                    ShowToast(Loc.F(usable ? "toast_install_queued" : "toast_queued", app.DisplayName), ToastKind.Info, inDownloads: true);
                     return dup;
                 }
                 if (install && dup.Install != InstallState.Waiting && dup.Install != InstallState.Running)
@@ -1303,7 +1351,7 @@ namespace IpaToolGui
                     UpdateWaitingJobs();
                     _ = ProcessQueueAsync();
                 }
-                ShowToast(Loc.F(stuck ? "toast_queued" : "toast_in_queue", app.DisplayName), ToastKind.Info);
+                ShowToast(Loc.F(stuck ? "toast_queued" : "toast_in_queue", app.DisplayName), ToastKind.Info, inDownloads: true);
                 return dup;
             }
 
@@ -1313,7 +1361,7 @@ namespace IpaToolGui
                 Account = _accountEmail, // from now on, whichever is in use when its turn comes
             };
             _jobs.Insert(0, job);
-            ShowToast(Loc.F("toast_queued", app.DisplayName), ToastKind.Info);
+            ShowToast(Loc.F("toast_queued", app.DisplayName), ToastKind.Info, inDownloads: true);
             _ = ProcessQueueAsync();
             return job;
         }
@@ -1360,7 +1408,7 @@ namespace IpaToolGui
                 // Never with another one: this can add a license to an Apple ID, which nobody can take back.
                 job.State = JobState.Failed;
                 job.StatusText = job.Account == null ? Loc.T("err_not_logged_in") : Loc.F("job_account_gone", job.Account);
-                ShowToast(Loc.F("toast_download_failed", job.App.DisplayName), ToastKind.Error);
+                ShowToast(Loc.F("toast_download_failed", job.App.DisplayName), ToastKind.Error, inDownloads: true);
                 return;
             }
 
@@ -1372,7 +1420,7 @@ namespace IpaToolGui
             {
                 job.State = JobState.Failed;
                 job.StatusText = Loc.F("job_folder_error", ex.Message);
-                ShowToast(Loc.F("toast_download_failed", job.App.DisplayName), ToastKind.Error);
+                ShowToast(Loc.F("toast_download_failed", job.App.DisplayName), ToastKind.Error, inDownloads: true);
                 return;
             }
 
@@ -1380,7 +1428,7 @@ namespace IpaToolGui
             {
                 job.State = JobState.Failed;
                 job.StatusText = problem;
-                ShowToast(Loc.F("toast_download_failed", job.App.DisplayName), ToastKind.Error);
+                ShowToast(Loc.F("toast_download_failed", job.App.DisplayName), ToastKind.Error, inDownloads: true);
                 return;
             }
 
@@ -1422,7 +1470,7 @@ namespace IpaToolGui
                 try { size = new FileInfo(job.OutputPath).Length; } catch { /* ignore */ }
                 var purchased = done.Bool("purchased") == true ? "  ·  " + Loc.T("job_license_acquired") : "";
                 job.StatusText = $"{Path.GetFileName(job.OutputPath)}  ·  {Format.Size(size)}  ·  {Format.Duration(sw.Elapsed)}{purchased}";
-                if (!job.InstallWhenDone) ShowToast(Loc.F("toast_downloaded", job.App.DisplayName), ToastKind.Success);
+                if (!job.InstallWhenDone) ShowToast(Loc.F("toast_downloaded", job.App.DisplayName), ToastKind.Success, inDownloads: true);
             }
             else if (Errors.IsNotLoggedIn(r.Error) && _accounts.All.Contains(account))
             {
@@ -1438,7 +1486,7 @@ namespace IpaToolGui
                 job.State = JobState.Failed;
                 job.Indeterminate = false;
                 job.StatusText = Errors.Friendly(r.Error ?? Loc.T("job_failed_default"));
-                ShowToast(Loc.F("toast_download_failed", job.App.DisplayName), ToastKind.Error);
+                ShowToast(Loc.F("toast_download_failed", job.App.DisplayName), ToastKind.Error, inDownloads: true);
             }
         }
 
@@ -1511,6 +1559,17 @@ namespace IpaToolGui
             DownloadBadge.Visibility = active > 0 ? Visibility.Visible : Visibility.Collapsed;
             DownloadBadgeText.Text = active.ToString();
             DownloadEmpty.Visibility = _jobs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            LinkJobs(_searchItems.Concat(_chartItems).Concat(_purchaseItems).Concat(_favoriteItems));
+            if (_detailApp != null) LinkJobs(new[] { _detailApp });
+        }
+
+        /// <summary>Lets the cards of these apps show what is happening to them.</summary>
+        private void LinkJobs(IEnumerable<AppItem> items)
+        {
+            string Key(AppItem app) => app.Platform + "|" + app.BundleText;
+            var active = new Dictionary<string, DownloadJob>();
+            foreach (var job in _jobs.Where(j => j.CanCancel)) active[Key(job.App)] = job; // the oldest one comes last, and runs first
+            foreach (var item in items) item.Job = active.TryGetValue(Key(item), out var job) ? job : null;
         }
 
         private static DownloadJob JobOf(object sender) => (sender as FrameworkElement)?.Tag as DownloadJob;
@@ -1865,7 +1924,7 @@ namespace IpaToolGui
                 return;
             }
 
-            if (!Ask(Loc.F("reset_confirm", Math.Max(1, _accounts.All.Count), AppPaths.IpaToolStateDir), Loc.T("reset_title"), MessageBoxImage.Warning)) return;
+            if (!Ask(Loc.F("reset_confirm", Math.Max(1, _accounts.All.Count), AppPaths.IpaToolStateDir), Loc.T("reset_title"), danger: true)) return;
 
             try
             {
@@ -1913,9 +1972,13 @@ namespace IpaToolGui
         // Helpers
         // =====================================================================
 
-        private void ShowToast(string text, ToastKind kind = ToastKind.Info)
+        /// <param name="inDownloads">There is more about it on the Downloads page, so a button leads there.</param>
+        private void ShowToast(string text, ToastKind kind = ToastKind.Info, bool inDownloads = false)
         {
             ToastText.Text = text;
+            ToastView.Visibility = inDownloads && NavDownloads.IsChecked != true ? Visibility.Visible : Visibility.Collapsed;
+            Toast.IsHitTestVisible = ToastView.Visibility == Visibility.Visible; // without a button the mouse goes through it, to whatever it covers
+            PlaceToast();
             switch (kind)
             {
                 case ToastKind.Success: ToastIcon.Text = ""; ToastIcon.Foreground = Brush("#7CE0A8"); break;
@@ -1926,15 +1989,37 @@ namespace IpaToolGui
 
             Toast.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(180)));
             _toastTimer.Stop();
-            _toastTimer.Interval = TimeSpan.FromSeconds(kind == ToastKind.Error ? 6 : 4);
+            _toastTimer.Interval = TimeSpan.FromSeconds(Math.Max(kind == ToastKind.Error ? 6 : 4, Math.Min(12, 2 + text.Length / 15.0))); // time to read it
             _toastTimer.Start();
+            if (AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
+                UIElementAutomationPeer.CreatePeerForElement(ToastText)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        }
+
+        /// <summary>Above the bar for the ticked apps, which has buttons in the same corner.</summary>
+        private void PlaceToast() => Toast.Margin = new Thickness(24, 24, 24, NavPurchases.IsChecked == true && SelectionBar.Visibility == Visibility.Visible ? 96 : 24);
+
+        private void Toast_MouseEnter(object sender, MouseEventArgs e) => _toastTimer.Stop();
+
+        private void Toast_MouseLeave(object sender, MouseEventArgs e)
+        {
+            if (Toast.IsHitTestVisible) _toastTimer.Start();
+        }
+
+        private void ToastView_Click(object sender, RoutedEventArgs e)
+        {
+            CloseDetail();
+            CloseVersions();
+            NavDownloads.IsChecked = true;
+            ToastView.Visibility = Visibility.Collapsed;
         }
 
         /// <summary>Tests answer the questions themselves: a dialog would wait for a click forever.</summary>
         internal static Func<string, bool> Answer { get; set; }
 
-        private bool Ask(string question, string title = "IPA Tool GUI", MessageBoxImage icon = MessageBoxImage.Question) =>
-            Answer?.Invoke(question) ?? MessageBox.Show(this, question, title, MessageBoxButton.YesNo, icon) == MessageBoxResult.Yes;
+        /// <param name="action">What the button for "yes" says.</param>
+        /// <param name="danger">Something gets lost.</param>
+        private bool Ask(string question, string action, bool danger = false) =>
+            Answer?.Invoke(question) ?? new ConfirmDialog(question, action, danger) { Owner = this }.ShowDialog() == true;
 
         private static SolidColorBrush Brush(string hex) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
 
@@ -1953,7 +2038,7 @@ namespace IpaToolGui
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
             var running = _jobs.Where(j => j.CanCancel).ToList();
-            if (running.Count > 0 && !Ask(Loc.F("close_confirm", running.Count)))
+            if (running.Count > 0 && !Ask(Loc.F("close_confirm", running.Count), Loc.T("close_action"), danger: true))
             {
                 e.Cancel = true;
                 return;

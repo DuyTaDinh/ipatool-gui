@@ -13,19 +13,21 @@
     <SolidColorBrush x:Key="BodyTextBrush" Color="#C9CDD8" />
     <SolidColorBrush x:Key="FieldLabelBrush" Color="#C3C7D4" />
     <SolidColorBrush x:Key="ChipTextBrush" Color="#C3C7D4" />
-    <SolidColorBrush x:Key="PlaceholderBrush" Color="#6C7287" />
+    <SolidColorBrush x:Key="PlaceholderBrush" Color="#7A8095" />
     <SolidColorBrush x:Key="InputBrush" Color="#12141A" />
     <SolidColorBrush x:Key="InputReadOnlyBrush" Color="#15181F" />
     <SolidColorBrush x:Key="InputBorderBrush" Color="#2E3341" />
     <SolidColorBrush x:Key="InputHoverBrush" Color="#3D4354" />
-    <SolidColorBrush x:Key="CheckBorderBrush" Color="#4A5062" />
+    <SolidColorBrush x:Key="CheckBorderBrush" Color="#646B80" />
     <SolidColorBrush x:Key="SecondaryBrush" Color="#1E2129" />
     <SolidColorBrush x:Key="SecondaryBorderBrush" Color="#2E3341" />
     <SolidColorBrush x:Key="SecondaryHoverBrush" Color="#262A34" />
     <SolidColorBrush x:Key="SecondaryHoverBorderBrush" Color="#3D4354" />
-    <SolidColorBrush x:Key="AccentBrush" Color="#5B78FF" />
-    <SolidColorBrush x:Key="AccentHoverBrush" Color="#7089FF" />
-    <SolidColorBrush x:Key="AccentPressedBrush" Color="#4A64E0" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#4A66F0" />
+    <!-- The accent as a text or icon colour. One blue can't be readable both under white text and on a card. -->
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#7F94FF" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#3F5AE0" />
+    <SolidColorBrush x:Key="AccentPressedBrush" Color="#3850CC" />
     <SolidColorBrush x:Key="AccentSoftBrush" Color="#1C2340" />
     <SolidColorBrush x:Key="AccentSoftBorderBrush" Color="#2C3970" />
     <SolidColorBrush x:Key="SuccessBrush" Color="#43D18B" />
@@ -50,7 +52,7 @@
     <SolidColorBrush x:Key="SidebarBorderBrush" Color="#1C1F28" />
     <SolidColorBrush x:Key="SidebarCardBrush" Color="#15171E" />
     <SolidColorBrush x:Key="SidebarTextBrush" Color="#A9AEC0" />
-    <SolidColorBrush x:Key="SidebarMutedBrush" Color="#737891" />
+    <SolidColorBrush x:Key="SidebarMutedBrush" Color="#8B90A5" />
     <SolidColorBrush x:Key="LogBrush" Color="#0A0B0F" />
     <SolidColorBrush x:Key="LogTextBrush" Color="#CDD1DE" />
     <SolidColorBrush x:Key="TooltipBrush" Color="#2A2E3A" />

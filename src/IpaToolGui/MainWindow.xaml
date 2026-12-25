@@ -13,11 +13,19 @@
 
     <Window.Resources>
 
+        <!-- Neither does anything with the keyboard, so Tab doesn't stop at them. -->
+        <Style TargetType="ItemsControl">
+            <Setter Property="Focusable" Value="False" />
+        </Style>
+        <Style TargetType="ScrollViewer">
+            <Setter Property="Focusable" Value="False" />
+        </Style>
+
         <!-- App icon with letter fallback while the artwork loads -->
         <DataTemplate x:Key="AppIcon64">
             <Grid Width="64" Height="64">
                 <Border CornerRadius="15" Background="{DynamicResource AccentSoftBrush}">
-                    <TextBlock Text="{Binding Initial}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"
+                    <TextBlock Text="{Binding Initial}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <Border CornerRadius="15" BorderBrush="{DynamicResource IconRimBrush}" BorderThickness="1">
@@ -54,7 +62,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <Button Style="{StaticResource LinkArea}" AutomationProperties.AutomationId="CardLink" Tag="{Binding}"
+                    <Button Style="{StaticResource LinkArea}" AutomationProperties.AutomationId="CardLink" AutomationProperties.Name="{Binding DisplayName}" Tag="{Binding}"
                             Click="Detail_Click" ToolTip="{l:Tr card_details_tooltip}">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -68,7 +76,7 @@
                                            Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                                 <WrapPanel Margin="0,9,0,-6">
                                     <Border Style="{StaticResource Chip}">
-                                        <TextBlock Text="{Binding BundleText}" FontFamily="{StaticResource MonoFont}" />
+                                        <TextBlock Text="{Binding BundleText}" FontFamily="{StaticResource MonoFont}" TextTrimming="CharacterEllipsis" />
                                     </Border>
                                     <Border Style="{StaticResource Chip}" Visibility="{Binding HasVersion, Converter={StaticResource BoolVis}}">
                                         <TextBlock Text="{Binding VersionText}" />
@@ -111,17 +119,17 @@
                                 Tag="{Binding}" Click="Favorite_Click" Margin="0,0,2,0" />
                         <Button Style="{StaticResource IconButton}" Content="&#xE712;" ToolTip="{l:Tr card_more}"
                                 AutomationProperties.Name="{l:Tr card_more}" Tag="{Binding}" Click="CardMenu_Click" />
-                        <Button Style="{StaticResource SecondaryButton}" Tag="{Binding}" Click="Versions_Click" Margin="8,0,0,0">
+                        <Button Style="{StaticResource SecondaryButton}" AutomationProperties.Name="{l:Tr card_versions}" Tag="{Binding}" Click="Versions_Click" Margin="8,0,0,0">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE81C;" Margin="0,1,8,0" />
                                 <TextBlock Text="{l:Tr card_versions}" />
                             </StackPanel>
                         </Button>
                         <Button x:Name="PrimaryAction" Style="{StaticResource PrimaryButton}" Tag="{Binding}" Click="Primary_Click" Margin="8,0,0,0"
-                                AutomationProperties.AutomationId="CardPrimary" ToolTip="{Binding PrimaryTooltip}">
+                                AutomationProperties.AutomationId="CardPrimary" AutomationProperties.Name="{Binding ActionName}" ToolTip="{Binding ActionTooltip}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource Icon}" Text="{Binding PrimaryIcon}" Margin="0,1,8,0" />
-                                <TextBlock Text="{Binding PrimaryText}" />
+                                <TextBlock Style="{StaticResource Icon}" Text="{Binding ActionIcon}" Margin="0,1,8,0" />
+                                <TextBlock Text="{Binding ActionText}" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -142,6 +150,10 @@
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Primary}" Value="NeedsOs">
                     <Setter TargetName="PrimaryAction" Property="Style" Value="{StaticResource SecondaryButton}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                    <Setter TargetName="PrimaryAction" Property="Style" Value="{StaticResource SecondaryButton}" />
+                    <Setter TargetName="PrimaryAction" Property="MinWidth" Value="150" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -171,7 +183,7 @@
                             </Viewbox>
                             <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding DisplayName}" FontSize="14.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding OwnedText}" Foreground="{DynamicResource SubtleTextBrush}" FontSize="12" Margin="0,3,0,0"
+                                <TextBlock Text="{Binding OwnedText}" ToolTip="{Binding OwnedText}" Foreground="{DynamicResource SubtleTextBrush}" FontSize="12" Margin="0,3,0,0"
                                            TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Grid>
@@ -192,10 +204,10 @@
                         <Button Style="{StaticResource IconButton}" Content="&#xE712;" ToolTip="{l:Tr card_more}" AutomationProperties.Name="{l:Tr card_more}"
                                 AutomationProperties.AutomationId="CardMenu" Tag="{Binding}" CommandParameter="versions" Click="CardMenu_Click" />
                         <Button x:Name="PrimaryAction" Style="{StaticResource PrimaryButton}" AutomationProperties.AutomationId="CardPrimary" Tag="{Binding}"
-                                Click="Primary_Click" ToolTip="{Binding PrimaryTooltip}" MinWidth="168" Margin="8,0,0,0">
+                                Click="Primary_Click" AutomationProperties.Name="{Binding ActionName}" ToolTip="{Binding ActionTooltip}" MinWidth="150" Margin="8,0,0,0">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource Icon}" Text="{Binding PrimaryIcon}" Margin="0,1,8,0" />
-                                <TextBlock Text="{Binding PrimaryText}" />
+                                <TextBlock Style="{StaticResource Icon}" Text="{Binding ActionIcon}" Margin="0,1,8,0" />
+                                <TextBlock Text="{Binding ActionText}" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -212,6 +224,10 @@
                 <DataTrigger Binding="{Binding Primary}" Value="NeedsOs">
                     <Setter TargetName="PrimaryAction" Property="Style" Value="{StaticResource SecondaryButton}" />
                 </DataTrigger>
+                <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                    <Setter TargetName="PrimaryAction" Property="Style" Value="{StaticResource SecondaryButton}" />
+                    <Setter TargetName="PrimaryAction" Property="MinWidth" Value="150" />
+                </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
 
@@ -224,7 +240,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Button Style="{StaticResource LinkArea}" Tag="{Binding}" Click="Detail_Click" ToolTip="{l:Tr card_details_tooltip}">
+                    <Button Style="{StaticResource LinkArea}" AutomationProperties.Name="{Binding DisplayName}" Tag="{Binding}" Click="Detail_Click" ToolTip="{l:Tr card_details_tooltip}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="26" />
@@ -242,8 +258,7 @@
                             </StackPanel>
                         </Grid>
                     </Button>
-                    <Button Grid.Column="1" Style="{StaticResource IconButton}" Content="{Binding PrimaryIcon}" ToolTip="{Binding PrimaryText}"
-                            AutomationProperties.Name="{Binding PrimaryText}" Foreground="{DynamicResource AccentBrush}" Tag="{Binding}" Click="Primary_Click" />
+                    <Button Grid.Column="1" Style="{StaticResource IconButton}" Content="{Binding ActionIcon}" ToolTip="{Binding ActionName}" Foreground="{DynamicResource AccentTextBrush}" Tag="{Binding}" Click="Primary_Click" />
                 </Grid>
             </Border>
         </DataTemplate>
@@ -260,7 +275,7 @@
                     </Grid.ColumnDefinitions>
                     <Grid Width="52" Height="52" VerticalAlignment="Top">
                         <Border CornerRadius="12" Background="{DynamicResource AccentSoftBrush}">
-                            <TextBlock Text="{Binding App.Initial}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"
+                            <TextBlock Text="{Binding App.Initial}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <Border CornerRadius="12" BorderBrush="{DynamicResource IconRimBrush}" BorderThickness="1">
@@ -276,21 +291,21 @@
                                 <TextBlock x:Name="StateText" Text="{Binding StateLabel}" FontSize="11.5" FontWeight="SemiBold"
                                            Foreground="{DynamicResource SubtleTextBrush}" />
                             </Border>
-                            <TextBlock Text="{Binding App.DisplayName}" FontSize="14.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" />
+                            <TextBlock Text="{Binding App.DisplayName}" ToolTip="{Binding App.DisplayName}" FontSize="14.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" />
                         </DockPanel>
                         <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource SubtleTextBrush}" FontSize="12" Margin="0,2,0,0"
                                    TextTrimming="CharacterEllipsis" />
-                        <ProgressBar Style="{StaticResource ThinProgress}" Value="{Binding Progress}" IsIndeterminate="{Binding Indeterminate}"
+                        <ProgressBar Style="{StaticResource ThinProgress}" AutomationProperties.Name="{Binding App.DisplayName}" Value="{Binding Progress}" IsIndeterminate="{Binding Indeterminate}"
                                      Margin="0,10,0,0" Visibility="{Binding ShowProgress, Converter={StaticResource BoolVis}}" />
                         <TextBox x:Name="StatusBox" Style="{StaticResource SelectableText}" Text="{Binding StatusText, Mode=OneWay}"
                                  Foreground="{DynamicResource SubtleTextBrush}" FontSize="12" Margin="0,7,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Style="{StaticResource PrimaryButton}" Tag="{Binding}" Click="JobInstall_Click" Margin="0,0,8,0"
+                        <Button Style="{StaticResource PrimaryButton}" AutomationProperties.Name="{Binding InstallName}" ToolTip="{Binding InstallName}" Tag="{Binding}" Click="JobInstall_Click" Margin="0,0,8,0"
                                 Visibility="{Binding OfferInstall, Converter={StaticResource BoolVis}}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE8EA;" Margin="0,1,8,0" />
-                                <TextBlock Text="{Binding InstallLabel}" />
+                                <TextBlock Text="{l:Tr card_install_short}" />
                             </StackPanel>
                         </Button>
                         <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr job_other_account}" Tag="{Binding}" Click="JobOther_Click" Margin="0,0,8,0"
@@ -311,7 +326,7 @@
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding Tone}" Value="active">
                     <Setter TargetName="StateChip" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-                    <Setter TargetName="StateText" Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                    <Setter TargetName="StateText" Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Tone}" Value="good">
                     <Setter TargetName="StateChip" Property="Background" Value="{DynamicResource SuccessSoftBrush}" />
@@ -349,11 +364,11 @@
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Style="{StaticResource GhostButton}" Content="{l:Tr version_show}" Tag="{Binding}" Click="VersionInfo_Click"
                                 MinHeight="32" Visibility="{Binding CanLoad, Converter={StaticResource BoolVis}}" />
-                        <Button Style="{StaticResource PrimaryButton}" Tag="{Binding}" Click="VersionDownload_Click" MinHeight="32"
+                        <Button Style="{StaticResource PrimaryButton}" AutomationProperties.Name="{Binding ActionName}" Tag="{Binding}" Click="VersionDownload_Click" MinHeight="32"
                                 Padding="14,0" Margin="6,0,0,0">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Style="{StaticResource Icon}" Text="&#xE896;" Margin="0,1,7,0" />
-                                <TextBlock Text="{l:Tr version_download}" />
+                                <TextBlock Style="{StaticResource Icon}" Text="{Binding ActionIcon}" Margin="0,1,7,0" />
+                                <TextBlock Text="{Binding ActionText}" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -464,10 +479,10 @@
                 </StackPanel>
 
                 <StackPanel Margin="12,0,12,0">
-                    <TextBlock Text="{l:Tr nav_menu}" Foreground="#5B5F73" FontSize="11" FontWeight="SemiBold" Margin="12,0,0,8" />
+                    <TextBlock Text="{l:Tr nav_menu}" Foreground="{DynamicResource SidebarMutedBrush}" FontSize="11" FontWeight="SemiBold" Margin="12,0,0,8" />
                     <RadioButton x:Name="NavSearch" Style="{StaticResource NavButton}" Tag="&#xE721;" Content="{l:Tr nav_search}"
                                  IsChecked="True" Checked="Nav_Checked" />
-                    <RadioButton x:Name="NavFavorites" Style="{StaticResource NavButton}" Tag="&#xE734;" Checked="Nav_Checked">
+                    <RadioButton AutomationProperties.Name="{l:Tr nav_favorites}" x:Name="NavFavorites" Style="{StaticResource NavButton}" Tag="&#xE734;" Checked="Nav_Checked">
                         <DockPanel>
                             <Border x:Name="FavoriteBadge" DockPanel.Dock="Right" Background="{DynamicResource WarningSoftBrush}" CornerRadius="9"
                                     MinWidth="20" Height="18" Padding="6,0" Visibility="Collapsed">
@@ -479,13 +494,13 @@
                     </RadioButton>
                     <RadioButton x:Name="NavPurchases" Style="{StaticResource NavButton}" Tag="&#xE719;" Content="{l:Tr nav_purchases}"
                                  Checked="Nav_Checked" />
-                    <RadioButton x:Name="NavDevice" Style="{StaticResource NavButton}" Tag="&#xE8EA;" Checked="Nav_Checked">
+                    <RadioButton AutomationProperties.Name="{l:Tr nav_device}" x:Name="NavDevice" Style="{StaticResource NavButton}" Tag="&#xE8EA;" Checked="Nav_Checked">
                         <DockPanel>
                             <Ellipse x:Name="DeviceDot" DockPanel.Dock="Right" Width="8" Height="8" Fill="#3DD68C" Margin="0,0,6,0" Visibility="Collapsed" />
                             <TextBlock Text="{l:Tr nav_device}" />
                         </DockPanel>
                     </RadioButton>
-                    <RadioButton x:Name="NavDownloads" Style="{StaticResource NavButton}" Tag="&#xE896;" Checked="Nav_Checked">
+                    <RadioButton AutomationProperties.Name="{l:Tr nav_downloads}" x:Name="NavDownloads" Style="{StaticResource NavButton}" Tag="&#xE896;" Checked="Nav_Checked">
                         <DockPanel>
                             <Border x:Name="DownloadBadge" DockPanel.Dock="Right" Background="{DynamicResource AccentBrush}" CornerRadius="9"
                                     MinWidth="20" Height="18" Padding="6,0" Visibility="Collapsed">
@@ -528,7 +543,7 @@
                                      FontSize="15" Padding="38,11,10,11" KeyDown="SearchBox_KeyDown" TextChanged="SearchBox_TextChanged" />
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" Foreground="{DynamicResource PlaceholderBrush}" FontSize="15"
                                        Margin="14,0,0,0" HorizontalAlignment="Left" IsHitTestVisible="False" />
-                            <Button x:Name="SearchButton" Grid.Column="1" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0"
+                            <Button AutomationProperties.Name="{l:Tr search_button}" x:Name="SearchButton" Grid.Column="1" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0"
                                     Padding="24,0" Click="SearchButton_Click">
                                 <StackPanel Orientation="Horizontal">
                                     <c:Spinner x:Name="SearchSpinner" Foreground="White" Width="14" Height="14" Margin="0,0,8,0" Visibility="Collapsed" />
@@ -547,7 +562,7 @@
                             <RadioButton GroupName="SearchLimit" Style="{StaticResource Pill}" Content="50" Tag="50" Margin="0,0,24,6" />
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="{l:Tr filter_country}" Style="{StaticResource InlineLabel}" Margin="0,0,10,6" />
-                                <ComboBox x:Name="SearchCountryBox" Style="{StaticResource SelectBox}" Width="210" Height="34" Margin="0,0,0,6"
+                                <ComboBox AutomationProperties.Name="{l:Tr filter_country}" x:Name="SearchCountryBox" Style="{StaticResource SelectBox}" Width="210" Height="34" Margin="0,0,0,6"
                                           ItemTemplate="{StaticResource StoreItemTemplate}" ToolTip="{l:Tr filter_country_tooltip}"
                                           SelectionChanged="CountryBox_SelectionChanged" />
                             </StackPanel>
@@ -558,7 +573,7 @@
                 <StackPanel Grid.Row="2">
                     <Border x:Name="SearchLoginBanner" Style="{StaticResource WarningBanner}" Margin="0,14,0,0" Visibility="Collapsed">
                         <DockPanel>
-                            <Button x:Name="SearchLoginButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" MinHeight="30"
+                            <Button x:Name="SearchLoginButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" MinHeight="30"
                                     Margin="12,0,0,0" Click="ShowLogin_Click" />
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" Margin="0,0,10,0" FontSize="15" />
                             <TextBlock x:Name="SearchLoginText" VerticalAlignment="Center" TextWrapping="Wrap" />
@@ -571,7 +586,8 @@
                 </StackPanel>
 
                 <Grid Grid.Row="3" Margin="0,10,0,0">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <!-- Here and in the other lists the scroll bar stands in the page margin, so that a list ends where the card above it ends. -->
+                    <ScrollViewer VerticalScrollBarVisibility="Visible" Margin="0,0,-14,0">
                         <StackPanel Margin="0,0,6,20">
                             <ItemsControl x:Name="SearchResults" ItemTemplate="{StaticResource AppCardTemplate}" />
                             <StackPanel x:Name="ChartPanel" Visibility="Collapsed">
@@ -586,9 +602,13 @@
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
+                    <StackPanel x:Name="SearchLoading" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,60" Visibility="Collapsed">
+                        <c:Spinner Width="34" Height="34" />
+                        <TextBlock Text="{l:Tr search_busy}" Foreground="{DynamicResource SubtleTextBrush}" HorizontalAlignment="Center" Margin="0,16,0,0" />
+                    </StackPanel>
                     <StackPanel x:Name="SearchEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,60">
                         <Border Width="76" Height="76" CornerRadius="38" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center">
-                            <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" FontSize="30" Foreground="{DynamicResource AccentBrush}"
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" FontSize="30" Foreground="{DynamicResource AccentTextBrush}"
                                        HorizontalAlignment="Center" />
                         </Border>
                         <TextBlock x:Name="SearchEmptyTitle" Text="{l:Tr search_empty_title}" FontSize="16" FontWeight="SemiBold"
@@ -630,7 +650,7 @@
                                        Margin="16,0,0,0" TextTrimming="CharacterEllipsis" />
                             <Button x:Name="UpdateAllButton" Grid.Column="2" Style="{StaticResource PrimaryButton}" Margin="12,0,0,0" Click="UpdateAll_Click"
                                     Visibility="Collapsed" />
-                            <Button x:Name="PurchaseLoadButton" Grid.Column="3" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="PurchaseLoad_Click">
+                            <Button AutomationProperties.Name="{l:Tr purchases_load}" x:Name="PurchaseLoadButton" Grid.Column="3" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="PurchaseLoad_Click">
                                 <StackPanel Orientation="Horizontal">
                                     <c:Spinner x:Name="PurchaseSpinner" Width="14" Height="14" Margin="0,0,8,0" Visibility="Collapsed" />
                                     <TextBlock Text="{l:Tr purchases_load}" />
@@ -670,7 +690,7 @@
                                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel">
                         <ItemsControl.Template>
                             <ControlTemplate TargetType="ItemsControl">
-                                <ScrollViewer VerticalScrollBarVisibility="Auto" CanContentScroll="True" Focusable="False">
+                                <ScrollViewer VerticalScrollBarVisibility="Visible" Margin="0,0,-14,0" CanContentScroll="True" Focusable="False">
                                     <ItemsPresenter Margin="0,0,6,10" />
                                 </ScrollViewer>
                             </ControlTemplate>
@@ -683,11 +703,12 @@
                     </ItemsControl>
                     <StackPanel x:Name="PurchaseEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,60">
                         <Border Width="76" Height="76" CornerRadius="38" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center">
-                            <TextBlock Style="{StaticResource Icon}" Text="&#xE719;" FontSize="30" Foreground="{DynamicResource AccentBrush}"
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE719;" FontSize="30" Foreground="{DynamicResource AccentTextBrush}"
                                        HorizontalAlignment="Center" />
                         </Border>
                         <TextBlock x:Name="PurchaseEmptyTitle" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,4" />
                         <TextBlock x:Name="PurchaseEmptyHint" Foreground="{DynamicResource SubtleTextBrush}" HorizontalAlignment="Center" />
+                        <Button x:Name="PurchaseSignIn" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center" Margin="0,18,0,0" Click="ShowLogin_Click" Visibility="Collapsed" />
                     </StackPanel>
                     <Border x:Name="SelectionBar" Grid.Row="1" Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBrush}"
                             BorderThickness="1" CornerRadius="12" Padding="16,9,10,9" Margin="0,0,0,18" Visibility="Collapsed">
@@ -697,7 +718,7 @@
                             <Button x:Name="SelectionInstall" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Click="SelectionInstall_Click" Margin="8,0,0,0" />
                             <Button x:Name="SelectionDownload" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="SelectionDownload_Click" />
                             <TextBlock x:Name="SelectionText" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <TextBlock x:Name="SelectionNames" Foreground="{DynamicResource SubtleTextBrush}" VerticalAlignment="Center" Margin="12,0"
+                            <TextBlock x:Name="SelectionNames" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Foreground="{DynamicResource SubtleTextBrush}" VerticalAlignment="Center" Margin="12,0"
                                        TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Border>
@@ -730,7 +751,7 @@
                         </Border>
                         <StackPanel Grid.Column="1" Margin="20,0,24,0" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock x:Name="DeviceName" FontSize="19" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="360" />
+                                <TextBlock x:Name="DeviceName" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" FontSize="19" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="360" />
                                 <Border Background="{DynamicResource SuccessSoftBrush}" CornerRadius="6" Padding="9,2" Margin="10,0,0,0" VerticalAlignment="Center">
                                     <TextBlock x:Name="DeviceLink" Text="USB" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}" />
                                 </Border>
@@ -749,7 +770,8 @@
                             <TextBlock x:Name="DeviceWifiHint" Style="{StaticResource Hint}" Margin="30,2,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                            <Button Style="{StaticResource PrimaryButton}" Content="{l:Tr dev_pick}" Click="DevicePick_Click" MinWidth="200" />
+                            <Button x:Name="DeviceUpdateAll" Style="{StaticResource PrimaryButton}" Click="UpdateAll_Click" MinWidth="200" Margin="0,0,0,8" Visibility="Collapsed" />
+                            <Button x:Name="DevicePick" Style="{StaticResource PrimaryButton}" Content="{l:Tr dev_pick}" Click="DevicePick_Click" MinWidth="200" />
                             <Button x:Name="DeviceRefresh" Style="{StaticResource SecondaryButton}" Content="{l:Tr dev_refresh}" Click="DeviceRefresh_Click" Margin="0,8,0,0" />
                             <TextBlock Text="{l:Tr dev_drop_hint}" Foreground="{DynamicResource SubtleTextBrush}" FontSize="11.5" HorizontalAlignment="Center"
                                        Margin="0,8,0,0" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="200" />
@@ -758,7 +780,7 @@
                 </Border>
 
                 <UniformGrid x:Name="DeviceTiles" Grid.Row="2" Columns="3" Margin="0,12,-12,0" Visibility="Collapsed">
-                    <Button Style="{StaticResource LinkArea}" VerticalContentAlignment="Stretch" Click="TileMissing_Click" Margin="0,0,12,0">
+                    <Button x:Name="TileMissing" Style="{StaticResource LinkArea}" VerticalContentAlignment="Stretch" Click="TileMissing_Click" Margin="0,0,12,0">
                         <Border Style="{StaticResource Card}" Padding="18,14">
                             <StackPanel>
                                 <TextBlock x:Name="TileMissingCount" FontSize="26" FontWeight="SemiBold" />
@@ -767,7 +789,7 @@
                             </StackPanel>
                         </Border>
                     </Button>
-                    <Button Style="{StaticResource LinkArea}" VerticalContentAlignment="Stretch" Click="TileInstalled_Click" Margin="0,0,12,0">
+                    <Button x:Name="TileInstalled" Style="{StaticResource LinkArea}" VerticalContentAlignment="Stretch" Click="TileInstalled_Click" Margin="0,0,12,0">
                         <Border Style="{StaticResource Card}" Padding="18,14">
                             <StackPanel>
                                 <TextBlock x:Name="TileInstalledCount" FontSize="26" FontWeight="SemiBold" />
@@ -776,7 +798,7 @@
                             </StackPanel>
                         </Border>
                     </Button>
-                    <Button Style="{StaticResource LinkArea}" VerticalContentAlignment="Stretch" Click="TileUpdates_Click" Margin="0,0,12,0">
+                    <Button x:Name="TileUpdates" Style="{StaticResource LinkArea}" VerticalContentAlignment="Stretch" Click="TileUpdates_Click" Margin="0,0,12,0">
                         <Border Style="{StaticResource Card}" Padding="18,14">
                             <StackPanel>
                                 <TextBlock x:Name="TileUpdatesCount" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}" />
@@ -790,7 +812,7 @@
                 <Border x:Name="DeviceGuide" Grid.Row="3" Style="{StaticResource Card}" Margin="0,20,0,0" Padding="28,30">
                     <StackPanel HorizontalAlignment="Center" MaxWidth="520">
                         <Border Width="76" Height="76" CornerRadius="38" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center">
-                            <TextBlock Style="{StaticResource Icon}" Text="&#xE8EA;" FontSize="30" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" />
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE8EA;" FontSize="30" Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Center" />
                         </Border>
                         <TextBlock x:Name="DeviceGuideTitle" FontSize="17" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,16,0,6" />
                         <TextBlock x:Name="DeviceGuideText" Foreground="{DynamicResource SubtleTextBrush}" TextAlignment="Center" TextWrapping="Wrap" LineHeight="20" />
@@ -840,7 +862,7 @@
                             <RadioButton GroupName="FavoriteSort" Style="{StaticResource Pill}" Content="{l:Tr favorites_sort_name}" Tag="name"
                                          Checked="FavoriteSort_Checked" />
                         </WrapPanel>
-                        <Button x:Name="FavoriteRefreshButton" Grid.Column="2" Style="{StaticResource SecondaryButton}" Margin="12,0,0,0"
+                        <Button AutomationProperties.Name="{l:Tr favorites_refresh}" x:Name="FavoriteRefreshButton" Grid.Column="2" Style="{StaticResource SecondaryButton}" Margin="12,0,0,0"
                                 Click="FavoriteRefresh_Click" ToolTip="{l:Tr favorites_refresh_tooltip}">
                             <StackPanel Orientation="Horizontal">
                                 <c:Spinner x:Name="FavoriteSpinner" Width="14" Height="14" Margin="0,0,8,0" Visibility="Collapsed" />
@@ -853,7 +875,7 @@
                 <StackPanel Grid.Row="2">
                     <Border x:Name="FavoriteLoginBanner" Style="{StaticResource WarningBanner}" Margin="0,14,0,0" Visibility="Collapsed">
                         <DockPanel>
-                            <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{l:Tr account_sign_in}" MinHeight="30"
+                            <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{l:Tr account_sign_in}" VerticalAlignment="Center" MinHeight="30"
                                     Margin="12,0,0,0" Click="ShowLogin_Click" />
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" Margin="0,0,10,0" FontSize="15" />
                             <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{l:Tr favorites_login_banner}" />
@@ -861,7 +883,7 @@
                     </Border>
                 </StackPanel>
                 <Grid Grid.Row="3" Margin="0,16,0,0">
-                    <ScrollViewer x:Name="FavoriteScroll" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer x:Name="FavoriteScroll" VerticalScrollBarVisibility="Visible" Margin="0,0,-14,0">
                         <ItemsControl x:Name="FavoriteResults" ItemTemplate="{StaticResource AppCardTemplate}" Margin="0,0,6,20" />
                     </ScrollViewer>
                     <StackPanel x:Name="FavoriteEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,60">
@@ -895,7 +917,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Style="{StaticResource GhostButton}" Content="{l:Tr downloads_clear}" Click="ClearFinished_Click" />
-                        <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OpenDownloadFolder_Click">
+                        <Button AutomationProperties.Name="{l:Tr downloads_open_folder}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OpenDownloadFolder_Click">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE838;" Margin="0,1,8,0" />
                                 <TextBlock Text="{l:Tr downloads_open_folder}" />
@@ -907,17 +929,17 @@
                     <DockPanel>
                         <Button x:Name="BatchClose" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" ToolTip="{l:Tr batch_close}"
                                 AutomationProperties.Name="{l:Tr batch_close}" Click="BatchClose_Click" Margin="6,0,0,0" />
-                        <Button x:Name="BatchRetry" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" MinHeight="30" Margin="12,0,0,0" Click="BatchRetry_Click" />
+                        <Button x:Name="BatchRetry" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" MinHeight="34" Margin="12,0,0,0" Click="BatchRetry_Click" />
                         <TextBlock x:Name="BatchText" VerticalAlignment="Center" TextWrapping="Wrap" />
                     </DockPanel>
                 </Border>
                 <Grid Grid.Row="2" Margin="0,20,0,0">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer VerticalScrollBarVisibility="Visible" Margin="0,0,-14,0">
                         <ItemsControl x:Name="DownloadList" ItemTemplate="{StaticResource DownloadTemplate}" Margin="0,0,6,20" />
                     </ScrollViewer>
                     <StackPanel x:Name="DownloadEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,60">
                         <Border Width="76" Height="76" CornerRadius="38" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center">
-                            <TextBlock Style="{StaticResource Icon}" Text="&#xE896;" FontSize="30" Foreground="{DynamicResource AccentBrush}"
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE896;" FontSize="30" Foreground="{DynamicResource AccentTextBrush}"
                                        HorizontalAlignment="Center" />
                         </Border>
                         <TextBlock Text="{l:Tr downloads_empty_title}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,4" />
@@ -943,7 +965,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Style="{StaticResource GhostButton}" Content="{l:Tr log_clear}" Click="ClearLog_Click" />
-                        <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="CopyLog_Click">
+                        <Button AutomationProperties.Name="{l:Tr log_copy}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="CopyLog_Click">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE8C8;" Margin="0,1,8,0" />
                                 <TextBlock Text="{l:Tr log_copy}" />
@@ -953,7 +975,7 @@
                 </Grid>
                 <Border Grid.Row="1" Background="{DynamicResource LogBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
                         CornerRadius="14" Margin="0,18,0,0" Padding="6">
-                    <TextBox x:Name="LogBox" IsReadOnly="True" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource LogTextBrush}"
+                    <TextBox AutomationProperties.Name="{l:Tr log_title}" x:Name="LogBox" IsReadOnly="True" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource LogTextBrush}"
                              FontFamily="{StaticResource MonoFont}" FontSize="12" TextWrapping="Wrap" Padding="10"
                              VerticalScrollBarVisibility="Auto" SelectionBrush="{DynamicResource AccentBrush}" />
                 </Border>
@@ -980,19 +1002,19 @@
                             </WrapPanel>
                             <TextBlock Text="{l:Tr appearance_theme}" Style="{StaticResource FieldLabel}" Margin="0,10,0,8" />
                             <WrapPanel x:Name="ThemePanel">
-                                <RadioButton GroupName="Theme" Style="{StaticResource Pill}" Tag="dark" Checked="Theme_Checked">
+                                <RadioButton GroupName="Theme" AutomationProperties.Name="{l:Tr theme_dark}" Style="{StaticResource Pill}" Tag="dark" Checked="Theme_Checked">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource Icon}" Text="&#xE708;" Margin="0,1,7,0" FontSize="12" />
                                         <TextBlock Text="{l:Tr theme_dark}" />
                                     </StackPanel>
                                 </RadioButton>
-                                <RadioButton GroupName="Theme" Style="{StaticResource Pill}" Tag="light" Checked="Theme_Checked">
+                                <RadioButton GroupName="Theme" AutomationProperties.Name="{l:Tr theme_light}" Style="{StaticResource Pill}" Tag="light" Checked="Theme_Checked">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource Icon}" Text="&#xE706;" Margin="0,1,7,0" FontSize="12" />
                                         <TextBlock Text="{l:Tr theme_light}" />
                                     </StackPanel>
                                 </RadioButton>
-                                <RadioButton GroupName="Theme" Style="{StaticResource Pill}" Tag="system" Checked="Theme_Checked">
+                                <RadioButton GroupName="Theme" AutomationProperties.Name="{l:Tr theme_system}" Style="{StaticResource Pill}" Tag="system" Checked="Theme_Checked">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;" Margin="0,1,7,0" FontSize="12" />
                                         <TextBlock Text="{l:Tr theme_system}" />
@@ -1012,7 +1034,7 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBox x:Name="FolderBox" Style="{StaticResource InputBox}" IsReadOnly="True" FontSize="13" />
+                                <TextBox AutomationProperties.Name="{l:Tr folder_title}" x:Name="FolderBox" Style="{StaticResource InputBox}" IsReadOnly="True" FontSize="13" />
                                 <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{l:Tr folder_choose}" Margin="8,0,0,0"
                                         Click="BrowseFolder_Click" />
                                 <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="{l:Tr folder_open}" Margin="8,0,0,0"
@@ -1024,7 +1046,7 @@
                     <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                         <StackPanel>
                             <TextBlock Text="{l:Tr dl_title}" Style="{StaticResource CardTitle}" />
-                            <CheckBox x:Name="AutoPurchaseCheck" Style="{StaticResource Check}" Margin="0,10,0,0"
+                            <CheckBox AutomationProperties.Name="{l:Tr autolicense_title}" x:Name="AutoPurchaseCheck" Style="{StaticResource Check}" Margin="0,10,0,0"
                                       Checked="SettingsCheck_Changed" Unchecked="SettingsCheck_Changed">
                                 <StackPanel>
                                     <TextBlock Text="{l:Tr autolicense_title}" FontWeight="SemiBold" TextWrapping="Wrap" />
@@ -1040,7 +1062,7 @@
                                     <TextBlock Text="{l:Tr country_title}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                     <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="{l:Tr country_hint}" />
                                 </StackPanel>
-                                <ComboBox x:Name="CountryBox" Grid.Column="1" Style="{StaticResource SelectBox}" Width="230" Height="38"
+                                <ComboBox AutomationProperties.Name="{l:Tr country_title}" x:Name="CountryBox" Grid.Column="1" Style="{StaticResource SelectBox}" Width="230" Height="38"
                                           VerticalAlignment="Center" ItemTemplate="{StaticResource StoreItemTemplate}"
                                           SelectionChanged="CountryBox_SelectionChanged" />
                             </Grid>
@@ -1067,7 +1089,7 @@
                             </Grid>
                             <ProgressBar x:Name="UpdateProgress" Style="{StaticResource ThinProgress}" Margin="0,14,0,0" Visibility="Collapsed" />
                             <WrapPanel Margin="0,14,0,0">
-                                <Button x:Name="UpdateNowButton" Style="{StaticResource PrimaryButton}" Click="CheckUpdate_Click" Margin="0,0,8,8">
+                                <Button AutomationProperties.Name="{l:Tr ipatool_check}" x:Name="UpdateNowButton" Style="{StaticResource PrimaryButton}" Click="CheckUpdate_Click" Margin="0,0,8,8">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;" Margin="0,1,8,0" />
                                         <TextBlock Text="{l:Tr ipatool_check}" />
@@ -1077,11 +1099,11 @@
                                 <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr ipatool_pick}" Click="SetupPickExe_Click" Margin="0,0,8,8" />
                                 <Button Style="{StaticResource GhostButton}" Content="{l:Tr ipatool_notes}" Click="OpenReleases_Click" Margin="0,0,0,8" />
                             </WrapPanel>
-                            <CheckBox x:Name="AutoUpdateCheck" Style="{StaticResource Check}" Margin="0,8,0,0"
+                            <CheckBox AutomationProperties.Name="{l:Tr ipatool_autoupdate}" x:Name="AutoUpdateCheck" Style="{StaticResource Check}" Margin="0,8,0,0"
                                       Checked="SettingsCheck_Changed" Unchecked="SettingsCheck_Changed">
                                 <TextBlock Text="{l:Tr ipatool_autoupdate}" TextWrapping="Wrap" />
                             </CheckBox>
-                            <CheckBox x:Name="AddToPathCheck" Style="{StaticResource Check}" Margin="0,8,0,0"
+                            <CheckBox AutomationProperties.Name="{l:Tr ipatool_path}" x:Name="AddToPathCheck" Style="{StaticResource Check}" Margin="0,8,0,0"
                                       Checked="AddToPath_Changed" Unchecked="AddToPath_Changed">
                                 <StackPanel>
                                     <TextBlock Text="{l:Tr ipatool_path}" TextWrapping="Wrap" />
@@ -1108,7 +1130,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <PasswordBox x:Name="PassphraseBox" Style="{StaticResource InputPassword}" />
+                                    <PasswordBox AutomationProperties.Name="{l:Tr session_pass_label}" x:Name="PassphraseBox" Style="{StaticResource InputPassword}" />
                                     <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Content="{l:Tr session_pass_save}" Margin="8,0,0,0"
                                             Click="SavePassphrase_Click" />
                                 </Grid>
@@ -1124,7 +1146,7 @@
                             <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" Text="{l:Tr about_disclaimer}" />
                             <Border x:Name="GuiUpdateBanner" Style="{StaticResource InfoBanner}" Margin="0,14,0,0" Visibility="Collapsed">
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{l:Tr about_download_update}" MinHeight="30"
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{l:Tr about_download_update}" VerticalAlignment="Center" MinHeight="30"
                                             Margin="12,0,0,0" Click="GuiUpdate_Click" />
                                     <TextBlock Style="{StaticResource Icon}" Text="&#xE946;" Margin="0,0,10,0" FontSize="15" />
                                     <TextBlock x:Name="GuiUpdateText" VerticalAlignment="Center" TextWrapping="Wrap" />
@@ -1142,7 +1164,7 @@
         </Grid>
 
         <!-- ===================================================== APP DETAIL OVERLAY -->
-        <Grid x:Name="DetailOverlay" Grid.ColumnSpan="2" Background="{DynamicResource OverlayBrush}" Visibility="Collapsed"
+        <Grid x:Name="DetailOverlay" Grid.ColumnSpan="2" KeyboardNavigation.TabNavigation="Cycle" Background="{DynamicResource OverlayBrush}" Visibility="Collapsed"
               MouseLeftButtonDown="Overlay_BackgroundClick">
             <Border x:Name="DetailCard" Style="{StaticResource Card}" Padding="0" Margin="48,36" MaxWidth="920"
                     MouseLeftButtonDown="OverlayCard_MouseDown">
@@ -1162,7 +1184,7 @@
                         </Grid.ColumnDefinitions>
                         <Grid Width="96" Height="96" VerticalAlignment="Top">
                             <Border CornerRadius="22" Background="{DynamicResource AccentSoftBrush}">
-                                <TextBlock x:Name="DetailInitial" FontSize="36" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"
+                                <TextBlock x:Name="DetailInitial" FontSize="36" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                             <Border CornerRadius="22" BorderBrush="{DynamicResource IconRimBrush}" BorderThickness="1">
@@ -1179,25 +1201,25 @@
                             <WrapPanel x:Name="DetailChips" Margin="0,10,0,-6" />
                             <WrapPanel Margin="0,14,0,0">
                                 <Button x:Name="DetailInstallButton" Style="{StaticResource PrimaryButton}" Tag="{Binding}" Click="DetailPrimary_Click" Margin="0,0,8,8"
-                                        ToolTip="{Binding PrimaryTooltip}" Visibility="{Binding ShowInstall, Converter={StaticResource BoolVis}}">
+                                        AutomationProperties.Name="{Binding ActionName}" ToolTip="{Binding ActionTooltip}" Visibility="{Binding ShowInstall, Converter={StaticResource BoolVis}}">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Style="{StaticResource Icon}" Text="{Binding PrimaryIcon}" Margin="0,1,8,0" />
-                                        <TextBlock Text="{Binding PrimaryText}" />
+                                        <TextBlock Style="{StaticResource Icon}" Text="{Binding ActionIcon}" Margin="0,1,8,0" />
+                                        <TextBlock Text="{Binding ActionName}" />
                                     </StackPanel>
                                 </Button>
-                                <Button x:Name="DetailDownloadButton" Style="{StaticResource PrimaryButton}" Click="DetailDownload_Click" Margin="0,0,8,8">
+                                <Button AutomationProperties.Name="{l:Tr card_download}" x:Name="DetailDownloadButton" Style="{StaticResource PrimaryButton}" Click="DetailDownload_Click" Margin="0,0,8,8">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource Icon}" Text="&#xE896;" Margin="0,1,8,0" />
                                         <TextBlock Text="{l:Tr card_download}" />
                                     </StackPanel>
                                 </Button>
-                                <Button Style="{StaticResource SecondaryButton}" Click="DetailVersions_Click" Margin="0,0,8,8">
+                                <Button AutomationProperties.Name="{l:Tr card_versions}" Style="{StaticResource SecondaryButton}" Click="DetailVersions_Click" Margin="0,0,8,8">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource Icon}" Text="&#xE81C;" Margin="0,1,8,0" />
                                         <TextBlock Text="{l:Tr card_versions}" />
                                     </StackPanel>
                                 </Button>
-                                <Button x:Name="DetailStoreButton" Style="{StaticResource SecondaryButton}" Click="DetailStore_Click" Margin="0,0,8,8">
+                                <Button AutomationProperties.Name="{l:Tr detail_open_store}" x:Name="DetailStoreButton" Style="{StaticResource SecondaryButton}" Click="DetailStore_Click" Margin="0,0,8,8">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource Icon}" Text="&#xE8A7;" Margin="0,1,8,0" />
                                         <TextBlock Text="{l:Tr detail_open_store}" />
@@ -1212,7 +1234,7 @@
                                 Click="DetailClose_Click" ToolTip="{l:Tr detail_close}" />
                     </Grid>
                     <Border Grid.Row="1" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0">
-                        <ScrollViewer x:Name="DetailScroll" VerticalScrollBarVisibility="Auto">
+                        <ScrollViewer x:Name="DetailScroll" VerticalScrollBarVisibility="Auto" Focusable="True" FocusVisualStyle="{StaticResource FocusRing}">
                             <StackPanel Margin="26,18,26,26">
                                 <StackPanel x:Name="DetailShotsPanel">
                                     <TextBlock Text="{l:Tr detail_screenshots}" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
@@ -1234,6 +1256,7 @@
                                     <TextBlock Text="{l:Tr detail_description}" Style="{StaticResource CardTitle}" Margin="0,0,0,6" />
                                     <TextBox x:Name="DetailDesc" Style="{StaticResource SelectableText}" Foreground="{DynamicResource BodyTextBrush}" FontSize="13" />
                                 </StackPanel>
+                                <c:Spinner x:Name="DetailLoading" Width="30" Height="30" Margin="0,24" Visibility="Collapsed" />
                                 <Border x:Name="DetailNoInfo" Style="{StaticResource InfoBanner}" Visibility="Collapsed">
                                     <TextBlock TextWrapping="Wrap" Text="{l:Tr detail_no_info}" />
                                 </Border>
@@ -1245,7 +1268,7 @@
         </Grid>
 
         <!-- ===================================================== VERSIONS OVERLAY -->
-        <Grid x:Name="VersionsOverlay" Grid.ColumnSpan="2" Background="{DynamicResource OverlayBrush}" Visibility="Collapsed"
+        <Grid x:Name="VersionsOverlay" Grid.ColumnSpan="2" KeyboardNavigation.TabNavigation="Cycle" Background="{DynamicResource OverlayBrush}" Visibility="Collapsed"
               MouseLeftButtonDown="Overlay_BackgroundClick">
             <Border Style="{StaticResource Card}" Padding="0" Width="660" Margin="40" VerticalAlignment="Center" MaxHeight="640"
                     MouseLeftButtonDown="OverlayCard_MouseDown">
@@ -1267,25 +1290,29 @@
                             <TextBlock Text="{l:Tr versions_title}" FontSize="19" FontWeight="SemiBold" />
                             <TextBlock x:Name="VersionsAppName" Foreground="{DynamicResource SubtleTextBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                             <TextBlock x:Name="VersionsInfo" Style="{StaticResource Hint}" Margin="0,10,0,0" />
+                            <CheckBox x:Name="VersionsInstallCheck" Style="{StaticResource Check}" Margin="0,12,0,0" Checked="VersionsInstall_Changed" Unchecked="VersionsInstall_Changed"
+                                      Visibility="Collapsed" />
                         </StackPanel>
-                        <Button Grid.Column="1" Style="{StaticResource IconButton}" Content="&#xE711;" VerticalAlignment="Top" Click="VersionsClose_Click" />
+                        <Button x:Name="VersionsCloseButton" Grid.Column="1" Style="{StaticResource IconButton}" Content="&#xE711;" VerticalAlignment="Top" Click="VersionsClose_Click" ToolTip="{l:Tr detail_close}" />
                     </Grid>
                     <Grid Grid.Row="1" MinHeight="120">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <ItemsControl x:Name="VersionsList" ItemTemplate="{StaticResource VersionRowTemplate}" Margin="24,0,18,0" />
                         </ScrollViewer>
-                        <c:Spinner x:Name="VersionsSpinner" Width="30" Height="30" Foreground="{DynamicResource AccentBrush}" Visibility="Collapsed" />
+                        <Border x:Name="VersionsError" Style="{StaticResource ErrorBanner}" Margin="24,0,24,0" VerticalAlignment="Top" Visibility="Collapsed">
+                            <DockPanel>
+                                <Button x:Name="VersionsRetry" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="{l:Tr job_retry}" MinHeight="30" Margin="12,0,0,0"
+                                        VerticalAlignment="Center" Click="VersionsRetry_Click" />
+                                <TextBox x:Name="VersionsErrorText" Style="{StaticResource SelectableText}" Foreground="{DynamicResource ErrorTextBrush}" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
+                        <c:Spinner x:Name="VersionsSpinner" Width="30" Height="30" Foreground="{DynamicResource AccentTextBrush}" Visibility="Collapsed" />
                     </Grid>
                     <Grid Grid.Row="2" Margin="24,12,24,20">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <CheckBox x:Name="VersionsInstallCheck" Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource Check}" Margin="0,12,0,0" Visibility="Collapsed" />
                         <Button x:Name="VersionsMore" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
                                 Content="{l:Tr versions_more}" Click="VersionsMore_Click" Visibility="Collapsed" />
                         <TextBlock Grid.Column="1" Style="{StaticResource Hint}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11.5"
@@ -1296,7 +1323,7 @@
         </Grid>
 
         <!-- ===================================================== LOGIN OVERLAY -->
-        <Grid x:Name="LoginOverlay" Grid.ColumnSpan="2" Background="{DynamicResource OverlayBrush}" Visibility="Collapsed">
+        <Grid x:Name="LoginOverlay" Grid.ColumnSpan="2" KeyboardNavigation.TabNavigation="Cycle" Background="{DynamicResource OverlayBrush}" Visibility="Collapsed">
             <Border Style="{StaticResource Card}" Width="460" Padding="30,28" VerticalAlignment="Center" HorizontalAlignment="Center">
                 <Border.Effect>
                     <DropShadowEffect BlurRadius="40" ShadowDepth="10" Opacity="0.25" />
@@ -1304,23 +1331,23 @@
                 <StackPanel>
                     <Grid>
                         <Border Width="48" Height="48" CornerRadius="24" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Left">
-                            <TextBlock Style="{StaticResource Icon}" Text="&#xE77B;" FontSize="20" Foreground="{DynamicResource AccentBrush}"
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE77B;" FontSize="20" Foreground="{DynamicResource AccentTextBrush}"
                                        HorizontalAlignment="Center" />
                         </Border>
                         <Button Style="{StaticResource IconButton}" Content="&#xE711;" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                Click="LoginClose_Click" />
+                                Click="LoginClose_Click" ToolTip="{l:Tr detail_close}" />
                     </Grid>
                     <TextBlock x:Name="LoginTitle" FontSize="21" FontWeight="SemiBold" Margin="0,16,0,4" TextWrapping="Wrap" />
                     <TextBlock x:Name="LoginSubtitle" Style="{StaticResource Hint}" FontSize="13" />
 
                     <StackPanel x:Name="LoginCredPanel" Margin="0,20,0,0">
                         <TextBlock Text="{l:Tr login_email}" Style="{StaticResource FieldLabel}" />
-                        <TextBox x:Name="LoginEmail" Style="{StaticResource InputBox}" KeyDown="LoginField_KeyDown" />
+                        <TextBox AutomationProperties.Name="{l:Tr login_email}" x:Name="LoginEmail" Style="{StaticResource InputBox}" KeyDown="LoginField_KeyDown" />
                         <TextBlock Text="{l:Tr login_password}" Style="{StaticResource FieldLabel}" Margin="0,14,0,6" />
-                        <PasswordBox x:Name="LoginPassword" Style="{StaticResource InputPassword}" KeyDown="LoginField_KeyDown" />
+                        <PasswordBox AutomationProperties.Name="{l:Tr login_password}" x:Name="LoginPassword" Style="{StaticResource InputPassword}" KeyDown="LoginField_KeyDown" />
                         <StackPanel x:Name="LoginCountryPanel" Visibility="Collapsed">
                             <TextBlock Text="{l:Tr login_country}" Style="{StaticResource FieldLabel}" Margin="0,14,0,6" />
-                            <ComboBox x:Name="LoginCountryBox" Style="{StaticResource SelectBox}" Height="38" ItemTemplate="{StaticResource StoreItemTemplate}" />
+                            <ComboBox AutomationProperties.Name="{l:Tr login_country}" x:Name="LoginCountryBox" Style="{StaticResource SelectBox}" Height="38" ItemTemplate="{StaticResource StoreItemTemplate}" />
                         </StackPanel>
                     </StackPanel>
 
@@ -1332,7 +1359,7 @@
                             </DockPanel>
                         </Border>
                         <TextBlock Text="{l:Tr login_2fa_label}" Style="{StaticResource FieldLabel}" Margin="0,14,0,6" />
-                        <TextBox x:Name="Login2faCode" Style="{StaticResource InputBox}" FontSize="24" FontFamily="{StaticResource MonoFont}"
+                        <TextBox AutomationProperties.Name="{l:Tr login_2fa_label}" x:Name="Login2faCode" Style="{StaticResource InputBox}" FontSize="24" FontFamily="{StaticResource MonoFont}"
                                  MaxLength="6" HorizontalContentAlignment="Center" Tag="000000" KeyDown="LoginField_KeyDown" />
                     </StackPanel>
 
@@ -1353,7 +1380,7 @@
                                 Click="LoginBack_Click" Visibility="Collapsed" />
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr login_cancel}" Click="LoginClose_Click" />
-                            <Button x:Name="LoginSubmit" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" MinWidth="130" Click="LoginSubmit_Click">
+                            <Button AutomationProperties.Name="{Binding Text, ElementName=LoginSubmitText}" x:Name="LoginSubmit" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" MinWidth="130" Click="LoginSubmit_Click">
                                 <StackPanel Orientation="Horizontal">
                                     <c:Spinner x:Name="LoginSpinner" Foreground="White" Width="14" Height="14" Margin="0,0,8,0" Visibility="Collapsed" />
                                     <TextBlock x:Name="LoginSubmitText" />
@@ -1372,7 +1399,7 @@
         </Grid>
 
         <!-- ===================================================== FIRST-RUN SETUP -->
-        <Grid x:Name="SetupOverlay" Grid.ColumnSpan="2" Background="{DynamicResource PageBrush}" Visibility="Collapsed">
+        <Grid x:Name="SetupOverlay" Grid.ColumnSpan="2" KeyboardNavigation.TabNavigation="Cycle" Background="{DynamicResource PageBrush}" Visibility="Collapsed">
             <Border Style="{StaticResource Card}" Width="480" Padding="32" VerticalAlignment="Center" HorizontalAlignment="Center">
                 <StackPanel>
                     <Border Width="56" Height="56" CornerRadius="16" HorizontalAlignment="Left">
@@ -1388,7 +1415,7 @@
                     <TextBlock Text="{l:Tr setup_title}" FontSize="21" FontWeight="SemiBold" Margin="0,18,0,4" />
                     <TextBlock x:Name="SetupText" Style="{StaticResource Hint}" FontSize="13" />
                     <ProgressBar x:Name="SetupProgress" Style="{StaticResource ThinProgress}" Height="8" Margin="0,20,0,0" IsIndeterminate="True" />
-                    <CheckBox x:Name="SetupPathCheck" Style="{StaticResource Check}" Margin="0,18,0,0" IsChecked="True">
+                    <CheckBox AutomationProperties.Name="{l:Tr ipatool_path}" x:Name="SetupPathCheck" Style="{StaticResource Check}" Margin="0,18,0,0" IsChecked="True">
                         <StackPanel>
                             <TextBlock Text="{l:Tr ipatool_path}" TextWrapping="Wrap" />
                             <TextBlock Style="{StaticResource Hint}" Text="{l:Tr ipatool_path_hint}" Margin="0,2,0,0" />
@@ -1408,14 +1435,16 @@
         <!-- ===================================================== TOAST -->
         <Border x:Name="Toast" Grid.ColumnSpan="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="24"
                 Background="#1B1D26" BorderBrush="#2E3240" BorderThickness="1" CornerRadius="12" Padding="16,12" Opacity="0"
-                IsHitTestVisible="False" MaxWidth="460">
+                IsHitTestVisible="False" MaxWidth="460" MouseEnter="Toast_MouseEnter" MouseLeave="Toast_MouseLeave">
             <Border.Effect>
                 <DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.3" />
             </Border.Effect>
             <DockPanel>
+                <Button x:Name="ToastView" DockPanel.Dock="Right" Style="{StaticResource SidebarButton}" Content="{l:Tr toast_view}" MinHeight="28" Padding="12,0" Margin="14,-3,-4,-3"
+                        VerticalAlignment="Center" Click="ToastView_Click" Visibility="Collapsed" />
                 <TextBlock x:Name="ToastIcon" Style="{StaticResource Icon}" FontSize="15" Margin="0,1,12,0" VerticalAlignment="Top"
                            Foreground="#7CE0A8" Text="&#xE73E;" />
-                <TextBlock x:Name="ToastText" Foreground="White" TextWrapping="Wrap" FontSize="13" />
+                <TextBlock x:Name="ToastText" Foreground="White" TextWrapping="Wrap" FontSize="13" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
             </DockPanel>
         </Border>
     </Grid>

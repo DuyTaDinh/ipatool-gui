@@ -17,6 +17,7 @@ using System.Threading;
 /// the signature), unplugged (the cable is pulled halfway), only:EMAIL (every other Apple ID needs a license), signed:EMAIL
 /// (the phone refuses the signature of every other Apple ID).
 ///
+/// While a file named versions-fail lies next to it, the list of older versions fails.
 /// While a file named hold-download, hold-copy, hold-info, hold-list or hold-login lies next to it, that step doesn't finish:
 /// downloading, copying to the phone, reading the phone, reading its apps, signing in.
 ///
@@ -213,6 +214,7 @@ internal static class Program
                 return 0;
 
             case "list-versions":
+                if (File.Exists(DataFile("versions-fail"))) return Error("temporarily unavailable");
                 Console.WriteLine("{\"level\":\"info\",\"externalVersionIdentifiers\":[\"801\",\"802\",\"803\"],\"success\":true}");
                 return 0;
 

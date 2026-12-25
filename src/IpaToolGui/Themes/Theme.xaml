@@ -12,6 +12,36 @@
 
     <BooleanToVisibilityConverter x:Key="BoolVis" />
 
+    <!-- ============ Keyboard focus ============ -->
+    <!-- WPF shows these only while the keyboard is used. The sidebar is dark in both themes, so its ring is white. -->
+    <Style x:Key="FocusRing">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-3" RadiusX="11" RadiusY="11" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="2" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="FocusRingRound">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-3" RadiusX="18" RadiusY="18" Stroke="{DynamicResource AccentTextBrush}" StrokeThickness="2" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="FocusRingSidebar">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="1" RadiusX="9" RadiusY="9" Stroke="White" StrokeThickness="2" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- ============ Text ============ -->
     <Style x:Key="PageTitle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="25" />
@@ -54,6 +84,7 @@
     <!-- Read-only text the user can select and copy (error messages may contain links from Apple). -->
     <Style x:Key="SelectableText" TargetType="TextBox">
         <Setter Property="IsReadOnly" Value="True" />
+        <Setter Property="IsTabStop" Value="False" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="TextWrapping" Value="Wrap" />
@@ -116,7 +147,7 @@
         <Setter Property="MinHeight" Value="36" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -170,7 +201,7 @@
     <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
         <Setter Property="Padding" Value="10,0" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
@@ -190,7 +221,9 @@
         </Style.Triggers>
     </Style>
 
+    <!-- Its content is a glyph, so the tooltip is also its name for screen readers. -->
     <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+        <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource SubtleTextBrush}" />
@@ -213,6 +246,7 @@
         <Setter Property="Background" Value="#2A2D3B" />
         <Setter Property="BorderBrush" Value="#2A2D3B" />
         <Setter Property="Foreground" Value="White" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingSidebar}" />
         <Setter Property="MinHeight" Value="34" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
@@ -224,6 +258,7 @@
 
     <Style x:Key="SidebarIconButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
         <Setter Property="Foreground" Value="{DynamicResource SidebarTextBrush}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingSidebar}" />
         <Setter Property="Width" Value="30" />
         <Setter Property="Height" Value="30" />
         <Style.Triggers>
@@ -237,7 +272,7 @@
     <!-- Invisible button used to make a card region clickable. -->
     <Style x:Key="LinkArea" TargetType="Button">
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
@@ -259,7 +294,7 @@
     </LinearGradientBrush>
     <Style x:Key="SidebarCardButton" TargetType="Button">
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingSidebar}" />
         <Setter Property="Foreground" Value="White" />
         <Setter Property="Template">
             <Setter.Value>
@@ -270,9 +305,6 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="#2A2D3B" />
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="White" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -286,7 +318,7 @@
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Margin" Value="0,2" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingSidebar}" />
         <Setter Property="GroupName" Value="Nav" />
         <Setter Property="Template">
             <Setter.Value>
@@ -324,7 +356,7 @@
         <Setter Property="Foreground" Value="{DynamicResource FieldLabelBrush}" />
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingRound}" />
         <Setter Property="Margin" Value="0,0,6,6" />
         <Setter Property="Template">
             <Setter.Value>
@@ -396,7 +428,9 @@
     </Style>
 
     <!-- ============ Inputs ============ -->
+    <!-- The placeholder is also its name for screen readers. -->
     <Style x:Key="InputBox" TargetType="TextBox">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Tag, RelativeSource={RelativeSource Self}}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Padding" Value="11,9" />
         <Setter Property="Background" Value="{DynamicResource InputBrush}" />
@@ -474,7 +508,7 @@
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FontSize" Value="13.5" />
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
@@ -631,6 +665,7 @@
     </Style>
 
     <Style x:Key="SelectBox" TargetType="ComboBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         <Setter Property="Background" Value="{DynamicResource InputBrush}" />

@@ -247,7 +247,9 @@ namespace IpaToolGui
 
         private void ApplyDeviceFlags(IEnumerable<AppItem> items)
         {
-            foreach (var item in items) item.SetDevice(_device, AppStatus.Find(item, _deviceApps));
+            var list = items.ToList();
+            foreach (var item in list) item.SetDevice(_device, AppStatus.Find(item, _deviceApps));
+            LinkJobs(list);
         }
 
         private void UpdateJobDevice(DownloadJob job)
@@ -338,6 +340,16 @@ namespace IpaToolGui
             TileUpdatesCount.Text = Count("updates");
             TileMissingTitle.Text = Loc.F("tab_missing", _device.Kind);
             TileInstalledTitle.Text = Loc.F("tab_installed", _device.Kind);
+            void Name(DependencyObject tile, string count, string title) => System.Windows.Automation.AutomationProperties.SetName(tile, count + " " + title);
+            Name(TileMissing, TileMissingCount.Text, TileMissingTitle.Text);
+            Name(TileInstalled, TileInstalledCount.Text, TileInstalledTitle.Text);
+            Name(TileUpdates, TileUpdatesCount.Text, Loc.T("tab_updates"));
+
+            // Installing a file is rare. When there are updates, they are what the page is opened for.
+            var updates = known ? CountInTab("updates") : 0;
+            DeviceUpdateAll.Visibility = updates > 0 ? Visibility.Visible : Visibility.Collapsed;
+            DeviceUpdateAll.Content = Loc.F("update_all", updates);
+            DevicePick.Style = (Style)FindResource(updates > 0 ? "SecondaryButton" : "PrimaryButton");
         }
 
         private void TileMissing_Click(object sender, RoutedEventArgs e) => ShowPurchaseTab(PurchaseTabMissing);
@@ -452,7 +464,7 @@ namespace IpaToolGui
             if (job != null)
             {
                 QueueInstall(job, _device);
-                ShowToast(Loc.F("toast_install_queued", app.DisplayName), ToastKind.Info);
+                ShowToast(Loc.F("toast_install_queued", app.DisplayName), ToastKind.Info, inDownloads: true);
             }
             else job = EnqueueDownload(app, versionId, label ?? LatestLabel(app), install: true);
 
@@ -586,7 +598,7 @@ namespace IpaToolGui
                 Installed(job);
                 _installsDone++;
                 UpdateJobDevice(job);
-                if (!InBatch(job)) ShowToast(Loc.F("toast_installed_on", job.App.DisplayName, device.Kind), ToastKind.Success);
+                if (!InBatch(job)) ShowToast(Loc.F("toast_installed_on", job.App.DisplayName, device.Kind), ToastKind.Success, inDownloads: true);
             }
             return !r.Cancelled && !r.Ok && r.ErrorKey == "dev_err_gone";
         }
@@ -614,7 +626,7 @@ namespace IpaToolGui
             job.Install = InstallState.Failed;
             if (detail?.Length > 300) detail = detail.Substring(0, 300) + "…"; // iOS can return a whole paragraph; the log has all of it
             job.StatusText = Loc.F(key, job.Target.Kind) + (string.IsNullOrEmpty(detail) ? "" : Environment.NewLine + Loc.F("err_details", detail));
-            if (!InBatch(job)) ShowToast(Loc.F("toast_install_failed", job.App.DisplayName), ToastKind.Error);
+            if (!InBatch(job)) ShowToast(Loc.F("toast_install_failed", job.App.DisplayName), ToastKind.Error, inDownloads: true);
         }
 
         private void JobInstall_Click(object sender, RoutedEventArgs e)
@@ -639,7 +651,7 @@ namespace IpaToolGui
         {
             string Name(DeviceInfo d) => string.IsNullOrWhiteSpace(d.Name) ? d.Kind : $"{d.Name} ({DeviceModels.Name(d.ProductType)})";
 
-            return Ask(Loc.F("other_device_confirm", Name(insteadOf), Name(device)));
+            return Ask(Loc.F("other_device_confirm", Name(insteadOf), Name(device)), Loc.F("card_install", device.Kind));
         }
 
         // ------------------------------------------------------------------ summary and notification
@@ -718,7 +730,7 @@ namespace IpaToolGui
             var retry = Retryable.Length;
             BatchRetry.Content = Loc.F("batch_retry", retry);
             BatchRetry.Visibility = retry > 0 ? Visibility.Visible : Visibility.Collapsed;
-            if (!SummaryShown && NavDownloads.IsChecked != true) ShowToast(result, failed.Count > 0 ? ToastKind.Warning : ToastKind.Success);
+            if (!SummaryShown && NavDownloads.IsChecked != true) ShowToast(result, failed.Count > 0 ? ToastKind.Warning : ToastKind.Success, inDownloads: true);
             BatchBanner.Visibility = Visibility.Visible;
             if (_batch.All(j => j.Succeeded)) _batch.Clear();
         }
