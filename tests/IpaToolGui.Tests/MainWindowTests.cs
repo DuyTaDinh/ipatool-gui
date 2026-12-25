@@ -16,10 +16,10 @@ namespace IpaToolGui.Tests
     [TestClass]
     public class MainWindowTests
     {
-        private const string PhoneA = "00008120-000A1B2C3D4E5F60";
-        private const string PhoneB = "00008120-00000000000000BB";
-        private const string LockedPhone = "00008120-000000000000C0C0";
-        private const string RefusedPhone = "00008120-000000000000D0D0";
+        internal const string PhoneA = "00008120-000A1B2C3D4E5F60";
+        internal const string PhoneB = "00008120-00000000000000BB";
+        internal const string LockedPhone = "00008120-000000000000C0C0";
+        internal const string RefusedPhone = "00008120-000000000000D0D0";
         private const string UnreadablePhone = "00008120-000000000000E0E0";
 
         // App IDs that don't exist, so the store lookup can't change versions or requirements.
@@ -33,8 +33,8 @@ namespace IpaToolGui.Tests
 99000000107|com.example.eta|Eta|1.0|1.0
 99000000108|com.example.theta|Theta|1.0";
 
-        private static IEnumerable<AppItem> Owned => (IEnumerable<AppItem>)Named<ItemsControl>("PurchaseResults").ItemsSource;
-        private static IEnumerable<DownloadJob> Jobs => (IEnumerable<DownloadJob>)Named<ItemsControl>("DownloadList").ItemsSource;
+        internal static IEnumerable<AppItem> Owned => (IEnumerable<AppItem>)Named<ItemsControl>("PurchaseResults").ItemsSource;
+        internal static IEnumerable<DownloadJob> Jobs => (IEnumerable<DownloadJob>)Named<ItemsControl>("DownloadList").ItemsSource;
         private static AppItem App(string name) => Owned.Single(a => a.Name == name);
         private static DownloadJob Job(string name) => Jobs.First(j => j.App.Name == name || j.App.BundleId == "com.example." + name.ToLowerInvariant());
         private static string Show(DownloadJob j) => j.App.DisplayName + ": " + j.State + "/" + j.Install + " " + j.StatusText;
@@ -76,15 +76,15 @@ namespace IpaToolGui.Tests
         }
 
         /// <summary>For the few actions that need a dialog or a mouse in real life.</summary>
-        private static void Invoke(string method, params object[] args) =>
+        internal static void Invoke(string method, params object[] args) =>
             typeof(MainWindow).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(Window, args);
 
-        private static void Poll(string kind) =>
+        internal static void Poll(string kind) =>
             Invoke("PollDeviceAsync", Enum.Parse(typeof(MainWindow).GetNestedType("Poll", BindingFlags.NonPublic), kind));
 
-        private static object Field(string name) => typeof(MainWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Window);
-        private static bool Flag(string name) => (bool)Field(name);
-        private static bool Polling => !((Task)Field("_poll")).IsCompleted;
+        internal static object Field(string name) => typeof(MainWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Window);
+        internal static bool Flag(string name) => (bool)Field(name);
+        internal static bool Polling => !((Task)Field("_poll")).IsCompleted;
 
         private static void StartLooking(string kind) => Until(() =>
         {
@@ -94,7 +94,7 @@ namespace IpaToolGui.Tests
         }, "the app looks at the phones");
 
         /// <summary>Makes the app look at the connected phones now, instead of within 3 seconds.</summary>
-        private static void Look(string kind = "Timer")
+        internal static void Look(string kind = "Timer")
         {
             StartLooking(kind);
             Until(() => !Polling, "it has looked");
