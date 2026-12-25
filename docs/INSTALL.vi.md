@@ -181,17 +181,29 @@ Tắt tự kiểm tra: bỏ chọn **Cài đặt → Tự kiểm tra và cập n
 
 ## 11. Dùng chung với ipatool dòng lệnh
 
-Trên Windows, ipatool mã hóa phiên đăng nhập bằng một *keychain passphrase*. App tự tạo passphrase ngẫu nhiên và cất bằng Windows DPAPI. Khi có nhiều Apple ID, CLI luôn dùng Apple ID đầu tiên, dù app đang chọn tài khoản nào: chỉ phiên đó nằm trong `%USERPROFILE%\.ipatool`.
+**Cài đặt → Thêm vào Start Menu và PATH** đưa hai lệnh vào PATH của user: `ipatool-gui` và `ipatool`. Sau khi bật, mở terminal mới hoặc khởi động lại agent.
 
-- **Dùng CLI với phiên của app:** **Cài đặt → Sao chép passphrase**, rồi chạy:
+- **`ipatool-gui`** (dễ nhất, dùng được cho cả AI agent): chạy ipatool bằng phiên của bất kỳ Apple ID nào đã đăng nhập trong app mà không cần passphrase, và cài file IPA lên iPhone hoặc iPad đang cắm cáp.
 
   ```powershell
-  & "$env:LOCALAPPDATA\IpaToolGui\bin\ipatool.exe" search "wikipedia" --keychain-passphrase "<passphrase>"
+  ipatool-gui accounts
+  ipatool-gui run -- search "wikipedia" --limit 5 --format json
+  ipatool-gui run --account me@example.com -- download -i 284882215 -o . --format json
+  ipatool-gui devices
+  ipatool-gui install "$env:USERPROFILE\Downloads\IPA\app.ipa"
   ```
 
-  Khi bật **Cài đặt → Thêm vào Start Menu và PATH**, terminal mới chỉ cần chạy `ipatool search "wikipedia" --keychain-passphrase "<passphrase>"`.
+  `run` dùng Apple ID đang chọn trong app, trừ khi bạn ghi `--account`; mọi thứ sau `--` được chuyển nguyên cho ipatool. Đăng nhập và đăng xuất thì làm trong app: `run` từ chối `auth login` và `auth revoke`. `accounts`, `devices` và `install` nhận `--json` để chương trình khác đọc được, còn `ipatool-gui help` liệt kê đủ các lệnh. Cài qua Wi-Fi hiện chỉ có trong app. Nếu bạn chuyển `IpaToolGui.exe` sang chỗ khác, mở nó một lần để `ipatool-gui` tìm lại được.
 
-- **Cho AI agent dùng:** bật **Thêm vào Start Menu và PATH**, đăng nhập một lần trong app (agent sẽ không phải xử lý 2FA), khởi động lại agent rồi đưa passphrase cho nó. Passphrase mở được phiên đăng nhập Apple ID của bạn, nên chỉ đưa cho agent bạn tin tưởng. Khi update ipatool, app thay file exe ngay trong thư mục đó nên PATH vẫn dùng được.
+- **Cho AI agent dùng:** bật tùy chọn trên, đăng nhập một lần trong app (agent sẽ không phải xử lý 2FA), khởi động lại agent rồi bảo nó dùng `ipatool-gui` (`ipatool-gui help` giải thích các lệnh). Agent không cần passphrase, nhưng vẫn tải được bằng các Apple ID của bạn và cài được lên máy của bạn, nên chỉ cho agent bạn tin tưởng dùng.
+
+- **`ipatool` thuần:** trên Windows, ipatool mã hóa phiên đăng nhập bằng một *keychain passphrase*. App tự tạo passphrase ngẫu nhiên và cất bằng Windows DPAPI. `ipatool` thuần luôn dùng Apple ID đầu tiên, dù app đang chọn tài khoản nào: chỉ phiên đó nằm trong `%USERPROFILE%\.ipatool`. **Cài đặt → Sao chép passphrase**, rồi chạy:
+
+  ```powershell
+  ipatool search "wikipedia" --keychain-passphrase "<passphrase>"
+  ```
+
+  Khi không bật tùy chọn PATH: `& "$env:LOCALAPPDATA\IpaToolGui\bin\ipatool.exe" ...`. Passphrase mở được phiên đăng nhập Apple ID của bạn, nên chỉ đưa cho agent bạn tin tưởng. Khi update ipatool, app thay file exe ngay trong thư mục đó nên PATH vẫn dùng được.
 
 - **Đã đăng nhập CLI từ trước bằng passphrase của riêng bạn:** **Cài đặt → Dùng passphrase khác...**, nhập passphrase đó rồi bấm **Lưu & kiểm tra**.
 

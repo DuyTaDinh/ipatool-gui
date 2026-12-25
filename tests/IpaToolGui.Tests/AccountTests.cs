@@ -421,6 +421,19 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public void The_command_line_uses_the_session_of_the_Apple_ID_it_is_given()
+        {
+            var two = SignIn(Two);
+            Use(Demo);
+            File.Delete(CommandLog);
+            // A command the window doesn't run by itself meanwhile.
+            Assert.AreEqual(0, CliTests.Cli("run", "--account", Two.ToUpperInvariant(), "--", "list-versions", "-i", "99000000102").Code);
+            Assert.AreEqual(0, CliTests.Cli("run", "--", "list-versions", "-i", "99000000102").Code, "the one in use");
+            CollectionAssert.AreEqual(new[] { two.Id, "home" }, LogOf("list-versions"), "each in its own folder, with its own key");
+            Assert.AreEqual(Demo, Text("AccountEmail"), "the window still uses the same one");
+        }
+
+        [TestMethod]
         public void An_app_that_waits_for_a_sign_in_can_be_had_with_another_Apple_ID()
         {
             SignIn(Two);

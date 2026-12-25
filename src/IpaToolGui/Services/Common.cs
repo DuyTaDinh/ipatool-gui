@@ -152,6 +152,14 @@ namespace IpaToolGui.Services
             return pass;
         }
 
+        /// <summary>The passphrase without making one when there is none: for the command line, which must not change the settings.</summary>
+        public string ReadPassphrase()
+        {
+            if (string.IsNullOrEmpty(ProtectedPassphrase)) return null;
+            try { return Secrets.Unprotect(ProtectedPassphrase); }
+            catch (Exception ex) when (Secrets.IsUnreadable(ex)) { return null; }
+        }
+
         public void SetPassphrase(string pass)
         {
             ProtectedPassphrase = Secrets.Protect(pass);

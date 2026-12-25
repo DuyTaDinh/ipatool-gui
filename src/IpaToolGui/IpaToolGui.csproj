@@ -38,4 +38,10 @@
     <EmbeddedResource Include="Languages\*.json" LogicalName="lang.%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- The `ipatool-gui` command, built first and carried inside the exe (see Services/CliCommand.cs). -->
+  <ItemGroup>
+    <ProjectReference Include="..\IpaToolGui.Cli\IpaToolGui.Cli.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <EmbeddedResource Include="..\IpaToolGui.Cli\bin\$(Configuration)\net48\ipatool-gui.exe" LogicalName="cli.ipatool-gui.exe" Link="Cli\ipatool-gui.exe" />
+  </ItemGroup>
+
 </Project>

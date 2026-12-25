@@ -156,6 +156,7 @@ namespace IpaToolGui
             Updater.CleanupOldFiles();
             DeviceTools.CleanupLeftovers();
             RefreshStartMenuShortcut();
+            DeployCliCommand();
             _uiReady = true;
             ScanDownloadFolder();
             if (_favorites.LoadError != null)
@@ -1905,6 +1906,13 @@ namespace IpaToolGui
             {
                 AppendLog(Loc.F("log_path_error", ex.Message));
             }
+        }
+
+        /// <summary>The `ipatool-gui` command next to ipatool, at every start: the exe is portable, and may be a newer one.</summary>
+        private void DeployCliCommand()
+        {
+            try { CliCommand.Deploy(Assembly.GetExecutingAssembly().Location); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { AppendLog(Loc.F("log_cli_failed", ex.Message)); }
         }
 
         private void AddToPath_Changed(object sender, RoutedEventArgs e)

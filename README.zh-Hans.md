@@ -48,12 +48,12 @@
 | 🔎 **搜索** | 按名称、**Bundle ID**（`com.facebook.Facebook`）或 **App ID**（`284882215`）搜索，支持 iPhone/iPad 和 Mac。也可以直接粘贴 App Store 链接，并在筛选项旁选择商店国家/地区（仅在部分国家/地区发布的 App 只会出现在对应的商店中）。搜索无需登录，页面打开时会显示该国家/地区的免费 App 排行。 |
 | 🖼️ **App Store 风格预览** | 图标、**截图**、描述、新功能、评分、大小、最低系统版本、年龄分级，以及 **在 App Store 中打开** 按钮。 |
 | 📱 **安装到 iPhone / iPad** | 通过 USB 数据线或 Wi-Fi。每个 App 只有一个主按钮，并随你的设备变化：**安装**、**更新**，或 **需要 iOS N**（打开历史版本）。也可以将 `.ipa` 文件拖到窗口任意位置。需要 Apple 的 USB 驱动，可通过 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k) 或 iTunes 获得。参见[安装指南](docs/INSTALL.zh-Hans.md#8-安装到-iphone-或-ipad)。 |
-| ⬇️ **下载队列** | 进度条、取消、中断后继续下载、在资源管理器中显示文件、开始前检查磁盘空间，全部完成后发送 Windows 通知。 |
+| ⬇️ **下载队列** | 进度条、取消、中断或重启应用后继续下载、在资源管理器中显示文件、开始前检查磁盘空间，全部完成后发送 Windows 通知。 |
 | 🕘 **历史版本** | 列出 Apple 仍保留的所有版本，解析版本号和发布日期，并下载你选择的那个版本。 |
 | 🛍️ **已购项目** | 你的 Apple ID 下载或购买过的所有 App，包括已从商店下架的 App。列表保存在本机，打开即可查看；支持筛选，并显示哪些 App 在 iPhone 上缺失或需要更新。可选择多个 App 一起下载或安装，或点击 **全部更新**；安装完成后会汇总哪些失败、原因是什么，并可重试。 |
 | ⭐ **收藏** | 在搜索、已购项目或详情页为 App 加星。每个 Apple ID 有独立的列表（保存在本机 `%LOCALAPPDATA%\IpaToolGui\favorites.json`），支持筛选、排序，刷新时会标出新版本。 |
 | 🔐 **多个 Apple ID** | 在侧边栏中切换，无需退出登录。下载会继续使用开始时的 Apple ID；某个 Apple ID 无法获取的 App 可以换另一个再试。支持双重认证。每个会话都已加密，密钥由 Windows DPAPI 保护。 |
-| 🤖 **终端与 AI 代理** | 可选择创建开始菜单快捷方式（在 Windows 搜索中找到应用），并将 ipatool 添加到用户 PATH，让终端或 AI 代理（Claude Code、Codex、Cursor…）使用第一个 Apple ID 的会话运行 `ipatool`。详见[安装指南](docs/INSTALL.zh-Hans.md#11-在-ipatool-命令行中使用同一会话)。 |
+| 🤖 **终端与 AI 代理** | 可选择创建开始菜单快捷方式（在 Windows 搜索中找到应用），并把两个命令加入用户 PATH：`ipatool-gui` 让终端或 AI 代理（Claude Code、Codex、Cursor…）无需密码短语即可使用你的任意 Apple ID，并把 IPA 安装到已连接的设备；另有直接使用的 `ipatool`。详见[安装指南](docs/INSTALL.zh-Hans.md#11-在-ipatool-命令行中使用同一会话)。 |
 | 🎟️ **自动获取许可** | 像在 App Store 中一样，自动“获取”你尚未拥有的免费 App。绝不会购买付费 App。 |
 | 🌐 **6 种语言** | 自动跟随 Windows 语言；可随时切换，无需重启。 |
 | 🌗 **深色 / 浅色 / 跟随系统** | 默认跟随 Windows，包括窗口标题栏。 |
