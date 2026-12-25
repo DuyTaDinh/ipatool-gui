@@ -31,6 +31,7 @@
 
   <ItemGroup>
     <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\app.png" />
     <!-- String tables: one JSON file per language, loaded by Services/Loc.cs as "lang.<code>.json". -->
     <InternalsVisibleTo Include="IpaToolGui.Tests" />
     <EmbeddedResource Include="Languages\*.json" LogicalName="lang.%(Filename)%(Extension)" />
