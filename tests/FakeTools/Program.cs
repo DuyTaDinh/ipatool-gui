@@ -27,7 +27,8 @@ using System.Threading;
 /// expired-EMAIL ends the session of that Apple ID, a fourth line "dead" in a session file only that session; a file named
 /// ignore-home makes it use one folder for everybody.
 ///
-/// A phone remembers what was installed on it in phone-UDID.txt, next to fake-apps.txt.
+/// A phone remembers what was installed on it, and uninstalled from it, in phone-UDID.txt, next to fake-apps.txt.
+/// While a file named uninstall-fails lies there, the phone refuses to remove apps.
 ///
 /// With USBMUXD_SOCKET_ADDRESS the iPhone tools ask there for the phone, like the real ones, and end when that connection does
 /// (unless FAKE_DEAF is 1). While a file named no-answer lies next to fake-apps.txt, that phone is there but does not answer. Without the variable
@@ -360,9 +361,26 @@ internal static class Program
             WaitWhile("hold-list");
             var onPhone = Apps.Where(a => a.OnPhone.Length > 0).ToDictionary(a => a.Bundle, a => new[] { a.Bundle, a.Name, a.OnPhone });
             if (File.Exists(DataFile("phone-" + udid + ".txt")))
-                foreach (var a in File.ReadAllLines(DataFile("phone-" + udid + ".txt")).Select(l => l.Split('|'))) onPhone[a[0]] = a;
+                foreach (var a in File.ReadAllLines(DataFile("phone-" + udid + ".txt")).Select(l => l.Split('|')))
+                    if (a.Length < 3) onPhone.Remove(a[0]); // "bundle|": uninstalled
+                    else onPhone[a[0]] = a;
             Console.Write(Plist("<array>" + string.Concat(onPhone.Values.Select(a =>
                 Dict("CFBundleIdentifier", S(a[0]), "CFBundleDisplayName", S(a[1]), "CFBundleShortVersionString", S(a[2])))) + "</array>"));
+            return 0;
+        }
+
+        if (args.Contains("uninstall"))
+        {
+            var bundle = After(args, "uninstall");
+            Console.WriteLine("Uninstalling '" + bundle + "'");
+            foreach (var p in new[] { 50, 90 }) { Console.Write("\rUninstall: RemovingApplication (" + p + "%)"); Thread.Sleep(30); }
+            if (File.Exists(DataFile("uninstall-fails")))
+            {
+                Console.Error.WriteLine("ERROR: Uninstall failed. Got error \"MIInstallerErrorDomain\" with code 0x00000000e800002a");
+                return 128;
+            }
+            Console.WriteLine("\rUninstall: Complete");
+            File.AppendAllText(DataFile("phone-" + udid + ".txt"), bundle + "|\n");
             return 0;
         }
 

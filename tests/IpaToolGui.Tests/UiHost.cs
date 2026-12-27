@@ -206,6 +206,7 @@ namespace IpaToolGui.Tests
                     e.Handled = true;
                 };
                 Notifier.Muted = true;
+                MainWindow.UseRecycleBin = false;
                 MainWindow.Answer = question =>
                 {
                     Questions.Add(question);

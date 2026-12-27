@@ -654,6 +654,54 @@ namespace IpaToolGui
             return Ask(Loc.F("other_device_confirm", Name(insteadOf), Name(device)), Loc.F("card_install", device.Kind));
         }
 
+        // ------------------------------------------------------------------ uninstalling
+
+        private bool _uninstalling;
+
+        private async void DetailUninstall_Click(object sender, RoutedEventArgs e)
+        {
+            var app = _detailApp;
+            var device = _device;
+            var installed = AppStatus.Find(app, _deviceApps);
+            if (app == null || device == null || installed == null || _uninstalling) return;
+            // The device does one thing at a time, and an installation may be about to put this very app back.
+            if (_installing)
+            {
+                ShowToast(Loc.F("toast_uninstall_wait", device.Kind), ToastKind.Info);
+                return;
+            }
+            var name = string.IsNullOrWhiteSpace(device.Name) ? device.Kind : device.Name;
+            if (!Ask(Loc.F("uninstall_confirm", app.DisplayName, name), Loc.F("detail_uninstall", device.Kind), danger: true)) return;
+            if (_installing || _uninstalling || _device?.Udid != device.Udid) return; // changed while the question was open
+
+            _uninstalling = true;
+            _installing = true; // installations wait, and the page doesn't re-read the device halfway
+            UpdateDeviceUi();
+            if (_detailApp == app) FillDetail(app, newShots: false, loading: false);
+            DeviceResult r;
+            try
+            {
+                r = await _deviceTools.UninstallAsync(device.Udid, installed.BundleId);
+            }
+            finally
+            {
+                _installing = false;
+                _uninstalling = false;
+            }
+            if (_closing) return;
+
+            if (r.Ok)
+            {
+                _installsDone++; // a list read that started before this would still show the app
+                if (_device?.Udid == device.Udid) _deviceApps?.Remove(installed.BundleId);
+                ShowToast(Loc.F("toast_uninstalled", app.DisplayName, device.Kind), ToastKind.Success);
+            }
+            else if (!r.Cancelled) ShowToast(Loc.F("toast_uninstall_failed", app.DisplayName, Loc.F(r.ErrorKey, device.Kind)), ToastKind.Error);
+            RefreshDeviceFlags(); // also the detail panel, whose button was waiting
+            if (NextInstall() != null) _ = ProcessInstallsAsync(); // queued meanwhile
+            else await PollDeviceAsync(Poll.Refresh); // storage
+        }
+
         // ------------------------------------------------------------------ summary and notification
 
         private bool SummaryShown => BatchBanner.Visibility == Visibility.Visible;

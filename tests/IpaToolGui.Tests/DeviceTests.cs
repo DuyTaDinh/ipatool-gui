@@ -75,6 +75,25 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public async Task Uninstalls_an_app()
+        {
+            // Tools one folder down, so that the phone keeps what happens to it in this test's folder.
+            var dir = Path.Combine(_dir, "tools");
+            Directory.CreateDirectory(dir);
+            foreach (var name in new[] { "ideviceinfo.exe", "ideviceinstaller.exe" }) File.Copy(Path.Combine(_dir, name), Path.Combine(dir, name));
+            var tools = new DeviceTools(dir);
+
+            Assert.IsTrue((await tools.UninstallAsync(Udid, "org.whispersystems.signal")).Ok);
+            Assert.IsFalse((await tools.ListAppsAsync(Udid)).Any(a => a.BundleId == "org.whispersystems.signal"));
+
+            File.WriteAllText(Path.Combine(_dir, "uninstall-fails"), "");
+            var r = await tools.UninstallAsync(Udid, "ph.telegra.Telegraph");
+            Assert.AreEqual("dev_err_uninstall", r.ErrorKey);
+            StringAssert.Contains(r.Detail, "Uninstall failed");
+            Assert.IsTrue((await tools.ListAppsAsync(Udid)).Any(a => a.BundleId == "ph.telegra.Telegraph"), "still there");
+        }
+
+        [TestMethod]
         public void An_unreadable_app_list_is_not_an_empty_phone()
         {
             Assert.IsNull(DeviceTools.ParseApps("Total: 0 apps"));

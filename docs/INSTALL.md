@@ -88,6 +88,7 @@ Click your name in the bottom-left corner to open the list of Apple IDs.
 3. Click an app to open its **details**: screenshots, description, what's new and **Open in the App Store**.
 4. Click **Download IPA**. The app joins the queue in **Downloads**, with a progress bar. While an iPhone is connected the main button says **Install** or **Update** instead (section 8), and **Download IPA** moves to the **…** menu.
 5. When it's done, click the folder button (**Show in folder**) to find `bundleID_appID_version.ipa`. If you are in another window, Windows shows a notification.
+6. To get rid of a downloaded IPA, click the bin button (**Delete file**) on its row. The file goes to the Recycle Bin; on a drive that has none (a USB stick, a network folder) the app says that it will be gone for good.
 
 The default folder is `%USERPROFILE%\Downloads\IPA`; change it in **Settings → IPA download folder**. A download only starts when the drive has room for it.
 
@@ -138,6 +139,8 @@ Now every app has one main button:
 While an app is on its way, its button shows how far it is. **Update all** on the iPhone page updates everything that is out of date.
 
 To install IPA files you already have, drop them anywhere on the window or click **Install an IPA file...**.
+
+To remove an app from the device, open its details and click **Remove from iPhone** (or iPad). Its data on the device goes with it, except what the app keeps in iCloud.
 
 App Store IPAs only work on a device that is **signed in with the Apple ID that downloaded them**. The app doesn't re-sign files.
 

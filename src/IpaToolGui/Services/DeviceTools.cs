@@ -221,6 +221,25 @@ namespace IpaToolGui.Services
             }
         }
 
+        /// <summary>Removes an app, and its data, from the device. Over Wi-Fi it goes the same way as an installation.</summary>
+        public async Task<DeviceResult> UninstallAsync(string udid, string bundleId, CancellationToken ct = default)
+        {
+            try
+            {
+                var r = await RunAsync("ideviceinstaller.exe", new[] { "-u", udid, "uninstall", bundleId }, TimeSpan.FromMinutes(2), null, ct)
+                    .ConfigureAwait(false);
+                if (r.Cancelled) return new DeviceResult { Cancelled = true };
+                // As with installing, "Complete" is the proof, not the exit code.
+                if (r.ExitCode == 0 && Completed.IsMatch(r.Out)) return new DeviceResult { Ok = true };
+                var key = r.Lost ? "dev_err_gone" : ErrorKey(r.LastError);
+                return new DeviceResult { ErrorKey = key == "dev_err_install" ? "dev_err_uninstall" : key, Detail = r.LastError };
+            }
+            catch (OperationCanceledException)
+            {
+                return new DeviceResult { Cancelled = true };
+            }
+        }
+
         /// <summary>"Install: VerifyingApplication (40%)" → 40; null for lines without a percentage.</summary>
         internal static int? ParseProgress(string line)
         {

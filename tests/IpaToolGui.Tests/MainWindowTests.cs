@@ -802,6 +802,65 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public void An_app_can_be_removed_from_the_phone()
+        {
+            Do(() => Invoke("ShowDetailAsync", App("Eta")));
+            Assert.AreEqual("Remove from iPhone", Text("DetailUninstallText"));
+
+            Answer = false;
+            try { Click("DetailUninstallButton"); }
+            finally { Answer = true; }
+            StringAssert.StartsWith(Get(() => Questions.Last()), "Remove “Eta” from Demo’s iPhone?");
+            Assert.IsNotNull(Get(() => App("Eta").OnDevice), "nothing happened");
+
+            Click("DetailUninstallButton");
+            Until(() => App("Eta").OnDevice == null && !Flag("_uninstalling"), "Eta is gone from the phone", () => Named<TextBlock>("ToastText").Text);
+            Assert.AreEqual("“Eta” was removed from your iPhone.", Text("ToastText"));
+            Assert.IsFalse(Visible("DetailUninstallButton"), "there is nothing left to remove");
+            Look("Refresh");
+            Assert.IsNull(Get(() => App("Eta").OnDevice), "the phone says so too");
+
+            File.WriteAllText(Path.Combine(Data, "uninstall-fails"), "");
+            try
+            {
+                Do(() => Invoke("ShowDetailAsync", App("Alpha")));
+                Click("DetailUninstallButton");
+                Until(() => !Flag("_uninstalling") && Named<TextBlock>("ToastText").Text.StartsWith("Couldn't"), "the phone refuses", () => Named<TextBlock>("ToastText").Text);
+                Assert.AreEqual("Couldn't remove “Alpha”. Your iPhone couldn't remove this app.", Text("ToastText"));
+                Assert.IsNotNull(Get(() => App("Alpha").OnDevice));
+            }
+            finally
+            {
+                File.Delete(Path.Combine(Data, "uninstall-fails"));
+                Do(() => Invoke("CloseDetail"));
+            }
+        }
+
+        [TestMethod]
+        public void A_downloaded_file_is_deleted_not_hidden()
+        {
+            var file = Path.Combine(Downloads, "com.example.beta_99000000102_9.9.ipa");
+            File.WriteAllText(file, "");
+            Open("NavDownloads");
+            Do(() => Invoke("ScanDownloadFolder"));
+            var job = Get(() => Job("Beta"));
+            Assert.IsTrue(Get(() => job.CanDelete && !job.CanHide), "the row offers to delete the file");
+
+            Answer = false;
+            try { Do(() => Invoke("JobDelete_Click", new Button { Tag = job }, null)); }
+            finally { Answer = true; }
+            StringAssert.StartsWith(Get(() => Questions.Last()), "Delete com.example.beta_99000000102_9.9.ipa (");
+            Assert.IsTrue(File.Exists(file));
+
+            Do(() => Invoke("JobDelete_Click", new Button { Tag = job }, null));
+            Assert.IsFalse(File.Exists(file));
+            Assert.IsFalse(Get(() => Jobs.Contains(job)));
+            Assert.AreEqual("com.example.beta_99000000102_9.9.ipa was deleted.", Text("ToastText"));
+            Do(() => Invoke("ScanDownloadFolder"));
+            Assert.IsFalse(Get(() => Jobs.Any(j => j.App.Name == "Beta" || j.App.BundleId == "com.example.beta")), "and it doesn't come back");
+        }
+
+        [TestMethod]
         public void Refreshing_an_unchanged_list_asks_for_the_first_page_only()
         {
             int Calls() => Get(() => Named<TextBox>("LogBox").Text).Split(new[] { "ipatool list-purchases" }, StringSplitOptions.None).Length - 1;

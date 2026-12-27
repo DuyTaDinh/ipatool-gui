@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Update all** is also on the **iPhone** page.
 - The button of an app shows its progress while it is downloaded or installed, and messages about downloads have a **View** button.
 - An older version is installed with two clicks: **Older versions**, then **Install**.
+- **Remove from iPhone** (or iPad) in an app's details uninstalls it from the device, over the cable or Wi-Fi.
+- **Delete file** on a finished download deletes the IPA (to the Recycle Bin), instead of only taking it out of the list until the next start.
 - The app can be used with the keyboard alone, and with a screen reader: a ring shows where you are, and everything has a name.
 
 ### Changed

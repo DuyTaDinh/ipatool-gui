@@ -88,6 +88,7 @@ Bấm vào tên bạn ở góc dưới bên trái để mở danh sách Apple ID
 3. Bấm vào một app để xem **chi tiết**: ảnh chụp màn hình, mô tả, "Có gì mới", nút **Mở trên App Store**.
 4. Bấm **Tải IPA**. App được thêm vào hàng đợi ở mục **Tải xuống**, có thanh tiến độ. Khi đang cắm iPhone, nút chính đổi thành **Cài** hoặc **Cập nhật** (mục 8), còn **Tải IPA** nằm trong menu **…**.
 5. Tải xong, bấm nút hình thư mục (**Mở thư mục**) để thấy file `bundleID_appID_version.ipa`. Nếu bạn đang ở cửa sổ khác, Windows sẽ hiện thông báo.
+6. Muốn bỏ một file IPA đã tải, bấm nút thùng rác (**Xóa file**) trên dòng của nó. File được chuyển vào Thùng rác; nếu ổ đĩa không có Thùng rác (USB, thư mục mạng) app sẽ báo là file bị xóa hẳn.
 
 Thư mục lưu mặc định là `%USERPROFILE%\Downloads\IPA`. Đổi trong **Cài đặt → Thư mục lưu file IPA**. App chỉ bắt đầu tải khi ổ đĩa còn đủ chỗ.
 
@@ -138,6 +139,8 @@ Từ lúc này mỗi app có một nút chính:
 Trong lúc app đang được tải hoặc cài, nút của nó hiện tiến độ. Nút **Cập nhật tất cả** ở trang iPhone cập nhật mọi app đã cũ.
 
 Muốn cài file IPA có sẵn, thả file vào bất kỳ đâu trong cửa sổ hoặc bấm **Cài từ file IPA...**.
+
+Muốn gỡ một app khỏi máy, mở phần chi tiết của app rồi bấm **Gỡ khỏi iPhone** (hoặc iPad). Dữ liệu của app trên máy cũng bị xóa theo, trừ phần app lưu trên iCloud.
 
 IPA từ App Store chỉ dùng được trên máy **đăng nhập đúng Apple ID đã tải nó**. App không ký lại file.
 

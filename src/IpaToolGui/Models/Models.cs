@@ -259,6 +259,8 @@ namespace IpaToolGui.Models
                                 (ShowAccounts && Account != null ? "  ·  " + Account : "");
         /// <summary>Several Apple IDs are saved, so it matters which one a job belongs to.</summary>
         public static bool ShowAccounts { get; set; }
+        /// <summary>A dropped file whose name doesn't say which app it is has no details to show.</summary>
+        public bool CanShowDetail => App.Id > 0 || App.HasBundle;
 
         private JobState _state;
         public JobState State
@@ -303,7 +305,7 @@ namespace IpaToolGui.Models
 
         private void RaiseState()
         {
-            foreach (var name in new[] { nameof(StateLabel), nameof(Tone), nameof(CanCancel), nameof(CanRetry), nameof(CanOpen), nameof(CanRemove),
+            foreach (var name in new[] { nameof(StateLabel), nameof(Tone), nameof(CanCancel), nameof(CanRetry), nameof(CanOpen), nameof(CanRemove), nameof(CanDelete), nameof(CanHide),
                                          nameof(ShowProgress), nameof(OfferInstall), nameof(InstallName), nameof(OfferOtherAccount), nameof(ShortState) }) Raise(name);
         }
 
@@ -351,6 +353,10 @@ namespace IpaToolGui.Models
         public bool CanOpen => State == JobState.Done && !Installing;
         /// <summary>A waiting job is cancelled first, so that it is reported like any other.</summary>
         public bool CanRemove => !CanCancel;
+        /// <summary>Its file is on this computer and nothing uses it: the row offers to delete the file, not only to hide it.</summary>
+        public bool CanDelete => CanOpen && OutputPath != null;
+        /// <summary>Nothing on disk to delete (failed, cancelled): taking the row out of the list is all there is.</summary>
+        public bool CanHide => CanRemove && !CanDelete;
         /// <summary>Did everything that was asked: downloaded, and installed when that was wanted.</summary>
         public bool Succeeded => State == JobState.Done && (Install == InstallState.Done || (Install == InstallState.None && !InstallWhenDone));
         /// <summary>Stopped by the user, who doesn't want it any more: nobody has to be told, and it isn't tried again unasked.</summary>

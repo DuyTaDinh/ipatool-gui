@@ -928,6 +928,10 @@ namespace IpaToolGui
             DetailFavoriteButton.DataContext = app;
             DetailInstallButton.DataContext = app;
             DetailDownloadButton.Style = (Style)FindResource(app.ShowInstall ? "SecondaryButton" : "PrimaryButton"); // one main button
+            DetailUninstallButton.Visibility = app.HasDeviceBadge ? Visibility.Visible : Visibility.Collapsed;
+            DetailUninstallButton.IsEnabled = !_uninstalling;
+            DetailUninstallText.Text = !app.HasDeviceBadge ? "" : _uninstalling ? Loc.F("detail_uninstalling", app.Device.Kind) : Loc.F("detail_uninstall", app.Device.Kind);
+            AutomationProperties.SetName(DetailUninstallButton, DetailUninstallText.Text);
             if (newShots) DetailShots.ItemsSource = app.Screenshots.Select(u => Images.FromUrl(u, 0, 760)).Where(i => i != null).ToList();
             DetailShotsPanel.Visibility = app.HasScreenshots ? Visibility.Visible : Visibility.Collapsed;
             DetailNotesTitle.Text = app.ReleaseNotesTitle;
@@ -1682,6 +1686,65 @@ namespace IpaToolGui
             if (job.OutputPath != null) _dismissedFiles.Add(job.OutputPath);
             _jobs.Remove(job);
             ForgetJob(job);
+        }
+
+        /// <summary>
+        /// Deletes the downloaded file, to the Recycle Bin where the drive has one. Taking it out of the list alone
+        /// doesn't last: the folder scan lists it again at the next start.
+        /// </summary>
+        private void JobDelete_Click(object sender, RoutedEventArgs e)
+        {
+            var job = JobOf(sender);
+            if (job == null || !job.CanDelete) return;
+            var path = job.OutputPath;
+            if (File.Exists(path))
+            {
+                // Another row can be installing the same file.
+                if (_jobs.Any(j => j != job && j.CanCancel && string.Equals(j.OutputPath, path, StringComparison.OrdinalIgnoreCase)))
+                {
+                    ShowToast(Loc.T("toast_file_in_use"), ToastKind.Info, inDownloads: true);
+                    return;
+                }
+                var recycle = HasRecycleBin(path);
+                var name = Path.GetFileName(path);
+                long size = 0;
+                try { size = new FileInfo(path).Length; } catch (IOException) { /* the question only loses the size */ }
+                if (!Ask(Loc.F(recycle ? "delete_file_confirm" : "delete_file_confirm_forever", name, Format.Size(size)), Loc.T("job_delete"), danger: true)) return;
+                try
+                {
+                    if (File.Exists(path))
+                        Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(path, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
+                            recycle ? Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin : Microsoft.VisualBasic.FileIO.RecycleOption.DeletePermanently);
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is OperationCanceledException ||
+                                           ex is System.Security.SecurityException)
+                {
+                    AppendLog(ex.Message);
+                    ShowToast(Loc.F("toast_delete_file_failed", name, ex.Message), ToastKind.Error, inDownloads: true);
+                    return;
+                }
+                ShowToast(Loc.F(recycle ? "toast_file_recycled" : "toast_file_deleted", name), ToastKind.Success, inDownloads: true);
+            }
+            _jobs.Remove(job); // also when the file was already gone
+            ForgetJob(job);
+        }
+
+        /// <summary>Tests delete for good, instead of filling the Recycle Bin of whoever runs them.</summary>
+        internal static bool UseRecycleBin { get; set; } = true;
+
+        /// <summary>Only local fixed drives have one: on a USB stick or a network folder Windows deletes for good.</summary>
+        private static bool HasRecycleBin(string path)
+        {
+            if (!UseRecycleBin) return false;
+            try
+            {
+                var root = Path.GetPathRoot(Path.GetFullPath(path));
+                return !root.StartsWith(@"\\") && new DriveInfo(root).DriveType == DriveType.Fixed;
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is IOException || ex is NotSupportedException || ex is UnauthorizedAccessException)
+            {
+                return false; // then the question says the file is gone for good, which is never less than true
+            }
         }
 
         private void ClearFinished_Click(object sender, RoutedEventArgs e)

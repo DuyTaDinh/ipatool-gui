@@ -20,6 +20,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Reference Include="Microsoft.VisualBasic" /> <!-- FileSystem.DeleteFile: the Recycle Bin -->
     <Reference Include="System.Net.Http" />
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.Security" />
