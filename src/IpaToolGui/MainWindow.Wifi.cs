@@ -68,12 +68,6 @@ namespace IpaToolGui
             SetConnection(connection.IsUsb);
             var saved = _settings.WifiDevices.Find(d => d.Udid == connection.Udid);
             if (saved == null) return;
-            // When it was here last, for the card that looks for it. Not saved on every look at the device.
-            if (saved.LastSeen == null || DateTime.UtcNow - saved.LastSeen.Value > TimeSpan.FromMinutes(1))
-            {
-                saved.LastSeen = DateTime.UtcNow;
-                _settings.Save();
-            }
             if (connection.IsUsb)
             {
                 if (_wifiCheckedOn == connection.Connection) return;
@@ -122,7 +116,7 @@ namespace IpaToolGui
                 if (problem == null)
                 {
                     _wifiCheckedOn = cable.Connection;
-                    PreferOnWifi(_settings.WifiDevices.Find(d => d.Udid == device.Udid) ?? new WifiDevice { Udid = device.Udid, Name = device.Name, Kind = device.Kind });
+                    PreferOnWifi(_settings.WifiDevices.Find(d => d.Udid == device.Udid) ?? new WifiDevice { Udid = device.Udid, Name = device.Name, Kind = device.Kind, LastSeen = DateTime.UtcNow });
                     ShowToast(Loc.T("dev_wifi_on"), ToastKind.Success);
                 }
                 else
@@ -208,6 +202,19 @@ namespace IpaToolGui
             var waiting = _jobs.Count(j => j.Target != null && UsesWifi(j.Target.Udid) && IsPaused(j));
             DeviceAwaiting.Visibility = waiting > 0 ? Visibility.Visible : Visibility.Collapsed;
             DeviceAwaitingText.Text = Loc.F("dev_away_waiting", waiting);
+        }
+
+        private DateTime _lastSeenSaved;
+
+        /// <summary>When a device on Wi-Fi was here last, for the card that looks for it. Written to disk at most once a minute.</summary>
+        private void NoteSeen(string udid)
+        {
+            var saved = _settings.WifiDevices.Find(d => d.Udid == udid);
+            if (saved == null) return;
+            saved.LastSeen = DateTime.UtcNow;
+            if (DateTime.UtcNow - _lastSeenSaved < TimeSpan.FromMinutes(1)) return;
+            _lastSeenSaved = DateTime.UtcNow;
+            _settings.Save();
         }
 
         /// <summary>"14:05" today, a date before that, in the app's language.</summary>

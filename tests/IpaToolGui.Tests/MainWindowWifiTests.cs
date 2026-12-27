@@ -138,8 +138,9 @@ namespace IpaToolGui.Tests
                     wifi.Phone.Present = false;
                     Until(() => Named<TextBlock>("DeviceGuideTitle").Text == "Looking for Demo’s iPhone over Wi-Fi", "it is looked for", Card);
                 }
-                StringAssert.StartsWith(Text("DeviceGuideText"), "Last seen ", "when it was here");
-                Assert.IsTrue(Get(() => Shown("DeviceSearching")), "a moving bar while it looks");
+                // The broken installation can show its error for a moment; then the card settles on looking.
+                Until(() => Named<TextBlock>("DeviceGuideTitle").Text == "Looking for Demo’s iPhone over Wi-Fi" && Shown("DeviceSearching") &&
+                            Named<TextBlock>("DeviceGuideText").Text.StartsWith("Last seen "), "a moving bar, and when it was here", Card);
 
                 try
                 {
@@ -171,6 +172,12 @@ namespace IpaToolGui.Tests
                 Look("User");
                 Until(() => Jobs.Single(j => j.App.Name == "Zeta").Install == InstallState.Done, "the app that waited goes on", AllJobs);
                 Until(() => !Shown("DeviceAwaiting") && !Flag("_installing"), "nothing waits any more");
+
+                // Back, then away once more: the card starts with "Looking for" again, not with what it said last time.
+                OnTheCard("Wi-Fi");
+                wifi.Phone.Present = false;
+                Until(() => Named<TextBlock>("DeviceGuideTitle").Text == "Looking for Demo’s iPhone over Wi-Fi", "it is looked for again", Card);
+                StringAssert.StartsWith(Text("DeviceGuideText"), "Last seen ");
             }
         }
 

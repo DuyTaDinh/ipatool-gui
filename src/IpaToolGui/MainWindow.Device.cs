@@ -281,6 +281,9 @@ namespace IpaToolGui
 
             if (ready)
             {
+                _searchSince = null; // the next time it goes away, the card starts with "Looking for" again
+                DeviceSearching.Visibility = DeviceGuideTips.Visibility = DeviceAwaiting.Visibility = Visibility.Collapsed;
+                NoteSeen(_device.Udid);
                 DeviceName.Text = string.IsNullOrWhiteSpace(_device.Name) ? _device.Kind : _device.Name;
                 DeviceLink.Text = _deviceOnUsb ? "USB" : "Wi-Fi";
                 if (!_wifiBusy)
