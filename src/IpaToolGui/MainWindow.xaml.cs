@@ -1501,6 +1501,21 @@ namespace IpaToolGui
             job.StatusText = Loc.T(_settings.AutoPurchase ? "job_connecting_license" : "job_connecting");
             UpdateDownloadBadge();
 
+            // ipatool's own folder is shared with the terminal, which can have signed in to another Apple ID since: the download
+            // would take a license for that one, which nobody can take back. Checked once the job runs, because a waiting job
+            // can still be given to another Apple ID.
+            if (account.IsDefault && await TerminalSignedInAsync(account) is string other)
+            {
+                job.Indeterminate = false;
+                job.State = JobState.Failed;
+                job.StatusText = Loc.F("job_default_replaced", job.Account, other);
+                ShowToast(Loc.F("toast_download_failed", job.App.DisplayName), ToastKind.Error);
+                await CheckDefaultAsync(); // the list follows: the first entry is that Apple ID now
+                SaveAccounts();
+                UpdateAccountUi();
+                return;
+            }
+
             var sw = Stopwatch.StartNew();
             var r = await _tool.Download(account, job.App, _settings.DownloadFolder, _settings.AutoPurchase, job.VersionId,
                 line => Dispatcher.BeginInvoke(new Action(() => ApplyProgress(job, line))), job.Cts.Token);
@@ -1730,8 +1745,13 @@ namespace IpaToolGui
                 }
                 ShowToast(Loc.F(recycle ? "toast_file_recycled" : "toast_file_deleted", name), ToastKind.Success, inDownloads: true);
             }
-            _jobs.Remove(job); // also when the file was already gone
-            ForgetJob(job);
+            // Every row of that file, also when it was already gone: downloading the same version again wrote the same file,
+            // and a row left behind would offer to install what isn't there any more.
+            foreach (var same in _jobs.Where(j => j == job || (path != null && !j.CanCancel && string.Equals(j.OutputPath, path, StringComparison.OrdinalIgnoreCase))).ToList())
+            {
+                _jobs.Remove(same);
+                ForgetJob(same);
+            }
         }
 
         /// <summary>Tests delete for good, instead of filling the Recycle Bin of whoever runs them.</summary>

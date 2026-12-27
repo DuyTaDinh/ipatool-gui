@@ -366,6 +366,21 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public void A_download_never_runs_with_an_Apple_ID_that_a_terminal_signed_in_meanwhile()
+        {
+            Download("zeta", 99000000106);
+            Until(() => JobOf("zeta").State == JobState.Done, "the first one is downloaded", States);
+            File.Delete(CommandLog);
+
+            File.WriteAllLines(DefaultSession, new[] { "Two", Two, "*" }); // `ipatool auth login` in a terminal
+            Download("beta", 99000000102);
+            Until(() => JobOf("beta").State == JobState.Failed, "it stops", States);
+            Assert.AreEqual(0, LogOf("download").Length, "nothing was downloaded, or licensed, with the other Apple ID");
+            StringAssert.Contains(Get(() => JobOf("beta").StatusText), "a terminal has signed in to two@example.com in the folder that demo@example.com used");
+            Until(() => Store.Default?.Email == Two, "the list says who is signed in there now");
+        }
+
+        [TestMethod]
         public void An_expired_session_holds_its_downloads_until_the_next_sign_in()
         {
             using (new Flagged("expired-" + Demo))

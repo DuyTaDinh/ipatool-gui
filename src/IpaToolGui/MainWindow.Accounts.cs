@@ -91,6 +91,26 @@ namespace IpaToolGui
             finally { AccountStore.TryDelete(probe); }
         }
 
+        private DateTime _defaultVerified;
+
+        /// <summary>
+        /// The Apple ID signed in to ipatool's own folder when it isn't the one the list says (a terminal signed in there); null
+        /// when it is, or nobody is (the command itself then says so). Asks ipatool only when the session file has changed.
+        /// </summary>
+        private async Task<string> TerminalSignedInAsync(Account account)
+        {
+            DateTime stamp;
+            try { stamp = File.GetLastWriteTimeUtc(account.SessionFile); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { stamp = default; }
+            if (stamp != default && stamp == _defaultVerified) return null;
+
+            var email = EmailIn(await _tool.AuthInfo(account));
+            if (email == null) return null;
+            if (!SameEmail(email, account.Email)) return email;
+            _defaultVerified = stamp;
+            return null;
+        }
+
         private static string EmailIn(ToolResult r) => r.Ok ? r.Last("email")?.Str("email") : null;
 
         private static bool SameEmail(string a, string b) => FavoritesStore.Key(a) == FavoritesStore.Key(b);

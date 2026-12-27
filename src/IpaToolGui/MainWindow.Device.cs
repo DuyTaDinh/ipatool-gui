@@ -661,6 +661,11 @@ namespace IpaToolGui
 
         private bool _uninstalling;
 
+        /// <summary>Downloads that install this app on this device when they are done, and installations of it that wait.</summary>
+        private List<DownloadJob> InstallsOf(string bundleId, string udid) => _jobs.Where(j => j.Target?.Udid == udid &&
+            string.Equals(j.App.BundleId, bundleId, StringComparison.OrdinalIgnoreCase) &&
+            (j.Install == InstallState.Waiting || (j.InstallWhenDone && j.Install == InstallState.None && j.State != JobState.Failed && j.State != JobState.Cancelled))).ToList();
+
         private async void DetailUninstall_Click(object sender, RoutedEventArgs e)
         {
             var app = _detailApp;
@@ -697,7 +702,17 @@ namespace IpaToolGui
             {
                 _installsDone++; // a list read that started before this would still show the app
                 if (_device?.Udid == device.Udid) _deviceApps?.Remove(installed.BundleId);
-                ShowToast(Loc.F("toast_uninstalled", app.DisplayName, device.Kind), ToastKind.Success);
+                // What was on its way to this device would put the app right back. The downloads go on: their files stay useful.
+                var pending = InstallsOf(installed.BundleId, device.Udid);
+                foreach (var job in pending)
+                {
+                    job.InstallWhenDone = false;
+                    if (job.Install != InstallState.Waiting) continue;
+                    job.Install = InstallState.Cancelled;
+                    job.StatusText = Loc.T("job_install_cancelled");
+                    JobEnded(job);
+                }
+                ShowToast(Loc.F(pending.Count > 0 ? "toast_uninstalled_pending" : "toast_uninstalled", app.DisplayName, device.Kind), ToastKind.Success);
             }
             else if (!r.Cancelled) ShowToast(Loc.F("toast_uninstall_failed", app.DisplayName, Loc.F(r.ErrorKey, device.Kind)), ToastKind.Error);
             RefreshDeviceFlags(); // also the detail panel, whose button was waiting
