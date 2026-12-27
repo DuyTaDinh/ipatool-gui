@@ -35,6 +35,8 @@ namespace IpaToolGui.Services
             }
 
             Directory.CreateDirectory(AppPaths.BinDir);
+            // First: the program changes with every release, and can't be replaced while a terminal runs it.
+            if (!File.Exists(PathFile) || File.ReadAllText(PathFile).Trim() != appExe) File.WriteAllText(PathFile, appExe);
             if (!File.Exists(ExePath) || !File.ReadAllBytes(ExePath).SequenceEqual(program))
             {
                 // Through a temporary file: a terminal may be starting the old one right now.
@@ -43,7 +45,6 @@ namespace IpaToolGui.Services
                 if (File.Exists(ExePath)) File.Replace(tmp, ExePath, null);
                 else File.Move(tmp, ExePath);
             }
-            if (!File.Exists(PathFile) || File.ReadAllText(PathFile).Trim() != appExe) File.WriteAllText(PathFile, appExe);
             return true;
         }
     }

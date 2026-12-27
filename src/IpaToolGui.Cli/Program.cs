@@ -7,7 +7,7 @@ namespace IpaToolGui.Cli
     /// <summary>
     /// The `ipatool-gui` command. IPA Tool GUI writes this program into its bin folder (on the user's PATH when that
     /// setting is on) with a file that says where IpaToolGui.exe is. All the work is done by the CliMain class in that
-    /// exe, so this program never needs to change.
+    /// exe, so this program stays the same from one release to the next (only its version number changes).
     /// </summary>
     internal static class Program
     {

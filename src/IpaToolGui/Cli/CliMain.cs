@@ -166,8 +166,10 @@ Exit codes: 0 done, 1 failed, 2 wrong usage, 3 open IPA Tool GUI first (to sign 
             if (args.Count > 0 && args[0] == "--") args.RemoveAt(0);
             if (args.Count == 0) throw new UsageException("run needs ipatool arguments, for example: ipatool-gui run -- search \"wikipedia\"");
 
-            var sub = args.Count > 1 ? args[1].ToLowerInvariant() : "";
-            if (args[0].ToLowerInvariant() == "auth" && (sub == "login" || sub == "revoke"))
+            // Anywhere, not only first: ipatool's global flags may come before the command (run -- --format json auth login).
+            var lower = args.Select(a => a.ToLowerInvariant()).ToList();
+            var auth = lower.IndexOf("auth");
+            if (auth >= 0 && lower.Skip(auth + 1).Any(a => a == "login" || a == "revoke"))
                 throw new UsageException("sign in and out in IPA Tool GUI. It keeps the session of every Apple ID in its own folder, and a sign-in here could replace another one's.");
             if (args.Any(a => a == "--keychain-passphrase" || a.StartsWith("--keychain-passphrase=")))
                 throw new UsageException("leave out --keychain-passphrase: ipatool-gui adds the right one.");
@@ -189,7 +191,12 @@ Exit codes: 0 done, 1 failed, 2 wrong usage, 3 open IPA Tool GUI first (to sign 
             if (passphrase == null)
                 return Fail(output, error, false, Setup, "the session of " + (account.Email ?? "this Apple ID") + " can't be opened. Sign in again in IPA Tool GUI.");
 
-            var full = new List<string>(args) { "--keychain-passphrase", passphrase };
+            // First, before the command: after the user's arguments a literal "--" or a flag without its value would swallow it,
+            // and ipatool would ask for it on the console. Without a person at the console, ipatool must not ask or draw its
+            // progress bar into what a program reads.
+            var full = new List<string> { "--keychain-passphrase", passphrase };
+            if ((!inheritConsole || Console.IsOutputRedirected || Console.IsInputRedirected) && !lower.Contains("--non-interactive")) full.Add("--non-interactive");
+            full.AddRange(args);
             var psi = new ProcessStartInfo(AppPaths.IpaToolExe, string.Join(" ", full.Select(IpaTool.Quote)))
             {
                 UseShellExecute = false,
@@ -198,8 +205,7 @@ Exit codes: 0 done, 1 failed, 2 wrong usage, 3 open IPA Tool GUI first (to sign 
                 StandardOutputEncoding = inheritConsole ? null : Encoding.UTF8,
                 StandardErrorEncoding = inheritConsole ? null : Encoding.UTF8,
             };
-            if (account.IsDefault) foreach (var name in IpaTool.StateVariables) psi.EnvironmentVariables.Remove(name); // as the window runs it
-            else IpaTool.SetHome(psi, account.Home);
+            if (!account.IsDefault) IpaTool.SetHome(psi, account.Home); // the first one runs as the window runs it: environment untouched
 
             using (var p = new Process { StartInfo = psi })
             {

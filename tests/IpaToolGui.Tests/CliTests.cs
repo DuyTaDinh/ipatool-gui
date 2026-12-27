@@ -78,6 +78,12 @@ namespace IpaToolGui.Tests
             StringAssert.Contains(r.Out, "com.example.beta");
             Assert.AreEqual("home search", Log.Single(), "ipatool's own folder, as the window uses it");
 
+            // The environment is left as the window leaves it for the first Apple ID, or the two would use different folders.
+            Environment.SetEnvironmentVariable("XDG_STATE_HOME", Path.Combine(Data, "xdg"));
+            try { Assert.AreEqual(0, Cli("run", "--", "search", "beta").Code); }
+            finally { Environment.SetEnvironmentVariable("XDG_STATE_HOME", null); }
+            Assert.AreEqual("home search XDG", Log.Last());
+
             r = Cli("run", "list-versions", "-i", "1"); // "--" may be left out
             Assert.AreNotEqual(2, r.Code, r.Err);
         }
@@ -91,6 +97,8 @@ namespace IpaToolGui.Tests
             StringAssert.Contains(r.Err, "sign in and out in IPA Tool GUI");
             Assert.AreEqual(2, Cli("run", "--", "auth", "revoke").Code);
             Assert.AreEqual(2, Cli("run", "--", "search", "x", "--keychain-passphrase", "guess").Code);
+            Assert.AreEqual(2, Cli("run", "--", "--format", "json", "auth", "login", "-e", "demo@example.com").Code, "also after a global flag");
+            Assert.AreEqual(2, Cli("run", "--", "--verbose", "auth", "revoke").Code);
             r = Cli("run", "--account", "nobody@example.com", "--", "search", "x");
             Assert.AreEqual(2, r.Code);
             StringAssert.Contains(r.Err, "Signed in: demo@example.com.");
@@ -163,6 +171,17 @@ namespace IpaToolGui.Tests
                 Assert.IsTrue(p.WaitForExit(30000));
                 Assert.AreEqual(0, p.ExitCode, error);
                 Assert.AreEqual("Demo’s iPhone", Items(JsonOf(output), "devices").Single()["name"], "UTF-8 when it is read by a program");
+            }
+
+            // run as a terminal starts it: ipatool writes to the same output, and a literal "--" in its arguments changes nothing.
+            psi.Arguments = "run -- search beta --limit 1 --format json --";
+            using (var p = Process.Start(psi))
+            {
+                var output = p.StandardOutput.ReadToEnd();
+                var error = p.StandardError.ReadToEnd();
+                Assert.IsTrue(p.WaitForExit(30000));
+                Assert.AreEqual(0, p.ExitCode, error);
+                StringAssert.Contains(output, "com.example.beta");
             }
 
             File.WriteAllText(Path.Combine(Data, "bin", "ipatool-gui.path"), Path.Combine(Data, "moved.exe"));

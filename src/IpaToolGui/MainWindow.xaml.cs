@@ -175,16 +175,17 @@ namespace IpaToolGui
             if (!_tool.IsInstalled)
             {
                 await RunSetupAsync();
+                OfferRestoredQueue();
             }
             else
             {
                 UpdateToolVersionUi();
                 await RefreshAccountsAsync();
+                OfferRestoredQueue(); // not after an ipatool update, which can take long: a download waits for it by itself
                 if (_settings.AutoUpdate) await CheckForUpdatesAsync(auto: true);
                 else SetToolStatus("tool_status_autooff", "#6B7086");
             }
 
-            OfferRestoredQueue();
             if (_settings.AutoUpdate) await CheckGuiUpdateAsync(auto: true);
         }
 
@@ -1402,6 +1403,7 @@ namespace IpaToolGui
                 {
                     dup.InstallWhenDone = true;
                     dup.Target = _device;
+                    SaveQueueSoon(); // neither raises a change, and the saved queue says where it goes
                 }
                 var stuck = WaitsForSignIn(dup) && !SameEmail(dup.Account, _accountEmail);
                 if (stuck)

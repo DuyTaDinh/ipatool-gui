@@ -55,7 +55,8 @@ namespace IpaToolGui
         private void SaveQueueNow()
         {
             _queueSaveTimer?.Stop();
-            var jobs = (_restorable ?? new List<SavedJob>()).Concat(_jobs.Where(QueueStore.Unfinished).Reverse().Select(SavedJob.From));
+            // What was queued again meanwhile is saved once, as part of the queue.
+            var jobs = (_restorable ?? new List<SavedJob>()).Where(s => !InQueue(s)).Concat(_jobs.Where(QueueStore.Unfinished).Reverse().Select(SavedJob.From));
             try { QueueStore.Save(AppPaths.QueueFile, jobs); }
             catch (Exception ex) { AppendLog(Loc.F("log_queue_save_failed", ex.Message)); }
         }

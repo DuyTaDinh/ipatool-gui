@@ -42,10 +42,12 @@ namespace IpaToolGui.Tests
         /// <summary>What a start does: read the file before anything is queued, then offer it once the Apple IDs are known.</summary>
         private static void Restart(params SavedJob[] jobs)
         {
-            QueueStore.Save(QueueFile, jobs);
             Open("NavDownloads");
+            // In one go on the window's thread: a save that is due meanwhile would replace the file first.
             Do(() =>
             {
+                ((System.Windows.Threading.DispatcherTimer)Field("_queueSaveTimer")).Stop();
+                QueueStore.Save(QueueFile, jobs);
                 typeof(MainWindow).GetField("_restorable", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
                     .SetValue(Window, QueueStore.Load(QueueFile));
                 Invoke("OfferRestoredQueue");
@@ -110,6 +112,9 @@ namespace IpaToolGui.Tests
             Do(() => Invoke("EnqueueDownload", new AppItem { Id = 99000000108, BundleId = "com.example.theta", Name = "Theta" }, null, "latest", false));
             Restart(Saved(99000000102, "Beta"), Saved(99000000108, "Theta"));
             Assert.AreEqual("Unfinished downloads from last time (1): Beta", Text("RestoreText"));
+            Do(() => Invoke("SaveQueueNow"));
+            CollectionAssert.AreEqual(new[] { "com.example.beta", "com.example.theta" }, QueueStore.Load(QueueFile).Select(s => s.App.BundleId).ToArray(),
+                "Theta once, as part of the queue");
 
             Click("RestoreDiscard");
             Assert.IsFalse(Visible("RestoreBanner"));
