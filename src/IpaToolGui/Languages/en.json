@@ -171,6 +171,7 @@
   "job_waiting": "Waiting for its turn...",
   "job_waiting_signin": "Waiting until you sign in to {0} again.",
   "job_account_gone": "{0} is no longer signed in on this computer. Retry uses the Apple ID you are using now.",
+  "job_default_replaced": "Stopped before it could use the wrong Apple ID: a terminal has signed in to {1} in the folder that {0} used. Sign in to {0} again in the app to download with it.",
   "job_connecting": "Connecting to the App Store...",
   "job_connecting_license": "Connecting to the App Store (checking license)...",
   "job_progress": "Downloading {0}%",
