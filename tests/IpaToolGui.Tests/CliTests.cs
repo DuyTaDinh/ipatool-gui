@@ -76,7 +76,7 @@ namespace IpaToolGui.Tests
             var r = Cli("run", "--", "search", "beta", "--limit", "1", "--format", "json");
             Assert.AreEqual(0, r.Code, r.Err);
             StringAssert.Contains(r.Out, "com.example.beta");
-            Assert.AreEqual("home search", Log.Single(), "ipatool's own folder, as the window uses it");
+            CollectionAssert.AreEqual(new[] { "home auth info", "home search" }, Log, "ipatool's own folder, as the window uses it, after asking who is there");
 
             // The environment is left as the window leaves it for the first Apple ID, or the two would use different folders.
             Environment.SetEnvironmentVariable("XDG_STATE_HOME", Path.Combine(Data, "xdg"));
@@ -103,6 +103,22 @@ namespace IpaToolGui.Tests
             Assert.AreEqual(2, r.Code);
             StringAssert.Contains(r.Err, "Signed in: demo@example.com.");
             Assert.AreEqual(0, Log.Length, "ipatool never ran");
+        }
+
+        [TestMethod]
+        public void Run_does_nothing_when_a_terminal_signed_in_another_Apple_ID_in_the_shared_folder()
+        {
+            File.Delete(CommandLog);
+            var before = File.ReadAllLines(DefaultSession);
+            File.WriteAllLines(DefaultSession, new[] { "Two", "two@example.com", "*" }); // plain `ipatool auth login`
+            try
+            {
+                var r = Cli("run", "--account", "demo@example.com", "--", "download", "-i", "99000000102", "-o", Downloads);
+                Assert.AreEqual(1, r.Code);
+                StringAssert.Contains(r.Err, "the folder of demo@example.com is signed in to two@example.com now");
+                CollectionAssert.AreEqual(new[] { "home auth info" }, Log, "only asked who is there");
+            }
+            finally { File.WriteAllLines(DefaultSession, before); }
         }
 
         [TestMethod]

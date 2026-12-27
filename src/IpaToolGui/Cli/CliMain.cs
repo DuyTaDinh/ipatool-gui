@@ -191,6 +191,17 @@ Exit codes: 0 done, 1 failed, 2 wrong usage, 3 open IPA Tool GUI first (to sign 
             if (passphrase == null)
                 return Fail(output, error, false, Setup, "the session of " + (account.Email ?? "this Apple ID") + " can't be opened. Sign in again in IPA Tool GUI.");
 
+            // ipatool's own folder is shared with plain ipatool, which may have signed in to another Apple ID there since. A
+            // download would then take a license for that one.
+            if (account.IsDefault && account.Email != null)
+            {
+                var info = new IpaTool(_ => passphrase).AuthInfo(account).GetAwaiter().GetResult();
+                var there = info.Ok ? info.Last("email")?.Str("email") : null;
+                if (there != null && FavoritesStore.Key(there) != FavoritesStore.Key(account.Email))
+                    return Fail(output, error, false, Failed, "the folder of " + account.Email + " is signed in to " + there + " now, from a terminal. " +
+                        "Nothing was run. Open IPA Tool GUI so that its list follows, then choose the Apple ID with --account.");
+            }
+
             // First, before the command: after the user's arguments a literal "--" or a flag without its value would swallow it,
             // and ipatool would ask for it on the console. Without a person at the console, ipatool must not ask or draw its
             // progress bar into what a program reads.
