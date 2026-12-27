@@ -239,7 +239,8 @@ Tắt tự kiểm tra: bỏ chọn **Cài đặt → Tự kiểm tra và cập n
 | "Ổ … không đủ chỗ" | Trong lúc lưu, lượt tải cần khoảng 1,5 lần dung lượng app | Dọn bớt ổ đĩa, hoặc đổi **Cài đặt → Thư mục lưu file IPA** |
 | "Driver USB của Apple chưa chạy" | Chưa cài Apple Devices / iTunes, hoặc chưa mở lần nào | Cài [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k), mở một lần rồi bấm **Kiểm tra lại** |
 | Đã cắm iPhone mà trang vẫn báo "Cắm iPhone hoặc iPad vào máy" | Cáp chỉ sạc, cắm qua hub, hoặc iPhone đang khoá | Đổi cáp, cắm thẳng vào máy tính và mở khoá iPhone |
-| Trang cứ báo "Đang tìm … qua Wi-Fi" mãi | Máy đang ngủ hoặc ở mạng khác, hoặc mạng không cho các máy thấy nhau (mạng khách, công ty, VPN) | Mở khoá máy, kiểm tra Wi-Fi rồi bấm **Kiểm tra lại**. Hoặc cắm cáp: việc này cũng bật lại cài đặt Wi-Fi nếu nó đã bị tắt |
+| "… hiện không có trong mạng này" | Máy đang ngủ hoặc ở mạng khác, hoặc mạng không cho các máy thấy nhau (mạng khách, công ty, VPN). App vẫn tự tìm lại mỗi 30 giây | Mở khoá máy, kiểm tra Wi-Fi rồi bấm **Kiểm tra lại**. Hoặc cắm cáp: việc này cũng bật lại cài đặt nếu có gì đó đã tắt nó. **Ngừng dùng Wi-Fi…** dưới thẻ sẽ tắt hẳn |
+| "… có trong mạng nhưng không cho kết nối" | Máy đang khoá, hoặc không còn tin cậy máy tính này | Mở khoá máy. Nếu vẫn bị từ chối, cắm cáp một lần và bấm **Tin cậy** |
 | "iPhone từ chối chữ ký của app" | iPhone đăng nhập Apple ID khác với Apple ID đã tải IPA, hoặc file đã bị sửa | Bấm **Dùng Apple ID khác** rồi chọn Apple ID của iPhone, hoặc đăng nhập App Store trên iPhone bằng Apple ID đã tải |
 | "Phiên bản app này cần hệ điều hành mới hơn" | IPA yêu cầu iOS mới hơn | **Phiên bản cũ** → chọn bản trước đó |
 | "App Store trên iPhone đang cài hoặc cập nhật app này" | iPhone đang tự cập nhật chính app đó | Chờ xong, hoặc huỷ trên iPhone, rồi cài lại |

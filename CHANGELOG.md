@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - The app can be used with the keyboard alone, and with a screen reader: a ring shows where you are, and everything has a name.
 
 ### Changed
+- While a device on Wi-Fi is away, the iPhone page says so calmly after a short search instead of showing a bar that never ends: when it looks again, when the device was last seen, what helps, and which apps wait for it. A device that is on the network but refuses to connect is told apart. **Use the cable only** became a small **Stop using Wi-Fi…** link that asks first.
 - All texts have enough contrast to be read easily (WCAG AA) in both themes. The blue is slightly darker.
 - The main button of an app says **Install** or **Update**, which leaves more room for the app's name. The device is in its tooltip.
 - Searching, app details and the list of older versions show that they are loading. A list that failed can be tried again on the spot.

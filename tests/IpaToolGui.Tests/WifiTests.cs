@@ -375,6 +375,24 @@ namespace IpaToolGui.Tests
                 Assert.IsTrue(failed.Wait(10000), "it says why");
                 Assert.IsNull(link.Device);
                 Assert.AreEqual(0, phone.Polos);
+                Until(() => link.Refused && link.NextTry > DateTime.UtcNow, "it was there but refused, and when it looks again is known");
+            }
+        }
+
+        [TestMethod]
+        public void A_device_that_is_not_found_is_not_taken_for_one_that_refuses()
+        {
+            WifiLink.Find = pair => new IPAddress[0];
+            using (var phone = new FakePhone())
+            using (phone.Announce(Udid))
+            using (var link = new WifiLink(Udid))
+            {
+                phone.Present = false;
+                link.Search(true);
+                Until(() => link.NextTry > DateTime.UtcNow, "it waits before it looks again");
+                Assert.IsFalse(link.Refused);
+                link.Search(false);
+                Assert.IsNull(link.NextTry, "nothing to wait for when it doesn't look");
             }
         }
 
