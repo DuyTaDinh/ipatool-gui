@@ -387,6 +387,7 @@
   "toast_installed_on": "“{0}” artık {1} cihazınızda.",
   "toast_uninstall_wait": "{0} cihazınız uygulama yüklüyor. Bitince tekrar deneyin.",
   "toast_uninstalled": "“{0}”, {1} cihazınızdan kaldırıldı.",
+  "toast_uninstalled_pending": "“{0}”, {1} cihazınızdan kaldırıldı. Sırada bekleyen yüklemesi iptal edildi; indirme devam ediyor.",
   "toast_uninstall_failed": "“{0}” kaldırılamadı. {1}",
   "toast_file_in_use": "Bu dosya şu anda yükleniyor. Yükleme bitince tekrar deneyin.",
   "toast_delete_file_failed": "{0} silinemedi: {1}",

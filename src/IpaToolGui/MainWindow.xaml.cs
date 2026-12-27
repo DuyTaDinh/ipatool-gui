@@ -1725,8 +1725,13 @@ namespace IpaToolGui
                 }
                 ShowToast(Loc.F(recycle ? "toast_file_recycled" : "toast_file_deleted", name), ToastKind.Success, inDownloads: true);
             }
-            _jobs.Remove(job); // also when the file was already gone
-            ForgetJob(job);
+            // Every row of that file, also when it was already gone: downloading the same version again wrote the same file,
+            // and a row left behind would offer to install what isn't there any more.
+            foreach (var same in _jobs.Where(j => j == job || (path != null && !j.CanCancel && string.Equals(j.OutputPath, path, StringComparison.OrdinalIgnoreCase))).ToList())
+            {
+                _jobs.Remove(same);
+                ForgetJob(same);
+            }
         }
 
         /// <summary>Tests delete for good, instead of filling the Recycle Bin of whoever runs them.</summary>

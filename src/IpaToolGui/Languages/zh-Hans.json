@@ -387,6 +387,7 @@
   "toast_installed_on": "“{0}”已安装到你的 {1}。",
   "toast_uninstall_wait": "你的 {0} 正在安装 App，请在完成后再试。",
   "toast_uninstalled": "已从你的 {1} 移除“{0}”。",
+  "toast_uninstalled_pending": "已从你的 {1} 移除“{0}”。正在等待的安装已取消；下载会继续。",
   "toast_uninstall_failed": "无法移除“{0}”。{1}",
   "toast_file_in_use": "此文件正在安装中，请在安装完成后再试。",
   "toast_delete_file_failed": "无法删除 {0}：{1}",

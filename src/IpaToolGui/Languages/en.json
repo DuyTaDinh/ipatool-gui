@@ -387,6 +387,7 @@
   "toast_installed_on": "“{0}” is now on your {1}.",
   "toast_uninstall_wait": "Your {0} is installing apps. Try again when that has finished.",
   "toast_uninstalled": "“{0}” was removed from your {1}.",
+  "toast_uninstalled_pending": "“{0}” was removed from your {1}. Its installation that was on the way is cancelled; the download goes on.",
   "toast_uninstall_failed": "Couldn't remove “{0}”. {1}",
   "toast_file_in_use": "This file is being installed. Try again when that has finished.",
   "toast_delete_file_failed": "Couldn't delete {0}: {1}",

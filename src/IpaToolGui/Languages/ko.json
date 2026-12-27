@@ -387,6 +387,7 @@
   "toast_installed_on": "“{0}” 앱이 {1}에 설치되었습니다.",
   "toast_uninstall_wait": "{0}에 앱을 설치하는 중입니다. 설치가 끝난 후 다시 시도하세요.",
   "toast_uninstalled": "{1}에서 “{0}”을(를) 제거했습니다.",
+  "toast_uninstalled_pending": "{1}에서 “{0}”을(를) 제거했습니다. 대기 중이던 설치는 취소되었고, 다운로드는 계속됩니다.",
   "toast_uninstall_failed": "“{0}”을(를) 제거할 수 없습니다. {1}",
   "toast_file_in_use": "이 파일을 설치하는 중입니다. 설치가 끝난 후 다시 시도하세요.",
   "toast_delete_file_failed": "{0}을(를) 삭제할 수 없습니다: {1}",

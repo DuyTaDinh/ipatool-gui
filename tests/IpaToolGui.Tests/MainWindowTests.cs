@@ -837,6 +837,42 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public void Removing_an_app_cancels_the_installation_that_was_on_its_way()
+        {
+            if (File.Exists(InstallLog)) File.Delete(InstallLog);
+            using (new Hold("hold-download"))
+            {
+                InstallCard("Alpha"); // its update
+                Until(() => Job("Alpha").State == JobState.Running, "the update is downloaded", AllJobs);
+                Do(() => Invoke("ShowDetailAsync", App("Alpha")));
+                Click("DetailUninstallButton");
+                Until(() => App("Alpha").OnDevice == null && !Flag("_uninstalling"), "Alpha is gone from the phone", () => Named<TextBlock>("ToastText").Text);
+                Assert.AreEqual("“Alpha” was removed from your iPhone. Its installation that was on the way is cancelled; the download goes on.", Text("ToastText"));
+            }
+            Until(() => Job("Alpha").State == JobState.Done && !Flag("_installing"), "the download ends", AllJobs);
+            Assert.AreEqual(InstallState.None, Get(() => Job("Alpha").Install), "the app isn't put back");
+            Assert.IsFalse(File.Exists(InstallLog) && File.ReadAllText(InstallLog).Contains("alpha"));
+            Do(() => Invoke("CloseDetail"));
+        }
+
+        [TestMethod]
+        public void Deleting_a_file_removes_every_row_of_it()
+        {
+            Open("NavDownloads");
+            Do(() => Invoke("EnqueueDownload", App("Beta"), null, "latest", false));
+            Until(() => Jobs.Count(j => j.App.Name == "Beta" && j.State == JobState.Done) == 1, "Beta is downloaded", AllJobs);
+            Do(() => Invoke("EnqueueDownload", App("Beta"), null, "latest", false));
+            Until(() => Jobs.Count(j => j.App.Name == "Beta" && j.State == JobState.Done) == 2, "and downloaded again", AllJobs);
+            var rows = Get(() => Jobs.Where(j => j.App.Name == "Beta").ToList());
+            Assert.AreEqual(rows[0].OutputPath, rows[1].OutputPath, "the same file");
+            Assert.IsTrue(Get(() => rows[1].OfferInstall));
+
+            Do(() => Invoke("JobDelete_Click", new Button { Tag = rows[0] }, null));
+            Assert.IsFalse(File.Exists(rows[0].OutputPath));
+            Assert.IsFalse(Get(() => Jobs.Any(j => j.App.Name == "Beta")), "no row offers to install a file that is gone");
+        }
+
+        [TestMethod]
         public void A_downloaded_file_is_deleted_not_hidden()
         {
             var file = Path.Combine(Downloads, "com.example.beta_99000000102_9.9.ipa");
