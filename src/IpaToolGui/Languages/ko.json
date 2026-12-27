@@ -178,6 +178,7 @@
   "job_waiting": "차례를 기다리는 중...",
   "job_waiting_signin": "{0}에 다시 로그인할 때까지 기다리는 중입니다.",
   "job_account_gone": "{0}은(는) 더 이상 이 컴퓨터에 로그인되어 있지 않습니다. 다시 시도하면 현재 사용 중인 Apple ID를 사용합니다.",
+  "job_default_replaced": "잘못된 Apple ID를 쓰기 전에 중지했습니다. 터미널이 {0}이(가) 쓰던 폴더에 {1}(으)로 로그인했습니다. {0}(으)로 다운로드하려면 앱에서 다시 로그인하세요.",
   "job_connecting": "App Store에 연결 중...",
   "job_connecting_license": "App Store에 연결 중(라이선스 확인)...",
   "job_progress": "다운로드 중 {0}%",
