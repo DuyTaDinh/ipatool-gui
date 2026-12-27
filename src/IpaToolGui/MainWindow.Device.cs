@@ -712,6 +712,7 @@ namespace IpaToolGui
                     job.StatusText = Loc.T("job_install_cancelled");
                     JobEnded(job);
                 }
+                if (pending.Count > 0) SaveQueueSoon(); // the saved queue mustn't install it after a restart either
                 ShowToast(Loc.F(pending.Count > 0 ? "toast_uninstalled_pending" : "toast_uninstalled", app.DisplayName, device.Kind), ToastKind.Success);
             }
             else if (!r.Cancelled) ShowToast(Loc.F("toast_uninstall_failed", app.DisplayName, Loc.F(r.ErrorKey, device.Kind)), ToastKind.Error);
