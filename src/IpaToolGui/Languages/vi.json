@@ -163,6 +163,7 @@
   "job_waiting": "Đang chờ tới lượt...",
   "job_waiting_signin": "Đang chờ bạn đăng nhập lại {0}.",
   "job_account_gone": "{0} không còn đăng nhập trên máy này. Thử lại sẽ dùng Apple ID bạn đang chọn.",
+  "job_default_replaced": "Đã dừng để không dùng nhầm Apple ID: một terminal đã đăng nhập {1} vào thư mục mà {0} đang dùng. Hãy đăng nhập lại {0} trong app để tải bằng Apple ID đó.",
   "job_connecting": "Đang kết nối App Store...",
   "job_connecting_license": "Đang kết nối App Store (kiểm tra license)...",
   "job_progress": "Đang tải {0}%",

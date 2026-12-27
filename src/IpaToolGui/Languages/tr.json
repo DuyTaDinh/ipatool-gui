@@ -163,6 +163,7 @@
   "job_waiting": "Sırası bekleniyor...",
   "job_waiting_signin": "{0} için yeniden giriş yapmanız bekleniyor.",
   "job_account_gone": "{0} artık bu bilgisayarda oturum açmış değil. Yeniden dene, şu anda kullandığınız Apple ID ile çalışır.",
+  "job_default_replaced": "Yanlış Apple ID kullanılmadan durduruldu: bir terminal, {0} hesabının kullandığı klasörde {1} ile oturum açtı. {0} ile indirmek için uygulamada yeniden giriş yapın.",
   "job_connecting": "App Store'a bağlanılıyor...",
   "job_connecting_license": "App Store'a bağlanılıyor (lisans denetleniyor)...",
   "job_progress": "İndiriliyor %{0}",

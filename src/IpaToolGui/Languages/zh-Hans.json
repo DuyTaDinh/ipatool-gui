@@ -163,6 +163,7 @@
   "job_waiting": "等待中...",
   "job_waiting_signin": "等待你重新登录 {0}。",
   "job_account_gone": "{0} 已不在此电脑上登录。重试将使用你当前的 Apple ID。",
+  "job_default_replaced": "已停止，以免使用错误的 Apple ID：终端已在 {0} 使用的文件夹中登录了 {1}。请在应用中重新登录 {0} 后再用它下载。",
   "job_connecting": "正在连接 App Store...",
   "job_connecting_license": "正在连接 App Store（检查许可）...",
   "job_progress": "正在下载 {0}%",
