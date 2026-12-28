@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 - **Several Apple IDs**: click your name in the sidebar to switch, add one or sign one out. The session you already have is kept as the first one. Each Apple ID has its own session, passphrase, favorites, owned apps and store country. A download runs with the Apple ID it was started with, also after switching.
 - **Install over Wi-Fi**: connect an iPhone or iPad with the cable once and tick **Also use it over Wi-Fi**. After that the app finds it on your network, shows how much of an app has been copied, and lets waiting apps go on when the device is back after a break. The cable still works, and wins when it is plugged in.
+- **`ipatool-gui` command** for terminals and AI agents, next to ipatool on the PATH: `run` uses the session of any Apple ID without a passphrase, and `devices` and `install` put an IPA on a device connected with a cable. See section 11 of the install guide.
+- **Unfinished downloads survive a restart**: the next start offers to continue them, with the Apple ID they were started with and, when it is connected, on the device they were meant for.
+- A download that waits for a sign-in has a **Sign in again** button for its Apple ID.
 - **Use another Apple ID** on a download that failed because of the country or a missing license, or because the iPhone refused the signature.
 - When a session ends, the app keeps showing your name and apps, and its waiting downloads go on after you sign in again instead of failing one by one.
 - **Update all** is also on the **iPhone** page.
@@ -17,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - The app can be used with the keyboard alone, and with a screen reader: a ring shows where you are, and everything has a name.
 
 ### Changed
+- While a device on Wi-Fi is away, the iPhone page says so calmly after a short search instead of showing a bar that never ends: when it looks again, when the device was last seen, what helps, and which apps wait for it. A device that is on the network but refuses to connect is told apart. **Use the cable only** became a small **Stop using Wi-Fi…** link that asks first.
 - All texts have enough contrast to be read easily (WCAG AA) in both themes. The blue is slightly darker.
 - The main button of an app says **Install** or **Update**, which leaves more room for the app's name. The device is in its tooltip.
 - Searching, app details and the list of older versions show that they are loading. A list that failed can be tried again on the spot.

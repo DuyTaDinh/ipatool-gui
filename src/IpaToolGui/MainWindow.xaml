@@ -322,6 +322,8 @@
                                 <TextBlock Text="{l:Tr card_install_short}" />
                             </StackPanel>
                         </Button>
+                        <Button Style="{StaticResource PrimaryButton}" Content="{l:Tr account_sign_in_again}" Tag="{Binding}" Click="JobSignIn_Click" Margin="0,0,8,0"
+                                AutomationProperties.Name="{l:Tr account_sign_in_again}" Visibility="{Binding OfferSignIn, Converter={StaticResource BoolVis}}" />
                         <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr job_other_account}" Tag="{Binding}" Click="JobOther_Click" Margin="0,0,8,0"
                                 ToolTip="{l:Tr job_other_account_tooltip}" Visibility="{Binding OfferOtherAccount, Converter={StaticResource BoolVis}}" />
                         <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr job_retry}" Tag="{Binding}" Click="JobRetry_Click"
@@ -824,19 +826,26 @@
                 <Border x:Name="DeviceGuide" Grid.Row="3" Style="{StaticResource Card}" Margin="0,20,0,0" Padding="28,30">
                     <StackPanel HorizontalAlignment="Center" MaxWidth="520">
                         <Border Width="76" Height="76" CornerRadius="38" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center">
-                            <TextBlock Style="{StaticResource Icon}" Text="&#xE8EA;" FontSize="30" Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="DeviceGuideIcon" Style="{StaticResource Icon}" Text="&#xE8EA;" FontSize="30" Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Center" />
                         </Border>
                         <TextBlock x:Name="DeviceGuideTitle" FontSize="17" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,16,0,6" />
                         <TextBlock x:Name="DeviceGuideText" Foreground="{DynamicResource SubtleTextBrush}" TextAlignment="Center" TextWrapping="Wrap" LineHeight="20" />
                         <TextBox x:Name="DeviceGuideDetail" Style="{StaticResource SelectableText}" Foreground="{DynamicResource SubtleTextBrush}" FontSize="12"
                                  TextAlignment="Center" Margin="0,8,0,0" Visibility="Collapsed" />
+                        <TextBlock x:Name="DeviceGuideTips" Foreground="{DynamicResource SubtleTextBrush}" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed" />
                         <ProgressBar x:Name="DeviceSearching" Style="{StaticResource ThinProgress}" IsIndeterminate="True" Width="220" Margin="0,18,0,0" Visibility="Collapsed" />
+                        <Border x:Name="DeviceAwaiting" Style="{StaticResource InfoBanner}" Margin="0,16,0,0" HorizontalAlignment="Center" Visibility="Collapsed">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="{l:Tr dev_away_view}" Click="DeviceAwaitingView_Click" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                <TextBlock x:Name="DeviceAwaitingText" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            </DockPanel>
+                        </Border>
                         <ProgressBar x:Name="DeviceToolsProgress" Style="{StaticResource ThinProgress}" Margin="0,18,0,0" Visibility="Collapsed" />
                         <WrapPanel HorizontalAlignment="Center" Margin="0,18,0,0">
                             <Button x:Name="DeviceStoreButton" Style="{StaticResource PrimaryButton}" Content="{l:Tr dev_nodriver_button}" Click="DeviceStore_Click" Margin="4,0" />
                             <Button x:Name="DeviceToolsButton" Style="{StaticResource PrimaryButton}" Content="{l:Tr dev_tools_button}" Click="DeviceTools_Click" Margin="4,0" />
                             <Button x:Name="DeviceRetry" Style="{StaticResource SecondaryButton}" Content="{l:Tr dev_refresh}" Click="DeviceRefresh_Click" Margin="4,0" />
-                            <Button x:Name="DeviceWifiStop" Style="{StaticResource SecondaryButton}" Content="{l:Tr dev_search_stop}" Click="DeviceWifiStop_Click" Margin="4,0" Visibility="Collapsed" />
+                            <Button x:Name="DeviceWifiStop" Style="{StaticResource GhostButton}" Content="{l:Tr dev_search_stop}" Click="DeviceWifiStop_Click" Margin="4,0" Visibility="Collapsed" />
                         </WrapPanel>
                     </StackPanel>
                 </Border>
@@ -937,14 +946,25 @@
                         </Button>
                     </StackPanel>
                 </Grid>
-                <Border x:Name="BatchBanner" Grid.Row="1" Style="{StaticResource InfoBanner}" Margin="0,16,0,0" Visibility="Collapsed">
-                    <DockPanel>
-                        <Button x:Name="BatchClose" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" ToolTip="{l:Tr batch_close}"
-                                AutomationProperties.Name="{l:Tr batch_close}" Click="BatchClose_Click" Margin="6,0,0,0" />
-                        <Button x:Name="BatchRetry" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" MinHeight="34" Margin="12,0,0,0" Click="BatchRetry_Click" />
-                        <TextBlock x:Name="BatchText" VerticalAlignment="Center" TextWrapping="Wrap" />
-                    </DockPanel>
-                </Border>
+                <StackPanel Grid.Row="1">
+                    <Border x:Name="RestoreBanner" Style="{StaticResource InfoBanner}" Margin="0,16,0,0" Visibility="Collapsed">
+                        <DockPanel>
+                            <Button x:Name="RestoreDiscard" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" MinHeight="34" Margin="8,0,0,0"
+                                    Content="{l:Tr queue_restore_discard}" Click="RestoreDiscard_Click" />
+                            <Button x:Name="RestoreContinue" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" MinHeight="34" Margin="12,0,0,0"
+                                    Content="{l:Tr queue_restore_continue}" Click="RestoreContinue_Click" />
+                            <TextBlock x:Name="RestoreText" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Border>
+                    <Border x:Name="BatchBanner" Style="{StaticResource InfoBanner}" Margin="0,16,0,0" Visibility="Collapsed">
+                        <DockPanel>
+                            <Button x:Name="BatchClose" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" ToolTip="{l:Tr batch_close}"
+                                    AutomationProperties.Name="{l:Tr batch_close}" Click="BatchClose_Click" Margin="6,0,0,0" />
+                            <Button x:Name="BatchRetry" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" MinHeight="34" Margin="12,0,0,0" Click="BatchRetry_Click" />
+                            <TextBlock x:Name="BatchText" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
                 <Grid Grid.Row="2" Margin="0,20,0,0">
                     <ScrollViewer VerticalScrollBarVisibility="Visible" Margin="0,0,-14,0">
                         <ItemsControl x:Name="DownloadList" ItemTemplate="{StaticResource DownloadTemplate}" Margin="0,0,6,20" />

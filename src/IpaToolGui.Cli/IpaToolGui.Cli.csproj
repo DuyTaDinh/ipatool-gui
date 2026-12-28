@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The `ipatool-gui` command: a few KB that load IpaToolGui.exe. Carried inside IpaToolGui.exe (see Services/CliCommand.cs). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>ipatool-gui</AssemblyName>
+    <RootNamespace>IpaToolGui.Cli</RootNamespace>
+
+    <Product>IPA Tool GUI</Product>
+    <Description>Command line of IPA Tool GUI</Description>
+    <Copyright>MIT</Copyright>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+  </PropertyGroup>
+
+</Project>

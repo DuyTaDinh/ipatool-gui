@@ -181,17 +181,29 @@ App Store 的 IPA 只能在 **登录了下载所用 Apple ID** 的设备上使�
 
 ## 11. 在 ipatool 命令行中使用同一会话
 
-在 Windows 上，ipatool 使用 *keychain passphrase（密码短语）* 加密会话。应用会随机生成一个，并用 Windows DPAPI 保护。使用多个 Apple ID 时，无论应用当前使用哪一个，命令行始终使用第一个：只有该会话位于 `%USERPROFILE%\.ipatool`。
+**设置 → 添加到开始菜单和 PATH** 会把两个命令加入用户 PATH：`ipatool-gui` 和 `ipatool`。开启后请打开新的终端，或重新启动代理。
 
-- **在命令行中使用应用的会话：** **设置 → 复制密码短语**，然后：
+- **`ipatool-gui`**（最简单，也适合 AI 代理）：使用应用中任意已登录 Apple ID 的会话运行 ipatool，无需密码短语；还能把 IPA 安装到用数据线连接的 iPhone 或 iPad。
 
   ```powershell
-  & "$env:LOCALAPPDATA\IpaToolGui\bin\ipatool.exe" search "wikipedia" --keychain-passphrase "<passphrase>"
+  ipatool-gui accounts
+  ipatool-gui run -- search "wikipedia" --limit 5 --format json
+  ipatool-gui run --account me@example.com -- download -i 284882215 -o . --format json
+  ipatool-gui devices
+  ipatool-gui install "$env:USERPROFILE\Downloads\IPA\app.ipa"
   ```
 
-  开启 **设置 → 添加到开始菜单和 PATH** 后，新开的终端可直接运行 `ipatool search "wikipedia" --keychain-passphrase "<passphrase>"`。
+  除非指定 `--account`，`run` 使用应用当前使用的 Apple ID；`--` 之后的内容全部交给 ipatool。请在应用中登录和退出：`run` 会拒绝 `auth login` 和 `auth revoke`。`accounts`、`devices` 和 `install` 支持 `--json`，输出便于程序读取；`ipatool-gui help` 列出全部命令。通过 Wi-Fi 安装目前只能在应用中进行。如果移动了 `IpaToolGui.exe`，请打开它一次，让 `ipatool-gui` 重新找到它。
 
-- **让 AI 代理使用：** 开启 **添加到开始菜单和 PATH**，在应用中登录一次（代理就无需处理双重认证），重新启动代理，再把密码短语交给它。密码短语可以解锁你的 Apple ID 会话，只交给你信任的代理。ipatool 更新时会替换同一文件夹中的 exe，因此更新后 PATH 仍然有效。
+- **让 AI 代理使用：** 开启该选项，在应用中登录一次（代理就无需处理双重认证），重新启动代理，并让它使用 `ipatool-gui`（`ipatool-gui help` 会说明各命令）。代理不需要密码短语，但它可以用你的 Apple ID 下载并安装到你的设备，所以只让你信任的代理使用。
+
+- **直接使用 `ipatool`：** 在 Windows 上，ipatool 使用 *keychain passphrase（密码短语）* 加密会话。应用会随机生成一个，并用 Windows DPAPI 保护。无论应用当前使用哪个 Apple ID，直接运行的 `ipatool` 始终使用第一个：只有该会话位于 `%USERPROFILE%\.ipatool`。**设置 → 复制密码短语**，然后：
+
+  ```powershell
+  ipatool search "wikipedia" --keychain-passphrase "<passphrase>"
+  ```
+
+  未开启 PATH 选项时：`& "$env:LOCALAPPDATA\IpaToolGui\bin\ipatool.exe" ...`。密码短语可以解锁你的 Apple ID 会话，只交给你信任的代理。ipatool 更新时会替换同一文件夹中的 exe，因此更新后 PATH 仍然有效。
 
 - **你以前用自己的密码短语在命令行中登录过：** **设置 → 使用其他密码短语...**，输入后点击 **保存并检查**。
 
@@ -227,7 +239,8 @@ App Store 的 IPA 只能在 **登录了下载所用 Apple ID** 的设备上使�
 | “驱动器空间不足” | 保存过程中，下载约需 App 大小的 1.5 倍空间 | 清理磁盘空间，或更改 **设置 → IPA 下载文件夹** |
 | “Apple 的 USB 驱动未运行” | 未安装 Apple 设备 / iTunes，或从未打开过 | 安装 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k)，打开一次，然后点击 **重新检查** |
 | 已连接 iPhone，但页面仍显示“连接你的 iPhone 或 iPad” | 仅充电线缆、使用了集线器，或 iPhone 已锁定 | 换一根线直接连接电脑，并解锁 iPhone |
-| 一直显示“正在通过 Wi-Fi 查找 …” | 设备处于睡眠状态或在其他网络中，或者网络不允许设备互相访问（访客网络、公司网络、VPN） | 解锁设备，检查其 Wi-Fi，然后点击 **重新检查**。也可以连接数据线：如果 Wi-Fi 设置被关闭，这样也会重新开启 |
+| “… 目前不在此网络中” | 设备处于睡眠状态或在其他网络中，或者网络不允许设备互相访问（访客网络、公司网络、VPN）。应用会每 30 秒自动重新查找 | 解锁设备，检查其 Wi-Fi，然后点击 **重新检查**。或者插上数据线：如果有其他程序关闭了该设置，这也会重新开启它。卡片下方的 **停止使用 Wi-Fi…** 会彻底关闭它 |
+| “… 在网络中，但拒绝连接” | 设备已锁定，或不再信任此电脑 | 解锁设备。如果仍被拒绝，请用数据线连接一次并点击 **信任** |
 | “你的 iPhone 拒绝了该 App 的签名” | iPhone 登录的 Apple ID 与下载 IPA 的不同，或文件被修改过 | 点击 **使用其他 Apple ID** 并选择 iPhone 所用的 Apple ID，或在 iPhone 的 App Store 中登录下载所用的 Apple ID |
 | “此版本的 App 需要比你的 iPhone 更新的系统” | IPA 要求更高版本的 iOS | **历史版本** → 选择更早的版本 |
 | “iPhone 上的 App Store 正在安装或更新此 App” | iPhone 正在自行更新同一个 App | 等待完成，或在 iPhone 上取消，然后重新安装 |

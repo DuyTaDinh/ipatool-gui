@@ -295,6 +295,12 @@ namespace IpaToolGui.Models
         /// <summary>A device refused the signature: it isn't signed in with the Apple ID that downloaded the file.</summary>
         public bool Refused { get; set; }
 
+        private bool _needsSignIn;
+        /// <summary>Waits until its Apple ID is signed in again: the row offers that sign-in.</summary>
+        public bool NeedsSignIn { get => _needsSignIn; set { Set(ref _needsSignIn, value); Raise(nameof(OfferSignIn)); } }
+        /// <summary>Also checks the state: a job cancelled while it waited doesn't wait any more.</summary>
+        public bool OfferSignIn => NeedsSignIn && State == JobState.Queued;
+
         private string _deviceKind;
         /// <summary>"iPhone" / "iPad" while a device is ready, null otherwise.</summary>
         public string DeviceKind { get => _deviceKind; set { Set(ref _deviceKind, value); RaiseState(); } }
@@ -306,7 +312,7 @@ namespace IpaToolGui.Models
         private void RaiseState()
         {
             foreach (var name in new[] { nameof(StateLabel), nameof(Tone), nameof(CanCancel), nameof(CanRetry), nameof(CanOpen), nameof(CanRemove), nameof(CanDelete), nameof(CanHide),
-                                         nameof(ShowProgress), nameof(OfferInstall), nameof(InstallName), nameof(OfferOtherAccount), nameof(ShortState) }) Raise(name);
+                                         nameof(ShowProgress), nameof(OfferInstall), nameof(InstallName), nameof(OfferOtherAccount), nameof(OfferSignIn), nameof(ShortState) }) Raise(name);
         }
 
         /// <summary>Also between the end of the download and joining the install queue, or the job would count as ended there.</summary>

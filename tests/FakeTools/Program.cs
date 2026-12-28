@@ -168,6 +168,17 @@ internal static class Program
 
     private static int IpaTool(string[] args)
     {
+        // Like the real one (cobra): the global flags may come before the command.
+        var lead = new List<string>();
+        var k = 0;
+        while (k < args.Length && args[k].StartsWith("-") && args[k] != "--")
+        {
+            lead.Add(args[k]);
+            if ((args[k] == "--keychain-passphrase" || args[k] == "--format") && k + 1 < args.Length) lead.Add(args[++k]);
+            k++;
+        }
+        if (k > 0 && k < args.Length) args = args.Skip(k).Concat(lead).ToArray();
+
         var session = args.Length == 0 || args[0].StartsWith("-") ? null : Session();
         string me = null;
         if (session != null)

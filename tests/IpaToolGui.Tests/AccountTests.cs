@@ -422,12 +422,30 @@ namespace IpaToolGui.Tests
                 Until(() => two.Expired && JobOf("zeta").State == JobState.Done, "Zeta is downloaded although Theta has to wait", States);
                 Assert.AreEqual(JobState.Queued, Get(() => JobOf("theta").State));
                 Assert.IsTrue(Get(() => (bool)typeof(MainWindow).GetProperty("_loggedIn", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(Window)));
+                Assert.IsTrue(Get(() => JobOf("theta").OfferSignIn), "its row offers the sign-in");
+                Assert.IsFalse(Get(() => JobOf("zeta").OfferSignIn));
             }
-            Do(() => Invoke("ShowLogin", two, false));
+            // From the row: the sign-in is for the Apple ID of that download, not the one in use.
+            Do(() => Invoke("JobSignIn_Click", new Button { Tag = JobOf("theta") }, null));
+            Assert.AreEqual(Two, Get(() => Named<TextBox>("LoginEmail").Text));
             Do(() => Named<PasswordBox>("LoginPassword").Password = "right");
             Click("LoginSubmit");
             Until(() => JobOf("theta").State == JobState.Done, "Theta goes on", States);
+            Assert.IsFalse(Get(() => JobOf("theta").OfferSignIn));
             Assert.AreEqual(Demo, Text("AccountEmail"), "the Apple ID in use is still the same");
+        }
+
+        [TestMethod]
+        public void The_command_line_uses_the_session_of_the_Apple_ID_it_is_given()
+        {
+            var two = SignIn(Two);
+            Use(Demo);
+            File.Delete(CommandLog);
+            // A command the window doesn't run by itself meanwhile.
+            Assert.AreEqual(0, CliTests.Cli("run", "--account", Two.ToUpperInvariant(), "--", "list-versions", "-i", "99000000102").Code);
+            Assert.AreEqual(0, CliTests.Cli("run", "--", "list-versions", "-i", "99000000102").Code, "the one in use");
+            CollectionAssert.AreEqual(new[] { two.Id, "home" }, LogOf("list-versions"), "each in its own folder, with its own key");
+            Assert.AreEqual(Demo, Text("AccountEmail"), "the window still uses the same one");
         }
 
         [TestMethod]
@@ -494,6 +512,7 @@ namespace IpaToolGui.Tests
                 Until(() => Store.Find(Two).Expired && JobOf("signed").State == JobState.Queued, "it waits for the other one", States);
                 Do(() => Invoke("LoginClose_Click", null, null));
                 Do(() => Invoke("JobCancel_Click", new Button { Tag = JobOf("signed") }, null));
+                Assert.IsFalse(Get(() => JobOf("signed").OfferSignIn), "a cancelled download doesn't wait for a sign-in");
             }
             Open("NavSettings");
             Open("NavDownloads");

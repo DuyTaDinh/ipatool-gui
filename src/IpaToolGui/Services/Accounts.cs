@@ -107,7 +107,8 @@ namespace IpaToolGui.Services
         public Account Active => _data.Accounts.FirstOrDefault(a => a.Id == _data.Active) ?? _data.Accounts.FirstOrDefault();
         public Account Default => _data.Accounts.FirstOrDefault(a => a.IsDefault);
 
-        public static AccountStore Load()
+        /// <param name="readOnly">For the command line, which runs next to the window: a file it can't read is left alone.</param>
+        public static AccountStore Load(bool readOnly = false)
         {
             var path = AppPaths.AccountsFile;
             if (!File.Exists(path)) return new AccountStore(new FileData());
@@ -120,6 +121,10 @@ namespace IpaToolGui.Services
                     .GroupBy(a => a.Id).Select(g => g.First())
                     .GroupBy(a => FavoritesStore.Key(a.Email)).Select(g => g.First()).ToList();
                 return new AccountStore(data);
+            }
+            catch (Exception ex) when (readOnly)
+            {
+                return new AccountStore(new FileData()) { LoadError = ex.Message };
             }
             catch (Exception ex)
             {

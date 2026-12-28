@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
 using IpaToolGui.Models;
 using IpaToolGui.Services;
 
@@ -115,7 +116,7 @@ namespace IpaToolGui
                 if (problem == null)
                 {
                     _wifiCheckedOn = cable.Connection;
-                    PreferOnWifi(_settings.WifiDevices.Find(d => d.Udid == device.Udid) ?? new WifiDevice { Udid = device.Udid, Name = device.Name, Kind = device.Kind });
+                    PreferOnWifi(_settings.WifiDevices.Find(d => d.Udid == device.Udid) ?? new WifiDevice { Udid = device.Udid, Name = device.Name, Kind = device.Kind, LastSeen = DateTime.UtcNow });
                     ShowToast(Loc.T("dev_wifi_on"), ToastKind.Success);
                 }
                 else
@@ -131,7 +132,99 @@ namespace IpaToolGui
             }
         }
 
-        private void DeviceWifiStop_Click(object sender, RoutedEventArgs e) => ForgetWifi(_settings.WifiDevices.Select(d => d.Udid).ToArray());
+        /// <summary>Not undone without the cable, so it asks first; it is a small link, not one of the card's buttons.</summary>
+        private void DeviceWifiStop_Click(object sender, RoutedEventArgs e)
+        {
+            if (_settings.WifiDevices.Count == 0) return;
+            if (!Ask(Loc.F("dev_search_stop_confirm", WifiNames()), Loc.T("dev_search_stop_action"))) return;
+            ForgetWifi(_settings.WifiDevices.Select(d => d.Udid).ToArray());
+        }
+
+        // ------------------------------------------------------------------ the card while a device is looked for
+
+        /// <summary>How long the card says "Looking for" with a moving bar. After that it says the device isn't here, calmly.</summary>
+        internal static TimeSpan SearchPatience { get; set; } = TimeSpan.FromSeconds(20);
+        private DateTime? _searchSince;
+        private DispatcherTimer _searchTimer;
+
+        private string WifiNames() => string.Join(", ", _settings.WifiDevices.Select(d => string.IsNullOrWhiteSpace(d.Name) ? d.Kind : d.Name));
+
+        /// <summary>
+        /// Looking (a moving bar, for a short while), away (when it looks again, and what helps), or refusing (it answered but
+        /// wouldn't connect). Apps that wait for it are counted. Runs every second while it is shown, for the countdown.
+        /// </summary>
+        private void UpdateSearchCard()
+        {
+            var now = DateTime.UtcNow;
+            if (_searchSince == null) _searchSince = now;
+            if (_searchTimer == null)
+            {
+                _searchTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+                _searchTimer.Tick += (s, e) =>
+                {
+                    if (_searchSince == null || _closing) _searchTimer.Stop();
+                    else UpdateSearchCard();
+                };
+            }
+            _searchTimer.Start();
+
+            var names = WifiNames();
+            var kind = _settings.WifiDevices.Select(d => d.Kind).FirstOrDefault(k => !string.IsNullOrEmpty(k)) ?? "iPhone";
+            var links = _settings.WifiDevices.Select(d => LinkOf(d.Udid)).Where(l => l != null).ToList();
+            var looking = links.Count == 0 || now - _searchSince.Value < SearchPatience;
+            var refused = !looking && links.Any(l => l.Refused);
+
+            DeviceSearching.Visibility = looking ? Visibility.Visible : Visibility.Collapsed;
+            DeviceGuideTips.Visibility = !looking && !refused ? Visibility.Visible : Visibility.Collapsed;
+            if (looking)
+            {
+                DeviceGuideIcon.Text = "\uE701"; // Wi-Fi
+                DeviceGuideTitle.Text = Loc.F("dev_search_title", names);
+                var seen = _settings.WifiDevices.Select(d => d.LastSeen).Where(t => t != null).DefaultIfEmpty().Max();
+                DeviceGuideText.Text = seen == null ? Loc.T("dev_search_text") : Loc.F("dev_search_last", LastSeenText(seen.Value));
+            }
+            else if (refused)
+            {
+                DeviceGuideIcon.Text = "\uE72E"; // lock
+                DeviceGuideTitle.Text = Loc.F("dev_refused_title", names);
+                DeviceGuideText.Text = Loc.F("dev_refused_text", kind);
+            }
+            else
+            {
+                DeviceGuideIcon.Text = "\uE8EA";
+                DeviceGuideTitle.Text = Loc.F("dev_away_title", names);
+                var next = links.Select(l => l.NextTry).Where(t => t != null).DefaultIfEmpty().Min();
+                var seconds = next == null ? 0 : (int)Math.Ceiling((next.Value - now).TotalSeconds);
+                DeviceGuideText.Text = seconds > 0 ? Loc.F("dev_away_next", seconds) : Loc.T("dev_away_checking");
+                DeviceGuideTips.Text = Loc.T("dev_search_text");
+            }
+
+            var waiting = _jobs.Count(j => j.Target != null && UsesWifi(j.Target.Udid) && IsPaused(j));
+            DeviceAwaiting.Visibility = waiting > 0 ? Visibility.Visible : Visibility.Collapsed;
+            DeviceAwaitingText.Text = Loc.F("dev_away_waiting", waiting);
+        }
+
+        private DateTime _lastSeenSaved;
+
+        /// <summary>When a device on Wi-Fi was here last, for the card that looks for it. Written to disk at most once a minute.</summary>
+        private void NoteSeen(string udid)
+        {
+            var saved = _settings.WifiDevices.Find(d => d.Udid == udid);
+            if (saved == null) return;
+            saved.LastSeen = DateTime.UtcNow;
+            if (DateTime.UtcNow - _lastSeenSaved < TimeSpan.FromMinutes(1)) return;
+            _lastSeenSaved = DateTime.UtcNow;
+            _settings.Save();
+        }
+
+        /// <summary>"14:05" today, a date before that, in the app's language.</summary>
+        private static string LastSeenText(DateTime utc)
+        {
+            var local = utc.ToLocalTime();
+            return local.ToString(local.Date == DateTime.Today ? "t" : "g", Loc.Instance.Culture);
+        }
+
+        private void DeviceAwaitingView_Click(object sender, RoutedEventArgs e) => NavDownloads.IsChecked = true;
 
         /// <summary>Back to the cable only. The setting on the device stays: iTunes or another program may be using it.</summary>
         private void ForgetWifi(params string[] udids)

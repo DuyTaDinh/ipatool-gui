@@ -281,6 +281,9 @@ namespace IpaToolGui
 
             if (ready)
             {
+                _searchSince = null; // the next time it goes away, the card starts with "Looking for" again
+                DeviceSearching.Visibility = DeviceGuideTips.Visibility = DeviceAwaiting.Visibility = Visibility.Collapsed;
+                NoteSeen(_device.Udid);
                 DeviceName.Text = string.IsNullOrWhiteSpace(_device.Name) ? _device.Kind : _device.Name;
                 DeviceLink.Text = _deviceOnUsb ? "USB" : "Wi-Fi";
                 if (!_wifiBusy)
@@ -313,17 +316,16 @@ namespace IpaToolGui
                 default: key = "dev_none"; break;
             }
             var searching = _deviceStatus == DeviceStatus.NoDevice && _settings.WifiDevices.Count > 0;
-            if (searching)
-            {
-                DeviceGuideTitle.Text = Loc.F("dev_search_title", string.Join(", ", _settings.WifiDevices.Select(d => string.IsNullOrWhiteSpace(d.Name) ? d.Kind : d.Name)));
-                Bind(DeviceGuideText, "dev_search_text");
-            }
+            if (searching) UpdateSearchCard();
             else
             {
+                _searchSince = null;
+                DeviceGuideIcon.Text = "\uE8EA";
                 Bind(DeviceGuideTitle, key + "_title");
                 Bind(DeviceGuideText, _deviceStatus == DeviceStatus.Error && !_deviceOnUsb ? "dev_error_wifi_text" : key + "_text");
+                DeviceSearching.Visibility = DeviceGuideTips.Visibility = DeviceAwaiting.Visibility = Visibility.Collapsed;
             }
-            DeviceSearching.Visibility = DeviceWifiStop.Visibility = searching ? Visibility.Visible : Visibility.Collapsed;
+            DeviceWifiStop.Visibility = searching ? Visibility.Visible : Visibility.Collapsed;
             DeviceGuideDetail.Text = _deviceDetail ?? "";
             DeviceGuideDetail.Visibility = _deviceStatus == DeviceStatus.Error && !string.IsNullOrEmpty(_deviceDetail) ? Visibility.Visible : Visibility.Collapsed;
             DeviceStoreButton.Visibility = _deviceStatus == DeviceStatus.NoDriver ? Visibility.Visible : Visibility.Collapsed;
@@ -358,6 +360,7 @@ namespace IpaToolGui
 
         private async void DeviceRefresh_Click(object sender, RoutedEventArgs e)
         {
+            if (_searchSince != null) _searchSince = DateTime.UtcNow; // looking again, on purpose: the card says so
             DeviceRefresh.IsEnabled = DeviceRetry.IsEnabled = false;
             try { await PollDeviceAsync(Poll.User); }
             finally { DeviceRefresh.IsEnabled = DeviceRetry.IsEnabled = true; }
@@ -709,6 +712,7 @@ namespace IpaToolGui
                     job.StatusText = Loc.T("job_install_cancelled");
                     JobEnded(job);
                 }
+                if (pending.Count > 0) SaveQueueSoon(); // the saved queue mustn't install it after a restart either
                 ShowToast(Loc.F(pending.Count > 0 ? "toast_uninstalled_pending" : "toast_uninstalled", app.DisplayName, device.Kind), ToastKind.Success);
             }
             else if (!r.Cancelled) ShowToast(Loc.F("toast_uninstall_failed", app.DisplayName, Loc.F(r.ErrorKey, device.Kind)), ToastKind.Error);

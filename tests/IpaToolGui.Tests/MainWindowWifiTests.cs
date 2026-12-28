@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Windows;
 using System.Windows.Controls;
 using IpaToolGui.Models;
 using IpaToolGui.Services;
@@ -117,6 +118,66 @@ namespace IpaToolGui.Tests
                 Click("BatchRetry");
                 Until(() => Jobs.All(j => j.Install == InstallState.Done), "the interrupted one works the second time", AllJobs);
                 Assert.IsTrue(Installed().All(l => l.EndsWith(" wifi")));
+            }
+        }
+
+        [TestMethod]
+        public void Wifi_card_says_calmly_that_the_phone_is_away_and_when_it_looks_again()
+        {
+            var patience = MainWindow.SearchPatience;
+            string Card() => Named<TextBlock>("DeviceGuideTitle").Text + " / " + Named<TextBlock>("DeviceGuideText").Text;
+            bool Shown(string name) => Named<FrameworkElement>(name).Visibility == Visibility.Visible;
+            using (var wifi = new OnWifi())
+            {
+                PullTheCable();
+                OnTheCard("Wi-Fi");
+                using (new Hold("hold-copy"))
+                {
+                    Install("Beta", "Zeta");
+                    Until(() => Jobs.Any(j => j.Install == InstallState.Running), "one is copied", AllJobs);
+                    wifi.Phone.Present = false;
+                    Until(() => Named<TextBlock>("DeviceGuideTitle").Text == "Looking for Demo’s iPhone over Wi-Fi", "it is looked for", Card);
+                }
+                // The broken installation can show its error for a moment; then the card settles on looking.
+                Until(() => Named<TextBlock>("DeviceGuideTitle").Text == "Looking for Demo’s iPhone over Wi-Fi" && Shown("DeviceSearching") &&
+                            Named<TextBlock>("DeviceGuideText").Text.StartsWith("Last seen "), "a moving bar, and when it was here", Card);
+
+                try
+                {
+                    MainWindow.SearchPatience = TimeSpan.Zero;
+                    Until(() => Named<TextBlock>("DeviceGuideTitle").Text == "Demo’s iPhone isn't on this network right now", "it says so, calmly", Card);
+                    Assert.IsFalse(Get(() => Shown("DeviceSearching")), "no bar that moves for ever");
+                    Assert.IsTrue(Get(() => Shown("DeviceGuideTips")), "what helps");
+                    Until(() => System.Text.RegularExpressions.Regex.IsMatch(Named<TextBlock>("DeviceGuideText").Text, @"^Checking again in \d+ s\. Plug it in to use it right away\.$"),
+                        "when it looks again", Card);
+                    Until(() => Shown("DeviceAwaiting") && Named<TextBlock>("DeviceAwaitingText").Text == "Apps waiting for it: 1. They install when it's back.",
+                        "the app that waits", () => Named<TextBlock>("DeviceAwaitingText").Text);
+
+                    // Not undone without the cable, so it asks first.
+                    var asked = Get(() => Questions.Count);
+                    Answer = false;
+                    Open("NavDevice");
+                    Click("DeviceWifiStop");
+                    Assert.AreEqual(asked + 1, Get(() => Questions.Count));
+                    StringAssert.StartsWith(Get(() => Questions.Last()), "Stop using Demo’s iPhone over Wi-Fi?");
+                    Assert.AreEqual(1, Saved().Count, "nothing was forgotten");
+                }
+                finally
+                {
+                    MainWindow.SearchPatience = patience;
+                    Answer = true;
+                }
+
+                wifi.Phone.Present = true;
+                Look("User");
+                Until(() => Jobs.Single(j => j.App.Name == "Zeta").Install == InstallState.Done, "the app that waited goes on", AllJobs);
+                Until(() => !Shown("DeviceAwaiting") && !Flag("_installing"), "nothing waits any more");
+
+                // Back, then away once more: the card starts with "Looking for" again, not with what it said last time.
+                OnTheCard("Wi-Fi");
+                wifi.Phone.Present = false;
+                Until(() => Named<TextBlock>("DeviceGuideTitle").Text == "Looking for Demo’s iPhone over Wi-Fi", "it is looked for again", Card);
+                StringAssert.StartsWith(Text("DeviceGuideText"), "Last seen ");
             }
         }
 

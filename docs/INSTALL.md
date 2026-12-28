@@ -181,17 +181,29 @@ To turn off automatic checks, untick **Settings → Check for and install ipatoo
 
 ## 11. Using the ipatool CLI with the same session
 
-On Windows, ipatool encrypts its session with a *keychain passphrase*. The app generates a random one and protects it with Windows DPAPI. With several Apple IDs, the CLI always uses the first one, whichever is in use in the app: only that session is in `%USERPROFILE%\.ipatool`.
+**Settings → Add to the Start menu and PATH** puts two commands on your user PATH: `ipatool-gui` and `ipatool`. Open a new terminal, or restart the agent, after turning it on.
 
-- **Use the CLI with the app's session:** **Settings → Copy passphrase**, then:
+- **`ipatool-gui`** (easiest, also for AI agents): runs ipatool with the session of any Apple ID signed in to the app, without a passphrase, and installs IPA files on an iPhone or iPad connected with a cable.
 
   ```powershell
-  & "$env:LOCALAPPDATA\IpaToolGui\bin\ipatool.exe" search "wikipedia" --keychain-passphrase "<passphrase>"
+  ipatool-gui accounts
+  ipatool-gui run -- search "wikipedia" --limit 5 --format json
+  ipatool-gui run --account me@example.com -- download -i 284882215 -o . --format json
+  ipatool-gui devices
+  ipatool-gui install "$env:USERPROFILE\Downloads\IPA\app.ipa"
   ```
 
-  With **Settings → Add to the Start menu and PATH** on, a new terminal can just run `ipatool search "wikipedia" --keychain-passphrase "<passphrase>"`.
+  `run` uses the Apple ID in use in the app unless you give `--account`; everything after `--` goes to ipatool. Sign in and out in the app: `run` refuses `auth login` and `auth revoke`. `accounts`, `devices` and `install` take `--json` for output a program can read, and `ipatool-gui help` lists everything. Installing over Wi-Fi is only in the app for now. If you move `IpaToolGui.exe`, open it once so that `ipatool-gui` finds it again.
 
-- **Let an AI agent use it:** turn on **Add to the Start menu and PATH**, sign in once in the app (the agent then never has to handle 2FA), restart the agent, and give it the passphrase. The passphrase unlocks your Apple ID session, so only give it to an agent you trust. ipatool updates replace the exe in the same folder, so PATH keeps working after an update.
+- **Let an AI agent use it:** turn on the option, sign in once in the app (the agent then never has to handle 2FA), restart the agent, and tell it to use `ipatool-gui` (`ipatool-gui help` explains the commands). It doesn't need the passphrase, but it can download with your Apple IDs and install on your device, so only let an agent you trust use it.
+
+- **Plain `ipatool`:** on Windows, ipatool encrypts its session with a *keychain passphrase*. The app generates a random one and protects it with Windows DPAPI. Plain `ipatool` always uses the first Apple ID, whichever is in use in the app: only that session is in `%USERPROFILE%\.ipatool`. **Settings → Copy passphrase**, then:
+
+  ```powershell
+  ipatool search "wikipedia" --keychain-passphrase "<passphrase>"
+  ```
+
+  Without the PATH option: `& "$env:LOCALAPPDATA\IpaToolGui\bin\ipatool.exe" ...`. The passphrase unlocks your Apple ID session, so only give it to an agent you trust. ipatool updates replace the exe in the same folder, so PATH keeps working after an update.
 
 - **You signed in with the CLI before, using your own passphrase:** **Settings → Use another passphrase...**, enter it, then **Save & check**.
 
@@ -227,7 +239,8 @@ On Windows, ipatool encrypts its session with a *keychain passphrase*. The app g
 | "Not enough space on drive" | The download needs about 1.5 times the app's size while it is being saved | Free some space, or change **Settings → IPA download folder** |
 | "Apple's USB driver isn't running" | Apple Devices / iTunes isn't installed or was never opened | Install [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k), open it once, then click **Check again** |
 | The iPhone is connected but the page still says "Connect your iPhone" | A charge-only cable, a hub, or a locked iPhone | Try another cable directly on the PC and unlock the iPhone |
-| "Looking for … over Wi-Fi" doesn't end | The device is asleep or on another network, or the network keeps devices apart (guest, company, VPN) | Unlock the device, check its Wi-Fi and click **Check again**. Or connect the cable: that also turns the setting on again if something turned it off |
+| "… isn't on this network right now" | The device is asleep or on another network, or the network keeps devices apart (guest, company, VPN). The app keeps looking every 30 seconds by itself | Unlock the device, check its Wi-Fi and click **Check again**. Or connect the cable: that also turns the setting on again if something turned it off. **Stop using Wi-Fi…** under the card turns it off for good |
+| "… is on the network but won't connect" | The device is locked, or no longer trusts this PC | Unlock it. If it still refuses, connect the cable once and tap **Trust** |
 | "Your iPhone refused the app's signature" | The iPhone is signed in with another Apple ID than the one that downloaded the IPA, or the file was changed | Click **Use another Apple ID** and pick the one of the iPhone, or sign in to the App Store on the iPhone with the Apple ID that downloaded it |
 | "This version of the app needs a newer system" | The IPA requires a newer iOS | **Older versions** → pick an earlier one |
 | "The App Store on your iPhone is already installing or updating this app" | The iPhone is updating the same app by itself | Wait until it is done, or cancel it on the iPhone, then install again |

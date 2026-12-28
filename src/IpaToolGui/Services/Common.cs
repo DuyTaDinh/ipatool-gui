@@ -24,6 +24,8 @@ namespace IpaToolGui.Services
         public static string VersionFile => Path.Combine(BinDir, "version.txt");
         public static string SettingsFile => Path.Combine(Root, "settings.json");
         public static string FavoritesFile => Path.Combine(Root, "favorites.json");
+        /// <summary>Downloads that hadn't finished when the app was closed (see <see cref="QueueStore"/>).</summary>
+        public static string QueueFile => Path.Combine(Root, "queue.json");
         /// <summary>The saved Apple IDs (see <see cref="AccountStore"/>).</summary>
         public static string AccountsFile => Path.Combine(Root, "accounts.json");
         /// <summary>One folder per Apple ID after the first, which uses <see cref="IpaToolStateDir"/>.</summary>
@@ -148,6 +150,14 @@ namespace IpaToolGui.Services
             var pass = Secrets.NewPassphrase();
             SetPassphrase(pass);
             return pass;
+        }
+
+        /// <summary>The passphrase without making one when there is none: for the command line, which must not change the settings.</summary>
+        public string ReadPassphrase()
+        {
+            if (string.IsNullOrEmpty(ProtectedPassphrase)) return null;
+            try { return Secrets.Unprotect(ProtectedPassphrase); }
+            catch (Exception ex) when (Secrets.IsUnreadable(ex)) { return null; }
         }
 
         public void SetPassphrase(string pass)

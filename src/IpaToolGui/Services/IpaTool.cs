@@ -99,7 +99,7 @@ namespace IpaToolGui.Services
         /// On Windows ipatool looks for the user's home in these two variables only. The files it shares between sessions
         /// (the emulator, Apple's libraries) are elsewhere and stay shared.
         /// </summary>
-        private static void SetHome(ProcessStartInfo psi, string home)
+        internal static void SetHome(ProcessStartInfo psi, string home)
         {
             var drive = Path.GetPathRoot(home).TrimEnd('\\');
             psi.EnvironmentVariables["HOMEDRIVE"] = drive;

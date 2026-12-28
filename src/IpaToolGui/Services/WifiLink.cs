@@ -23,6 +23,8 @@ namespace IpaToolGui.Services
         public string Kind { get; set; }
         /// <summary>Where it was last, for networks that don't pass the search on.</summary>
         public string Address { get; set; }
+        /// <summary>When the app last used it, over the cable or Wi-Fi (UTC).</summary>
+        public DateTime? LastSeen { get; set; }
     }
 
     /// <summary>How the iPhone tools reach a device that is on Wi-Fi.</summary>
@@ -85,6 +87,16 @@ namespace IpaToolGui.Services
 
         public string Address { get { lock (_lock) return _address?.ToString(); } }
 
+        private DateTime? _nextTry;
+        /// <summary>When it looks again while it searches without a connection (UTC); null while it looks, is connected or doesn't search.</summary>
+        public DateTime? NextTry { get { lock (_lock) return _searching && _device == null ? _nextTry : null; } }
+
+        /// <summary>
+        /// The last look reached the device, which wouldn't connect: it is locked, or no longer trusts this PC. Otherwise it
+        /// wasn't found, or didn't answer.
+        /// </summary>
+        public bool Refused { get; private set; }
+
         /// <summary>Whether to look for the device while it isn't connected. An existing connection stays: an installation may be using it.</summary>
         public void Search(bool on)
         {
@@ -122,9 +134,11 @@ namespace IpaToolGui.Services
             var pause = 0;
             while (!_closed)
             {
+                lock (_lock) _nextTry = DateTime.UtcNow.AddSeconds(pause);
                 if (_wake.WaitOne(_searching ? pause * 1000 : Timeout.Infinite)) pause = 0;
                 if (_closed) return;
                 if (!_searching) continue;
+                lock (_lock) _nextTry = null;
 
                 var linked = false;
                 try { linked = TryLink(); }
@@ -139,6 +153,7 @@ namespace IpaToolGui.Services
         {
             using (var pair = Usbmux.ReadPairRecordAsync(_udid).GetAwaiter().GetResult())
             {
+                _refusedNow = false;
                 if (pair == null) return false; // Apple's service isn't running, or the device was never trusted on this PC
 
                 var tried = new List<IPAddress>();
@@ -150,9 +165,18 @@ namespace IpaToolGui.Services
                 // Not first: somebody else's device can have this address by now.
                 IPAddress last;
                 lock (_lock) last = _address;
-                return last != null && !tried.Contains(last) && TryLink(pair, last);
+                var linked = last != null && !tried.Contains(last) && TryLink(pair, last);
+                Refused = !linked && _refusedNow;
+                return linked;
             }
         }
+
+        private bool _refusedNow;
+
+        /// <summary>It answered, so it is there, but wouldn't let this PC in: another key, a locked device, a pairing it no longer has.</summary>
+        internal static bool IsRefusal(Exception ex) =>
+            ex is AuthenticationException || ex is CryptographicException || ex is Win32Exception ||
+            (ex is IOException && new[] { "InvalidHostID", "PasswordProtected", "UserDenied", "Pairing" }.Any(ex.Message.Contains));
 
         private void Report(string reason)
         {
@@ -184,6 +208,7 @@ namespace IpaToolGui.Services
                         heartbeat.ReadTimeout = 3000 * (int)Math.Max(5, Math.Min(60, message.Long("Interval")));
                         if (linked) continue;
                         linked = true; // only now: before the first answer the device closes other services at once
+                        Refused = false;
                         Connected(address);
                     }
                 }
@@ -192,6 +217,7 @@ namespace IpaToolGui.Services
                                        ex is AuthenticationException || ex is Win32Exception || ex is CryptographicException)
             {
                 reason = ex.Message;
+                if (IsRefusal(ex)) _refusedNow = true;
             }
             finally
             {

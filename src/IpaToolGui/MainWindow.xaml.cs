@@ -104,6 +104,7 @@ namespace IpaToolGui
             DownloadList.ItemsSource = _jobs;
             VersionsList.ItemsSource = _versions;
             _jobs.CollectionChanged += (s, e) => UpdateDownloadBadge();
+            InitQueueStore();
 
             _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
             _toastTimer.Tick += (s, e) =>
@@ -155,6 +156,7 @@ namespace IpaToolGui
             Updater.CleanupOldFiles();
             DeviceTools.CleanupLeftovers();
             RefreshStartMenuShortcut();
+            DeployCliCommand();
             _uiReady = true;
             ScanDownloadFolder();
             if (_favorites.LoadError != null)
@@ -173,11 +175,13 @@ namespace IpaToolGui
             if (!_tool.IsInstalled)
             {
                 await RunSetupAsync();
+                OfferRestoredQueue();
             }
             else
             {
                 UpdateToolVersionUi();
                 await RefreshAccountsAsync();
+                OfferRestoredQueue(); // not after an ipatool update, which can take long: a download waits for it by itself
                 if (_settings.AutoUpdate) await CheckForUpdatesAsync(auto: true);
                 else SetToolStatus("tool_status_autooff", "#6B7086");
             }
@@ -1399,6 +1403,7 @@ namespace IpaToolGui
                 {
                     dup.InstallWhenDone = true;
                     dup.Target = _device;
+                    SaveQueueSoon(); // neither raises a change, and the saved queue says where it goes
                 }
                 var stuck = WaitsForSignIn(dup) && !SameEmail(dup.Account, _accountEmail);
                 if (stuck)
@@ -1925,6 +1930,13 @@ namespace IpaToolGui
             }
         }
 
+        /// <summary>The `ipatool-gui` command next to ipatool, at every start: the exe is portable, and may be a newer one.</summary>
+        private void DeployCliCommand()
+        {
+            try { CliCommand.Deploy(Assembly.GetExecutingAssembly().Location); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { AppendLog(Loc.F("log_cli_failed", ex.Message)); }
+        }
+
         private void AddToPath_Changed(object sender, RoutedEventArgs e)
         {
             if (_applyingSettings || !IsLoaded) return;
@@ -2198,6 +2210,7 @@ namespace IpaToolGui
                 return;
             }
 
+            SaveQueueNow(); // before the downloads are stopped: the next start offers to continue them
             _closing = true;
             _deviceTimer.Stop();
             foreach (var j in running) j.Cts?.Cancel();
