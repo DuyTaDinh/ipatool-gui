@@ -10,6 +10,8 @@
 - Email, tên và quốc gia store của các Apple ID đã lưu nằm trong `%LOCALAPPDATA%\IpaToolGui\accounts.json`, không mã hóa.
 - **Nhật ký** trong app ẩn mật khẩu, mã 2FA, passphrase và mã định danh iPhone (UDID). Hãy tự xem lại trước khi chia sẻ, vì nhật ký vẫn có email Apple ID và tên app.
 - Danh sách **app đã sở hữu** được lưu ở `%LOCALAPPDATA%\IpaToolGui\purchases` để mở cho nhanh. Đăng xuất hoặc đặt lại phiên sẽ xoá danh sách này.
+- Các **lượt tải chưa xong** được lưu trong `%LOCALAPPDATA%\IpaToolGui\queue.json` để lần mở sau app hỏi bạn có tải tiếp không: gồm tên app, email Apple ID của từng lượt và mã thiết bị định cài lên. Lượt nào tải xong hoặc bị bỏ thì được xoá khỏi file.
+- **DPAPI** chặn các tài khoản Windows khác, nhưng không chặn chương trình chạy dưới tài khoản của bạn. Lệnh `ipatool-gui` (**Thêm vào Start Menu và PATH**) cố ý làm việc đó dễ dàng: terminal hoặc AI agent có thể tải bằng bất kỳ Apple ID nào của bạn và cài lên thiết bị đang kết nối mà không cần passphrase. Lệnh này không đăng nhập hay đăng xuất được. Chỉ chạy chương trình và agent bạn tin tưởng.
 - Khi bật **Tự nhận license**, ipatool từ bản 2.8.2 cũng **tự đồng ý điều khoản App Store mới thay bạn** nếu Apple yêu cầu trong lúc nhận app miễn phí. Tắt tuỳ chọn này trong Cài đặt nếu muốn tự đồng ý trên thiết bị.
 - Bản thân app chỉ kết nối tới: `api.github.com` / `github.com` (kiểm tra và tải ipatool cùng bộ công cụ iPhone, kiểm tra bản GUI mới), `itunes.apple.com` (thông tin app, kể cả các app bạn sở hữu, bảng xếp hạng, và tìm kiếm App Store công khai khi chưa đăng nhập hoặc khi `ipatool search` lỗi) và CDN ảnh của Apple (icon, ảnh chụp màn hình). Mọi kết nối App Store khác do ipatool thực hiện.
 
@@ -31,8 +33,8 @@ Mật khẩu chỉ được gửi tới máy chủ của Apple. Kết nối tớ
 ## iPhone của bạn
 
 - App giao tiếp với iPhone hoặc iPad qua cáp USB, thông qua driver của Apple trên máy tính (`127.0.0.1:27015`). Nếu bạn tích **Dùng cả qua Wi-Fi**, app còn dùng mạng nội bộ của bạn. Không có thông tin nào về thiết bị được gửi cho ai khác.
-- App đọc tên máy, đời máy, phiên bản iOS, dung lượng, cùng tên, phiên bản và bundle ID của các app đã cài. Những thông tin này chỉ giữ trong bộ nhớ. Riêng thiết bị dùng qua Wi-Fi thì mã máy, tên máy và địa chỉ mạng gần nhất được lưu trong `settings.json`.
-- App chỉ thay đổi những gì bạn yêu cầu: cài hoặc cập nhật app bạn chọn, và bật cài đặt Wi-Fi của thiết bị khi bạn tích vào ô. App không xoá app và không đọc dữ liệu của app.
+- App đọc tên máy, đời máy, phiên bản iOS, dung lượng, cùng tên, phiên bản và bundle ID của các app đã cài. Những thông tin này chỉ giữ trong bộ nhớ. Riêng thiết bị dùng qua Wi-Fi thì mã máy, tên máy, địa chỉ mạng gần nhất và lần cuối thấy máy được lưu trong `settings.json`.
+- App chỉ thay đổi những gì bạn yêu cầu: cài, cập nhật hoặc gỡ app bạn chọn, và bật cài đặt Wi-Fi của thiết bị khi bạn tích vào ô. App không đọc dữ liệu của app.
 - **Qua Wi-Fi**, app hỏi trong mạng nội bộ xem thiết bị nào nhận kết nối từ máy tính (mDNS), rồi kết nối tới máy đã ghép đôi với máy tính này. Nếu không máy nào trả lời, app thử địa chỉ gần nhất của thiết bị. Kết nối được mã hoá. Kết nối của chính app có kiểm tra thiết bị vẫn dùng đúng khoá như lúc bạn bấm **Tin cậy**. `ideviceinfo` và `ideviceinstaller` thì không kiểm tra điều đó, nên người nắm quyền điều khiển mạng có thể giả làm thiết bị của bạn và nhận file IPA đang cài, trong đó có email Apple ID của bạn. Ở mạng không đáng tin, hãy dùng cáp.
 - Thông tin ghép đôi, gồm một khoá riêng, do phần mềm của Apple giữ. Khi dùng Wi-Fi, app đọc từ đó và giao khoá cho Windows trong lúc cần dùng. Khoá không bao giờ được ghi vào file hay nhật ký của app.
 - Cài đặt Wi-Fi này chính là mục "Show this iPhone when on Wi-Fi" trong Apple Devices: máy tính được thiết bị tin cậy có thể kết nối tới nó qua mạng. Khi bạn bỏ tích, app ngừng dùng Wi-Fi nhưng cài đặt trên thiết bị vẫn bật, vì phần mềm khác có thể đang dùng. Bạn có thể tắt trong Apple Devices hoặc iTunes.

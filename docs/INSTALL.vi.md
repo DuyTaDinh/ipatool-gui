@@ -73,7 +73,7 @@ Bấm vào tên bạn ở góc dưới bên trái để mở danh sách Apple ID
 - **Thêm Apple ID khác...** để đăng nhập thêm một tài khoản. Các tài khoản kia vẫn đăng nhập. Chọn luôn quốc gia App Store của tài khoản đó: app nhớ riêng cho từng Apple ID.
 - Bấm vào một Apple ID để dùng. App đã sở hữu, yêu thích và quốc gia store đổi theo. App đang tải hoặc đang chờ vẫn dùng Apple ID lúc bạn bấm tải.
 - **Đăng xuất** gỡ Apple ID đang dùng khỏi máy; các tài khoản khác vẫn còn.
-- Khi một phiên hết hạn, app nhắc bạn đăng nhập lại đúng Apple ID đó. Sau đó các app đang chờ tự tải tiếp.
+- Khi một phiên hết hạn, app nhắc bạn đăng nhập lại đúng Apple ID đó. Sau đó các app đang chờ tự tải tiếp. Bấm **Đăng nhập lại** trên một app đang chờ trong **Tải xuống** cũng được.
 - Khi tải lỗi vì khác quốc gia hoặc thiếu license, bấm **Dùng Apple ID khác** ở mục **Tải xuống** để thử bằng tài khoản khác.
 
 ## 5. Tìm và tải IPA
@@ -101,6 +101,8 @@ App chưa phát hành có nhãn **Sắp ra mắt <ngày>**. Chưa có IPA để 
 
 ### Hủy / tải tiếp
 Bấm **Hủy** để dừng. Bấm **Thử lại** để tải tiếp từ phần đã tải, không phải tải lại từ đầu.
+
+Nếu bạn đóng app khi vẫn còn app đang tải hoặc đang chờ, lần mở sau app hỏi bạn muốn **Tiếp tục** (vẫn dùng Apple ID cũ, và cài lên đúng máy cũ nếu máy đang kết nối) hay **Bỏ**.
 
 ## 6. Tải phiên bản cũ
 
@@ -140,7 +142,7 @@ Trong lúc app đang được tải hoặc cài, nút của nó hiện tiến đ
 
 Muốn cài file IPA có sẵn, thả file vào bất kỳ đâu trong cửa sổ hoặc bấm **Cài từ file IPA...**.
 
-Muốn gỡ một app khỏi máy, mở phần chi tiết của app rồi bấm **Gỡ khỏi iPhone** (hoặc iPad). Dữ liệu của app trên máy cũng bị xóa theo, trừ phần app lưu trên iCloud.
+Muốn gỡ một app khỏi máy, mở phần chi tiết của app rồi bấm **Gỡ khỏi iPhone** (hoặc iPad). Dữ liệu của app trên máy cũng bị xóa theo, trừ phần app lưu trên iCloud. Nếu chính app đó đang chờ cài lên máy này thì lượt cài bị huỷ; việc tải vẫn chạy tiếp.
 
 IPA từ App Store chỉ dùng được trên máy **đăng nhập đúng Apple ID đã tải nó**. App không ký lại file.
 
@@ -170,7 +172,7 @@ Vào **Cài đặt → Giao diện**:
 
 ### Phím tắt
 
-`Ctrl+1` … `Ctrl+7` mở các trang theo thứ tự từ trên xuống, `Ctrl+F` nhảy tới ô tìm hoặc ô lọc, `F5` làm mới trang và `Esc` đóng cửa sổ con trong app. Phím `Tab` đi qua mọi thứ trên trang, có viền bao quanh chỗ đang chọn.
+`Ctrl+1` … `Ctrl+7` mở các trang theo thứ tự từ trên xuống, `Ctrl+F` nhảy tới ô tìm hoặc ô lọc, `F5` làm mới trang và `Esc` đóng cửa sổ con trong app. Phím `Tab` đi qua mọi thứ trên trang, có viền bao quanh chỗ đang chọn. Trình đọc màn hình như Narrator đọc được tên của mọi nút và ô nhập.
 
 ## 10. Cập nhật
 
@@ -227,6 +229,7 @@ Tắt tự kiểm tra: bỏ chọn **Cài đặt → Tự kiểm tra và cập n
 | `account is disabled` | Apple ID bị khóa | Mở khóa tại [iforgot.apple.com](https://iforgot.apple.com) |
 | `invalid credentials` | Sai Apple ID hoặc mật khẩu | Kiểm tra lại cả hai, hoặc thử đăng nhập ở [account.apple.com](https://account.apple.com) cho chắc |
 | Báo "Chưa đăng nhập" dù đã đăng nhập CLI | Khác keychain passphrase | Đăng nhập lại, hoặc nhập passphrase cũ (mục 11) |
+| "Đã dừng để không dùng nhầm Apple ID" | Một terminal đã đăng nhập Apple ID khác vào `%USERPROFILE%\.ipatool`, phiên mà Apple ID đầu tiên của app dùng chung với `ipatool` thường | Đăng nhập lại Apple ID đó trong app. Muốn dùng nhiều Apple ID từ terminal, hãy dùng `ipatool-gui run --account` (mục 11) |
 | `license is required` | Apple ID chưa sở hữu app | Bật **Tự nhận license** (app miễn phí) / mua trên thiết bị (app trả phí) / **Dùng Apple ID khác** đã sở hữu app |
 | `purchasing paid apps is not supported` | App trả phí chưa mua | Mua app trên iPhone/Mac bằng Apple ID này |
 | `app not found` | Sai bundle ID, hoặc app không bán ở quốc gia của Apple ID | Kiểm tra lại ID; bấm **Dùng Apple ID khác** rồi chọn tài khoản cùng quốc gia với app |

@@ -73,7 +73,7 @@
 - **添加其他 Apple ID...** 可再登录一个，其他的保持登录。请同时选择它的 App Store 国家/地区：应用会为每个 Apple ID 分别记住。
 - 点击某个 Apple ID 即可使用它。已购项目、收藏和商店国家/地区会随之切换。正在下载或等待中的项目会继续使用开始时的 Apple ID。
 - **退出** 会将当前使用的 Apple ID 从此电脑移除，其他的不受影响。
-- 会话过期时，应用会请你重新登录该 Apple ID，之后等待中的下载会自动继续。
+- 会话过期时，应用会请你重新登录该 Apple ID，之后等待中的下载会自动继续。也可以在 **下载** 中点击等待项目上的 **重新登录**。
 - 如果下载因国家/地区或缺少许可而失败，可在 **下载** 中点击 **使用其他 Apple ID** 换一个再试。
 
 ## 5. 搜索并下载 IPA
@@ -101,6 +101,8 @@
 
 ### 取消 / 继续下载
 点击 **取消** 停止下载；点击 **重试** 会从中断处继续，而不是重新开始。
+
+如果关闭应用时仍有正在下载或等待中的项目，下次启动时会询问你要 **继续**（仍使用原来的 Apple ID，若原设备已连接也会安装到该设备）还是 **放弃**。
 
 ## 6. 下载历史版本
 
@@ -140,7 +142,7 @@ App 正在下载或安装时，其按钮会显示进度。iPhone 页面上的 **
 
 要安装已有的 IPA 文件，请将其拖到窗口任意位置，或点击 **安装 IPA 文件...**。
 
-要从设备移除 App，请打开它的详情并点击 **从 iPhone 移除**（或 iPad）。该 App 在设备上的数据会一并删除（存储在 iCloud 中的除外）。
+要从设备移除 App，请打开它的详情并点击 **从 iPhone 移除**（或 iPad）。该 App 在设备上的数据会一并删除（存储在 iCloud 中的除外）。如果同一个 App 正等待安装到该设备，安装会被取消，下载仍会继续。
 
 App Store 的 IPA 只能在 **登录了下载所用 Apple ID** 的设备上使用。本应用不会重新签名文件。
 
@@ -170,7 +172,7 @@ App Store 的 IPA 只能在 **登录了下载所用 Apple ID** 的设备上使�
 
 ### 键盘快捷键
 
-`Ctrl+1` … `Ctrl+7` 按从上到下的顺序打开各页面，`Ctrl+F` 跳转到搜索框或筛选框，`F5` 刷新页面，`Esc` 关闭应用内的窗口。`Tab` 可依次移动到页面上的每个控件，当前位置会有边框标示。
+`Ctrl+1` … `Ctrl+7` 按从上到下的顺序打开各页面，`Ctrl+F` 跳转到搜索框或筛选框，`F5` 刷新页面，`Esc` 关闭应用内的窗口。`Tab` 可依次移动到页面上的每个控件，当前位置会有边框标示。讲述人等屏幕阅读器可以读出每个按钮和输入框的名称。
 
 ## 10. 更新
 
@@ -227,6 +229,7 @@ App Store 的 IPA 只能在 **登录了下载所用 Apple ID** 的设备上使�
 | `account is disabled` | Apple ID 已被锁定 | 前往 [iforgot.apple.com](https://iforgot.apple.com) 解锁 |
 | `invalid credentials` | Apple ID 或密码错误 | 检查两者，或在 [account.apple.com](https://account.apple.com) 登录以确认 |
 | 使用过命令行后显示“未登录” | 密码短语不同 | 重新登录，或输入旧的密码短语（第 11 节） |
+| “已停止，以免使用错误的 Apple ID” | 终端在 `%USERPROFILE%\.ipatool` 中登录了另一个 Apple ID，而应用的第一个 Apple ID 与普通 `ipatool` 共用这个会话 | 在应用中重新登录该 Apple ID。若要在终端中使用多个 Apple ID，请使用 `ipatool-gui run --account`（第 11 节） |
 | `license is required` | 该 Apple ID 尚未拥有此 App | 开启 **自动获取许可**（免费 App）/ 在设备上购买（付费 App）/ 通过 **使用其他 Apple ID** 换用已拥有它的账户 |
 | `purchasing paid apps is not supported` | 付费 App 尚未购买 | 用此 Apple ID 在 iPhone/Mac 上购买 |
 | `app not found` | Bundle ID 错误，或该 App 未在此 Apple ID 所在国家/地区销售 | 检查 ID；点击 **使用其他 Apple ID**，选择与 App 同一国家/地区的账户 |

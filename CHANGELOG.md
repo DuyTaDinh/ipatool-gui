@@ -4,23 +4,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-28
+
 ### Added
-- **Several Apple IDs**: click your name in the sidebar to switch, add one or sign one out. The session you already have is kept as the first one. Each Apple ID has its own session, passphrase, favorites, owned apps and store country. A download runs with the Apple ID it was started with, also after switching.
-- **Install over Wi-Fi**: connect an iPhone or iPad with the cable once and tick **Also use it over Wi-Fi**. After that the app finds it on your network, shows how much of an app has been copied, and lets waiting apps go on when the device is back after a break. The cable still works, and wins when it is plugged in.
+- **Several Apple IDs**: click your name in the sidebar to switch, add one or sign one out. The session you already have stays the first one. Each Apple ID has its own session, passphrase, favorites, owned apps and store country. A download runs with the Apple ID it was started with, also after you switch, and stops instead of using the wrong one if a terminal signs another Apple ID in to ipatool's shared session meanwhile.
+- **Install over Wi-Fi**: connect an iPhone or iPad with the cable once and tick **Also use it over Wi-Fi**. After that the app finds it on your network, shows how much of an app has been copied, and lets waiting apps go on when the device is back. While the device is away, the page says when it looks again, when the device was last seen and what helps, instead of searching forever. The cable still works, and wins when it is plugged in.
 - **`ipatool-gui` command** for terminals and AI agents, next to ipatool on the PATH: `run` uses the session of any Apple ID without a passphrase, and `devices` and `install` put an IPA on a device connected with a cable. See section 11 of the install guide.
 - **Unfinished downloads survive a restart**: the next start offers to continue them, with the Apple ID they were started with and, when it is connected, on the device they were meant for.
+- **Remove from iPhone** (or iPad) in an app's details uninstalls it from the device, over the cable or Wi-Fi. An installation of that app that was on its way is cancelled.
+- **Delete file** on a finished download deletes the IPA (to the Recycle Bin), instead of only taking it out of the list until the next start.
 - A download that waits for a sign-in has a **Sign in again** button for its Apple ID.
 - **Use another Apple ID** on a download that failed because of the country or a missing license, or because the iPhone refused the signature.
-- When a session ends, the app keeps showing your name and apps, and its waiting downloads go on after you sign in again instead of failing one by one.
 - **Update all** is also on the **iPhone** page.
-- The button of an app shows its progress while it is downloaded or installed, and messages about downloads have a **View** button.
 - An older version is installed with two clicks: **Older versions**, then **Install**.
-- **Remove from iPhone** (or iPad) in an app's details uninstalls it from the device, over the cable or Wi-Fi.
-- **Delete file** on a finished download deletes the IPA (to the Recycle Bin), instead of only taking it out of the list until the next start.
+- The button of an app shows its progress while it is downloaded or installed, and messages about downloads have a **View** button.
 - The app can be used with the keyboard alone, and with a screen reader: a ring shows where you are, and everything has a name.
 
 ### Changed
-- While a device on Wi-Fi is away, the iPhone page says so calmly after a short search instead of showing a bar that never ends: when it looks again, when the device was last seen, what helps, and which apps wait for it. A device that is on the network but refuses to connect is told apart. **Use the cable only** became a small **Stop using Wi-Fi…** link that asks first.
+- When a session ends, the app keeps showing your name and apps, and the waiting downloads go on after you sign in again instead of failing one by one.
 - All texts have enough contrast to be read easily (WCAG AA) in both themes. The blue is slightly darker.
 - The main button of an app says **Install** or **Update**, which leaves more room for the app's name. The device is in its tooltip.
 - Searching, app details and the list of older versions show that they are loading. A list that failed can be tried again on the spot.
@@ -102,7 +103,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Log of ipatool commands with passwords, 2FA codes and passphrases hidden.
 - Notification when a new IPA Tool GUI release is published on GitHub.
 
-[Unreleased]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/DuyTaDinh/ipatool-gui/releases/tag/v1.0.0

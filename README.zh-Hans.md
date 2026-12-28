@@ -36,10 +36,10 @@
 
 [ipatool](https://github.com/majd/ipatool) 是一个很好用的 IPA 下载命令行工具，但使用它需要记住命令语法，每当 Apple 更改登录方式时还要手动更新，并且得弄明白什么是 “keychain passphrase”。IPA Tool GUI 把这一切都放进了一个窗口：
 
-- **无需安装。** 只有一个 `IpaToolGui.exe`（约 500 KB），可在任何 Windows 10/11 电脑上运行，不需要 .NET、Python 或 Node。
+- **无需安装。** 只有一个 `IpaToolGui.exe`（不到 1 MB），可在任何 Windows 10/11 电脑上运行，不需要 .NET、Python 或 Node。
 - **始终使用最新的 ipatool。** 应用会从 GitHub 下载官方版本，校验 SHA-256 并自动更新。
 - **从 App Store 直达 iPhone。** 连接设备后，每个 App 都会显示当前该做的那一件事：安装、更新，或选择仍能在设备上运行的旧版本。
-- **简单易用，支持你的语言。** English、Tiếng Việt、简体中文、한국어、Türkçe 和 Русский，深色与浅色主题。错误信息会告诉你如何解决问题，而不是直接显示原始错误。
+- **简单易用，支持你的语言。** English、Tiếng Việt、简体中文、한국어、Türkçe 和 Русский，深色与浅色主题。只用键盘或配合屏幕阅读器也能使用。错误信息会告诉你如何解决问题，而不是直接显示原始错误。
 
 ## 功能
 
@@ -47,12 +47,12 @@
 |---|---|
 | 🔎 **搜索** | 按名称、**Bundle ID**（`com.facebook.Facebook`）或 **App ID**（`284882215`）搜索，支持 iPhone/iPad 和 Mac。也可以直接粘贴 App Store 链接，并在筛选项旁选择商店国家/地区（仅在部分国家/地区发布的 App 只会出现在对应的商店中）。搜索无需登录，页面打开时会显示该国家/地区的免费 App 排行。 |
 | 🖼️ **App Store 风格预览** | 图标、**截图**、描述、新功能、评分、大小、最低系统版本、年龄分级，以及 **在 App Store 中打开** 按钮。 |
-| 📱 **安装到 iPhone / iPad** | 通过 USB 数据线或 Wi-Fi。每个 App 只有一个主按钮，并随你的设备变化：**安装**、**更新**，或 **需要 iOS N**（打开历史版本）。也可以将 `.ipa` 文件拖到窗口任意位置。需要 Apple 的 USB 驱动，可通过 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k) 或 iTunes 获得。参见[安装指南](docs/INSTALL.zh-Hans.md#8-安装到-iphone-或-ipad)。 |
-| ⬇️ **下载队列** | 进度条、取消、中断或重启应用后继续下载、在资源管理器中显示文件、开始前检查磁盘空间，全部完成后发送 Windows 通知。 |
+| 📱 **安装到 iPhone / iPad** | 通过 USB 数据线或 Wi-Fi。每个 App 只有一个主按钮，并随你的设备变化：**安装**、**更新**，或 **需要 iOS N**（打开历史版本）。也可以将 `.ipa` 文件拖到窗口任意位置，并在 App 详情中将其从设备移除。需要 Apple 的 USB 驱动，可通过 [Apple 设备](https://apps.microsoft.com/detail/9np83lwlpz9k) 或 iTunes 获得。参见[安装指南](docs/INSTALL.zh-Hans.md#8-安装到-iphone-或-ipad)。 |
+| ⬇️ **下载队列** | 进度条、取消、中断或重启应用后继续下载、在资源管理器中显示或删除文件、开始前检查磁盘空间，全部完成后发送 Windows 通知。 |
 | 🕘 **历史版本** | 列出 Apple 仍保留的所有版本，解析版本号和发布日期，并下载你选择的那个版本。 |
 | 🛍️ **已购项目** | 你的 Apple ID 下载或购买过的所有 App，包括已从商店下架的 App。列表保存在本机，打开即可查看；支持筛选，并显示哪些 App 在 iPhone 上缺失或需要更新。可选择多个 App 一起下载或安装，或点击 **全部更新**；安装完成后会汇总哪些失败、原因是什么，并可重试。 |
 | ⭐ **收藏** | 在搜索、已购项目或详情页为 App 加星。每个 Apple ID 有独立的列表（保存在本机 `%LOCALAPPDATA%\IpaToolGui\favorites.json`），支持筛选、排序，刷新时会标出新版本。 |
-| 🔐 **多个 Apple ID** | 在侧边栏中切换，无需退出登录。下载会继续使用开始时的 Apple ID；某个 Apple ID 无法获取的 App 可以换另一个再试。支持双重认证。每个会话都已加密，密钥由 Windows DPAPI 保护。 |
+| 🔐 **多个 Apple ID** | 在侧边栏中切换，无需退出登录。下载会继续使用开始时的 Apple ID；某个 Apple ID 无法获取的 App 可以换另一个再试。会话过期时，它的下载会等待，重新登录后自动继续。支持双重认证。每个会话都已加密，密钥由 Windows DPAPI 保护。 |
 | 🤖 **终端与 AI 代理** | 可选择创建开始菜单快捷方式（在 Windows 搜索中找到应用），并把两个命令加入用户 PATH：`ipatool-gui` 让终端或 AI 代理（Claude Code、Codex、Cursor…）无需密码短语即可使用你的任意 Apple ID，并把 IPA 安装到已连接的设备；另有直接使用的 `ipatool`。详见[安装指南](docs/INSTALL.zh-Hans.md#11-在-ipatool-命令行中使用同一会话)。 |
 | 🎟️ **自动获取许可** | 像在 App Store 中一样，自动“获取”你尚未拥有的免费 App。绝不会购买付费 App。 |
 | 🌐 **6 种语言** | 自动跟随 Windows 语言；可随时切换，无需重启。 |
@@ -157,7 +157,7 @@ exe 尚未进行代码签名，而新的未签名文件总会触发 SmartScreen�
 - 你的密码只会传给你电脑上运行的 `ipatool.exe`。应用 **不保存** 密码，也 **不会** 将其发送到其他地方。
 - ipatool 会加密保存会话；加密密钥随机生成，并由 Windows DPAPI 保护。
 - 应用从 iPhone 读取的内容（名称、型号、iOS 版本、存储空间、已安装的 App）只保留在你的电脑上。
-- 应用只与 GitHub（ipatool、iPhone 工具和更新检查）以及 Apple（App Store、iTunes Lookup/Search）通信。没有统计分析，也没有遥测。
+- 应用只与 GitHub（ipatool、iPhone 工具和更新检查）、Apple（App Store、iTunes Lookup/Search）以及（使用 Wi-Fi 时）本地网络中你自己的 iPhone 或 iPad 通信。没有统计分析，也没有遥测。
 
 详细信息及漏洞报告方式：[SECURITY.zh-Hans.md](SECURITY.zh-Hans.md)。
 
@@ -181,10 +181,13 @@ src/IpaToolGui/
 ├─ MainWindow.xaml(.cs)   界面与应用流程
 │  ├─ .Accounts.cs        Apple ID：切换、登录、退出、会话过期
 │  ├─ .Purchases.cs       已购项目：缓存、筛选、标签、多选
-│  └─ .Device.cs          iPhone 页面与安装队列
+│  ├─ .Device.cs          iPhone 页面与安装队列
+│  ├─ .Wifi.cs            Wi-Fi 设备：搜索设备以及此时页面显示的内容
+│  └─ .Queue.cs           未完成的下载，重启后再次询问
+├─ Cli/CliMain.cs         ipatool-gui 命令：accounts、run、devices、install
 ├─ Languages/*.json       界面字符串，每种语言一个文件
 ├─ Themes/                Colors.Dark/Light.xaml（配色）+ Theme.xaml（样式）
-├─ Controls/Spinner       加载动画
+├─ Controls/              加载动画、应用风格的确认对话框
 ├─ Models/Models.cs       AppItem、DownloadJob、VersionItem
 └─ Services/
    ├─ IpaTool.cs          运行 ipatool（--format json）并解析输出
@@ -203,6 +206,8 @@ src/IpaToolGui/
    ├─ FolderPicker.cs     新版 Windows 文件夹选择对话框
    └─ Common.cs           设置（DPAPI）、JSON、友好的错误信息
 ```
+
+`src/IpaToolGui.Cli` 生成 `ipatool-gui.exe`，这是嵌入在应用中的一个小型控制台程序。它只负责找到 `IpaToolGui.exe` 并运行其中的命令，因此应用和命令始终一致。
 
 ## 参与贡献
 
