@@ -203,7 +203,7 @@ namespace IpaToolGui
             AvatarText.Text = account?.Initials ?? "?";
             AvatarCircle.Fill = _loggedIn ? (Brush)FindResource("AvatarBrush") : Brush("#363A4C");
             AccountButton.Visibility = _loggedIn ? Visibility.Collapsed : Visibility.Visible;
-            AccountButton.Content = SearchLoginButton.Content = Loc.T(account == null ? "account_sign_in" : "account_sign_in_again");
+            AccountButton.Content = SearchLoginButton.Content = PurchaseSignIn.Content = Loc.T(account == null ? "account_sign_in" : "account_sign_in_again");
             SearchLoginText.Text = account == null ? Loc.T("search_login_banner") : Loc.F("toast_session_expired", account.Email);
             SearchLoginBanner.Visibility = _loggedIn ? Visibility.Collapsed : Visibility.Visible;
 
@@ -348,7 +348,7 @@ namespace IpaToolGui
                 return true;
             }
 
-            if (Busy() || !Ask(Loc.F("signout_confirm", account.Email), Loc.T("signout_title")) || Busy()) return; // one can start while the question is open
+            if (Busy() || !Ask(Loc.F("signout_confirm", account.Email), Loc.T("signout_title"), danger: true) || Busy()) return; // one can start while the question is open
 
             CancelQueued(j => IsFor(j, account));
             if (account == _accounts.Active)
@@ -417,7 +417,7 @@ namespace IpaToolGui
             var stores = Itunes.Stores(_settings.Country);
             LoginCountryBox.ItemsSource = stores;
             LoginCountryBox.SelectedItem = stores.FirstOrDefault(s => s.Value == _settings.Country);
-            LoginOverlay.Visibility = Visibility.Visible;
+            OpenOverlay(LoginOverlay, null);
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (string.IsNullOrEmpty(LoginEmail.Text)) LoginEmail.Focus();
@@ -506,7 +506,7 @@ namespace IpaToolGui
             _loginCts = null;
             SetLoginBusy(false);
             LoginPassword.Clear();
-            LoginOverlay.Visibility = Visibility.Collapsed;
+            CloseOverlay(LoginOverlay);
             // While ipatool is still ending, the folder is deleted by the one who waits for it (LoginSubmit_Click).
             if (!running && _newFolder != null) AccountStore.TryDelete(_newFolder);
             _newFolder = null;
@@ -556,7 +556,7 @@ namespace IpaToolGui
             _settings.LastEmail = email;
             _settings.Save();
             LoginPassword.Clear();
-            LoginOverlay.Visibility = Visibility.Collapsed;
+            CloseOverlay(LoginOverlay);
 
             var account = Adopt(target, ok.Str("name"), ok.Str("email"), _loginAdds ? (LoginCountryBox.SelectedItem as StoreCountry)?.Value : null);
             // Signing in again to an account that isn't in use, for its waiting downloads, doesn't make it the one in use.

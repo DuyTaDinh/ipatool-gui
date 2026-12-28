@@ -231,6 +231,7 @@ namespace IpaToolGui
             else key = "purchases_none";
             Bind(PurchaseEmptyTitle, key + "_title");
             Bind(PurchaseEmptyHint, key + "_hint");
+            PurchaseSignIn.Visibility = _loggedIn ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private void PurchaseTab_Checked(object sender, RoutedEventArgs e)
@@ -272,6 +273,7 @@ namespace IpaToolGui
         {
             var selected = Selected;
             SelectionBar.Visibility = selected.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            PlaceToast();
             if (selected.Count == 0) return;
 
             var installable = selected.Count(CanPutOnDevice);

@@ -75,6 +75,25 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public async Task Uninstalls_an_app()
+        {
+            // Tools one folder down, so that the phone keeps what happens to it in this test's folder.
+            var dir = Path.Combine(_dir, "tools");
+            Directory.CreateDirectory(dir);
+            foreach (var name in new[] { "ideviceinfo.exe", "ideviceinstaller.exe" }) File.Copy(Path.Combine(_dir, name), Path.Combine(dir, name));
+            var tools = new DeviceTools(dir);
+
+            Assert.IsTrue((await tools.UninstallAsync(Udid, "org.whispersystems.signal")).Ok);
+            Assert.IsFalse((await tools.ListAppsAsync(Udid)).Any(a => a.BundleId == "org.whispersystems.signal"));
+
+            File.WriteAllText(Path.Combine(_dir, "uninstall-fails"), "");
+            var r = await tools.UninstallAsync(Udid, "ph.telegra.Telegraph");
+            Assert.AreEqual("dev_err_uninstall", r.ErrorKey);
+            StringAssert.Contains(r.Detail, "Uninstall failed");
+            Assert.IsTrue((await tools.ListAppsAsync(Udid)).Any(a => a.BundleId == "ph.telegra.Telegraph"), "still there");
+        }
+
+        [TestMethod]
         public void An_unreadable_app_list_is_not_an_empty_phone()
         {
             Assert.IsNull(DeviceTools.ParseApps("Total: 0 apps"));
@@ -92,6 +111,30 @@ namespace IpaToolGui.Tests
             CollectionAssert.IsSubsetOf(new[] { -1, 5, 90 }, seen);
             Assert.IsTrue(log.Any(l => l.Contains("ProgramData")), "it was installed through a link");
             Assert.IsFalse(log.Any(l => l.Contains(System.Security.Principal.WindowsIdentity.GetCurrent().User.Value)), "the log must not show the Windows account");
+        }
+
+        [TestMethod]
+        public async Task Another_copy_of_the_app_that_starts_leaves_an_installation_alone()
+        {
+            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "IpaToolGui", System.Security.Principal.WindowsIdentity.GetCurrent().User.Value);
+            Assert.IsTrue((await _tools.InstallAsync(Udid, Ipa("ứng dụng.ipa"), false, null, CancellationToken.None)).Ok, "this makes the folder");
+            using (var other = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", "/c pause") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true }))
+            {
+                var used = Path.Combine(folder, other.Id + "-test.ipa");
+                var ended = Path.Combine(folder, "999999999-test.ipa");
+                foreach (var f in new[] { used, ended }) File.WriteAllText(f, "");
+                try
+                {
+                    DeviceTools.CleanupLeftovers();
+                    Assert.IsTrue(File.Exists(used));
+                    Assert.IsFalse(File.Exists(ended));
+                }
+                finally
+                {
+                    other.Kill();
+                    File.Delete(used);
+                }
+            }
         }
 
         [TestMethod]

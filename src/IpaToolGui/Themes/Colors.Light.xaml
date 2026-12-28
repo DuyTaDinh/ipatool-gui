@@ -9,32 +9,34 @@
     <SolidColorBrush x:Key="HoverFillBrush" Color="#EEF0F6" />
     <SolidColorBrush x:Key="PressedFillBrush" Color="#E9EBF2" />
     <SolidColorBrush x:Key="TextBrush" Color="#1B1D26" />
-    <SolidColorBrush x:Key="SubtleTextBrush" Color="#6A6F82" />
+    <SolidColorBrush x:Key="SubtleTextBrush" Color="#656A7D" />
     <SolidColorBrush x:Key="BodyTextBrush" Color="#40455A" />
     <SolidColorBrush x:Key="FieldLabelBrush" Color="#40455A" />
     <SolidColorBrush x:Key="ChipTextBrush" Color="#4A4F63" />
-    <SolidColorBrush x:Key="PlaceholderBrush" Color="#9A9EB0" />
+    <SolidColorBrush x:Key="PlaceholderBrush" Color="#6F7488" />
     <SolidColorBrush x:Key="InputBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="InputReadOnlyBrush" Color="#F8F9FC" />
     <SolidColorBrush x:Key="InputBorderBrush" Color="#D9DCE6" />
     <SolidColorBrush x:Key="InputHoverBrush" Color="#C2C6D4" />
-    <SolidColorBrush x:Key="CheckBorderBrush" Color="#B5B9C8" />
+    <SolidColorBrush x:Key="CheckBorderBrush" Color="#868BA0" />
     <SolidColorBrush x:Key="SecondaryBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="SecondaryBorderBrush" Color="#D9DCE6" />
     <SolidColorBrush x:Key="SecondaryHoverBrush" Color="#F3F4F8" />
     <SolidColorBrush x:Key="SecondaryHoverBorderBrush" Color="#C9CDDA" />
-    <SolidColorBrush x:Key="AccentBrush" Color="#4F6BFF" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#4762F5" />
+    <!-- The accent as a text or icon colour. One blue can't be readable both under white text and on a card. -->
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#3D57E6" />
     <SolidColorBrush x:Key="AccentHoverBrush" Color="#3D57E6" />
     <SolidColorBrush x:Key="AccentPressedBrush" Color="#2F47C9" />
     <SolidColorBrush x:Key="AccentSoftBrush" Color="#EDF0FF" />
     <SolidColorBrush x:Key="AccentSoftBorderBrush" Color="#D5DCFF" />
-    <SolidColorBrush x:Key="SuccessBrush" Color="#1A8F5A" />
+    <SolidColorBrush x:Key="SuccessBrush" Color="#157A4C" />
     <SolidColorBrush x:Key="SuccessSoftBrush" Color="#E5F6EE" />
-    <SolidColorBrush x:Key="DangerBrush" Color="#D6393F" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#BC2B31" />
     <SolidColorBrush x:Key="DangerSoftBrush" Color="#FDECEC" />
     <SolidColorBrush x:Key="DangerBorderBrush" Color="#F5C6C8" />
     <SolidColorBrush x:Key="DangerHoverBrush" Color="#FBDADB" />
-    <SolidColorBrush x:Key="WarningBrush" Color="#B26B00" />
+    <SolidColorBrush x:Key="WarningBrush" Color="#985A00" />
     <SolidColorBrush x:Key="WarningSoftBrush" Color="#FFF5E2" />
     <SolidColorBrush x:Key="WarningBorderBrush" Color="#F4DDB0" />
     <SolidColorBrush x:Key="ErrorTextBrush" Color="#A12328" />
@@ -50,7 +52,7 @@
     <SolidColorBrush x:Key="SidebarBorderBrush" Color="#14151C" />
     <SolidColorBrush x:Key="SidebarCardBrush" Color="#1D1F29" />
     <SolidColorBrush x:Key="SidebarTextBrush" Color="#B1B5C6" />
-    <SolidColorBrush x:Key="SidebarMutedBrush" Color="#7E8296" />
+    <SolidColorBrush x:Key="SidebarMutedBrush" Color="#8B90A5" />
     <SolidColorBrush x:Key="LogBrush" Color="#12131A" />
     <SolidColorBrush x:Key="LogTextBrush" Color="#CDD1DE" />
     <SolidColorBrush x:Key="TooltipBrush" Color="#1B1D26" />

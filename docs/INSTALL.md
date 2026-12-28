@@ -88,6 +88,7 @@ Click your name in the bottom-left corner to open the list of Apple IDs.
 3. Click an app to open its **details**: screenshots, description, what's new and **Open in the App Store**.
 4. Click **Download IPA**. The app joins the queue in **Downloads**, with a progress bar. While an iPhone is connected the main button says **Install** or **Update** instead (section 8), and **Download IPA** moves to the **…** menu.
 5. When it's done, click the folder button (**Show in folder**) to find `bundleID_appID_version.ipa`. If you are in another window, Windows shows a notification.
+6. To get rid of a downloaded IPA, click the bin button (**Delete file**) on its row. The file goes to the Recycle Bin; on a drive that has none (a USB stick, a network folder) the app says that it will be gone for good.
 
 The default folder is `%USERPROFILE%\Downloads\IPA`; change it in **Settings → IPA download folder**. A download only starts when the drive has room for it.
 
@@ -106,7 +107,7 @@ Click **Cancel** to stop; **Retry** resumes from where it stopped instead of sta
 1. Click **Older versions** on an app card (or in the details view).
 2. Every version Apple still has is listed, **newest first**. The first few show their version number and release date automatically;
    click **Show version number** or **Get version numbers for the next 10** for more (about 1–3 seconds each).
-3. Click **Download this** on the version you need.
+3. Click **Download this** on the version you need. With an iPhone connected the button says **Install**, and does both.
 
 ## 7. Owned apps
 
@@ -130,12 +131,16 @@ Now every app has one main button:
 
 | Button | Meaning |
 |---|---|
-| **Install on iPhone** | Downloads the IPA if it isn't on your PC yet, then installs it |
-| **Update on iPhone** | The App Store has a newer version than your iPhone. The app's data is kept |
+| **Install** | Downloads the IPA if it isn't on your PC yet, then installs it |
+| **Update** | The App Store has a newer version than your iPhone. The app's data is kept |
 | **Needs iOS N** | The current version doesn't run on your device. Click it to pick an older one. **Install on iPhone after downloading** is ticked there; untick it to only download |
 | **Download IPA** | The device already has the current version |
 
+While an app is on its way, its button shows how far it is. **Update all** on the iPhone page updates everything that is out of date.
+
 To install IPA files you already have, drop them anywhere on the window or click **Install an IPA file...**.
+
+To remove an app from the device, open its details and click **Remove from iPhone** (or iPad). Its data on the device goes with it, except what the app keeps in iCloud.
 
 App Store IPAs only work on a device that is **signed in with the Apple ID that downloaded them**. The app doesn't re-sign files.
 
@@ -165,7 +170,7 @@ Open **Settings → Appearance**:
 
 ### Keyboard shortcuts
 
-`Ctrl+1` … `Ctrl+7` open the pages from top to bottom, `Ctrl+F` goes to the search or filter box, `F5` refreshes the page and `Esc` closes a window inside the app.
+`Ctrl+1` … `Ctrl+7` open the pages from top to bottom, `Ctrl+F` goes to the search or filter box, `F5` refreshes the page and `Esc` closes a window inside the app. `Tab` goes through everything on a page, with a ring around where you are.
 
 ## 10. Updates
 

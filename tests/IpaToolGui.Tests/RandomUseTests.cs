@@ -225,6 +225,7 @@ namespace IpaToolGui.Tests
             Environment.SetEnvironmentVariable("FAKE_UNTRUSTED", null);
             Answer = true;
             Driver.Phones = new[] { PhoneA };
+            _wifiB.Present = true; // apps for it wait until it is back, however long that takes
 
             var end = DateTime.UtcNow.AddSeconds(45);
             while (!Get(() => Jobs.All(Ended) && !Flag("_installing") && !Flag("_queueRunning")))
@@ -295,6 +296,6 @@ namespace IpaToolGui.Tests
 
         private T Pick<T>(IList<T> list) => list.Count == 0 ? default : list[_random.Next(list.Count)];
 
-        private static string Show(DownloadJob j) => $"{j.App.DisplayName} {j.State}/{j.Install}";
+        private static string Show(DownloadJob j) => $"{j.App.DisplayName} {j.State}/{j.Install}" + (j.CanCancel && j.Target != null ? " for " + j.Target.Udid.Substring(j.Target.Udid.Length - 2) : "");
     }
 }

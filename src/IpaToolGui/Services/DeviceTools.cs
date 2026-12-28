@@ -221,6 +221,25 @@ namespace IpaToolGui.Services
             }
         }
 
+        /// <summary>Removes an app, and its data, from the device. Over Wi-Fi it goes the same way as an installation.</summary>
+        public async Task<DeviceResult> UninstallAsync(string udid, string bundleId, CancellationToken ct = default)
+        {
+            try
+            {
+                var r = await RunAsync("ideviceinstaller.exe", new[] { "-u", udid, "uninstall", bundleId }, TimeSpan.FromMinutes(2), null, ct)
+                    .ConfigureAwait(false);
+                if (r.Cancelled) return new DeviceResult { Cancelled = true };
+                // As with installing, "Complete" is the proof, not the exit code.
+                if (r.ExitCode == 0 && Completed.IsMatch(r.Out)) return new DeviceResult { Ok = true };
+                var key = r.Lost ? "dev_err_gone" : ErrorKey(r.LastError);
+                return new DeviceResult { ErrorKey = key == "dev_err_install" ? "dev_err_uninstall" : key, Detail = r.LastError };
+            }
+            catch (OperationCanceledException)
+            {
+                return new DeviceResult { Cancelled = true };
+            }
+        }
+
         /// <summary>"Install: VerifyingApplication (40%)" → 40; null for lines without a percentage.</summary>
         internal static int? ParseProgress(string line)
         {
@@ -261,7 +280,7 @@ namespace IpaToolGui.Services
                 Directory.CreateDirectory(Path.GetDirectoryName(AsciiFolder));
                 Directory.CreateDirectory(AsciiFolder, acl);
             }
-            var target = Path.Combine(AsciiFolder, Guid.NewGuid().ToString("N") + ".ipa");
+            var target = Path.Combine(AsciiFolder, OwnProcess + "-" + Guid.NewGuid().ToString("N") + ".ipa");
             if (!CreateHardLink(target, path, IntPtr.Zero)) File.Copy(path, target);
             return target;
         }
@@ -275,10 +294,26 @@ namespace IpaToolGui.Services
             try
             {
                 if (!Directory.Exists(AsciiFolder)) return;
-                foreach (var file in Directory.GetFiles(AsciiFolder, "*.ipa"))
-                    try { File.Delete(file); } catch (IOException) { /* another window is installing it */ }
+                foreach (var file in Directory.GetFiles(AsciiFolder, "*.ipa").Where(f => !IsInUse(f)))
+                    try { File.Delete(file); } catch (IOException) { /* next time */ }
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { /* next time */ }
+        }
+
+        private static readonly int OwnProcess = Process.GetCurrentProcess().Id;
+
+        /// <summary>A copy of the app with another data folder can be installing it right now. The name starts with the process that made it.</summary>
+        private static bool IsInUse(string file)
+        {
+            if (!int.TryParse(Path.GetFileName(file).Split('-')[0], out var id) || id == OwnProcess) return false;
+            try
+            {
+                using (Process.GetProcessById(id)) return true;
+            }
+            catch (ArgumentException)
+            {
+                return false; // it has ended
+            }
         }
 
         internal static bool IsAscii(string s) => s.All(c => c < 128);

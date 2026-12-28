@@ -802,6 +802,101 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public void An_app_can_be_removed_from_the_phone()
+        {
+            Do(() => Invoke("ShowDetailAsync", App("Eta")));
+            Assert.AreEqual("Remove from iPhone", Text("DetailUninstallText"));
+
+            Answer = false;
+            try { Click("DetailUninstallButton"); }
+            finally { Answer = true; }
+            StringAssert.StartsWith(Get(() => Questions.Last()), "Remove “Eta” from Demo’s iPhone?");
+            Assert.IsNotNull(Get(() => App("Eta").OnDevice), "nothing happened");
+
+            Click("DetailUninstallButton");
+            Until(() => App("Eta").OnDevice == null && !Flag("_uninstalling"), "Eta is gone from the phone", () => Named<TextBlock>("ToastText").Text);
+            Assert.AreEqual("“Eta” was removed from your iPhone.", Text("ToastText"));
+            Assert.IsFalse(Visible("DetailUninstallButton"), "there is nothing left to remove");
+            Look("Refresh");
+            Assert.IsNull(Get(() => App("Eta").OnDevice), "the phone says so too");
+
+            File.WriteAllText(Path.Combine(Data, "uninstall-fails"), "");
+            try
+            {
+                Do(() => Invoke("ShowDetailAsync", App("Alpha")));
+                Click("DetailUninstallButton");
+                Until(() => !Flag("_uninstalling") && Named<TextBlock>("ToastText").Text.StartsWith("Couldn't"), "the phone refuses", () => Named<TextBlock>("ToastText").Text);
+                Assert.AreEqual("Couldn't remove “Alpha”. Your iPhone couldn't remove this app.", Text("ToastText"));
+                Assert.IsNotNull(Get(() => App("Alpha").OnDevice));
+            }
+            finally
+            {
+                File.Delete(Path.Combine(Data, "uninstall-fails"));
+                Do(() => Invoke("CloseDetail"));
+            }
+        }
+
+        [TestMethod]
+        public void Removing_an_app_cancels_the_installation_that_was_on_its_way()
+        {
+            if (File.Exists(InstallLog)) File.Delete(InstallLog);
+            using (new Hold("hold-download"))
+            {
+                InstallCard("Alpha"); // its update
+                Until(() => Job("Alpha").State == JobState.Running, "the update is downloaded", AllJobs);
+                Do(() => Invoke("ShowDetailAsync", App("Alpha")));
+                Click("DetailUninstallButton");
+                Until(() => App("Alpha").OnDevice == null && !Flag("_uninstalling"), "Alpha is gone from the phone", () => Named<TextBlock>("ToastText").Text);
+                Assert.AreEqual("“Alpha” was removed from your iPhone. Its installation that was on the way is cancelled; the download goes on.", Text("ToastText"));
+            }
+            Until(() => Job("Alpha").State == JobState.Done && !Flag("_installing"), "the download ends", AllJobs);
+            Assert.AreEqual(InstallState.None, Get(() => Job("Alpha").Install), "the app isn't put back");
+            Assert.IsFalse(File.Exists(InstallLog) && File.ReadAllText(InstallLog).Contains("alpha"));
+            Do(() => Invoke("CloseDetail"));
+        }
+
+        [TestMethod]
+        public void Deleting_a_file_removes_every_row_of_it()
+        {
+            Open("NavDownloads");
+            Do(() => Invoke("EnqueueDownload", App("Beta"), null, "latest", false));
+            Until(() => Jobs.Count(j => j.App.Name == "Beta" && j.State == JobState.Done) == 1, "Beta is downloaded", AllJobs);
+            Do(() => Invoke("EnqueueDownload", App("Beta"), null, "latest", false));
+            Until(() => Jobs.Count(j => j.App.Name == "Beta" && j.State == JobState.Done) == 2, "and downloaded again", AllJobs);
+            var rows = Get(() => Jobs.Where(j => j.App.Name == "Beta").ToList());
+            Assert.AreEqual(rows[0].OutputPath, rows[1].OutputPath, "the same file");
+            Assert.IsTrue(Get(() => rows[1].OfferInstall));
+
+            Do(() => Invoke("JobDelete_Click", new Button { Tag = rows[0] }, null));
+            Assert.IsFalse(File.Exists(rows[0].OutputPath));
+            Assert.IsFalse(Get(() => Jobs.Any(j => j.App.Name == "Beta")), "no row offers to install a file that is gone");
+        }
+
+        [TestMethod]
+        public void A_downloaded_file_is_deleted_not_hidden()
+        {
+            var file = Path.Combine(Downloads, "com.example.beta_99000000102_9.9.ipa");
+            File.WriteAllText(file, "");
+            Open("NavDownloads");
+            Do(() => Invoke("ScanDownloadFolder"));
+            var job = Get(() => Job("Beta"));
+            Assert.IsTrue(Get(() => job.CanDelete && !job.CanHide), "the row offers to delete the file");
+
+            Answer = false;
+            try { Do(() => Invoke("JobDelete_Click", new Button { Tag = job }, null)); }
+            finally { Answer = true; }
+            StringAssert.StartsWith(Get(() => Questions.Last()), "Delete com.example.beta_99000000102_9.9.ipa (");
+            Assert.IsTrue(File.Exists(file));
+
+            Do(() => Invoke("JobDelete_Click", new Button { Tag = job }, null));
+            Assert.IsFalse(File.Exists(file));
+            Assert.IsFalse(Get(() => Jobs.Contains(job)));
+            Assert.AreEqual("com.example.beta_99000000102_9.9.ipa was deleted.", Text("ToastText"));
+            Do(() => Invoke("ScanDownloadFolder"));
+            Assert.IsFalse(Get(() => Jobs.Any(j => j.App.Name == "Beta" || j.App.BundleId == "com.example.beta")), "and it doesn't come back");
+        }
+
+        [TestMethod]
         public void Refreshing_an_unchanged_list_asks_for_the_first_page_only()
         {
             int Calls() => Get(() => Named<TextBox>("LogBox").Text).Split(new[] { "ipatool list-purchases" }, StringSplitOptions.None).Length - 1;

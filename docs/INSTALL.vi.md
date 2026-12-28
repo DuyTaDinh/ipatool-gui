@@ -86,8 +86,9 @@ Bấm vào tên bạn ở góc dưới bên trái để mở danh sách Apple ID
 2. Chọn **nền tảng** (mặc định iPhone/iPad), **số kết quả** và quốc gia **Store** nếu cần, rồi nhấn **Enter**.
    App chỉ phát hành ở một số nước chỉ hiện trong store của nước đó: ví dụ game chỉ phát hành ở Trung Quốc thì chọn `CN China` trong danh sách **Store** (gõ `CN` để nhảy tới). Giá trị này dùng chung với **Cài đặt → Quốc gia App Store**.
 3. Bấm vào một app để xem **chi tiết**: ảnh chụp màn hình, mô tả, "Có gì mới", nút **Mở trên App Store**.
-4. Bấm **Tải IPA**. App được thêm vào hàng đợi ở mục **Tải xuống**, có thanh tiến độ. Khi đang cắm iPhone, nút chính đổi thành **Cài lên iPhone** hoặc **Cập nhật trên iPhone** (mục 8), còn **Tải IPA** nằm trong menu **…**.
+4. Bấm **Tải IPA**. App được thêm vào hàng đợi ở mục **Tải xuống**, có thanh tiến độ. Khi đang cắm iPhone, nút chính đổi thành **Cài** hoặc **Cập nhật** (mục 8), còn **Tải IPA** nằm trong menu **…**.
 5. Tải xong, bấm nút hình thư mục (**Mở thư mục**) để thấy file `bundleID_appID_version.ipa`. Nếu bạn đang ở cửa sổ khác, Windows sẽ hiện thông báo.
+6. Muốn bỏ một file IPA đã tải, bấm nút thùng rác (**Xóa file**) trên dòng của nó. File được chuyển vào Thùng rác; nếu ổ đĩa không có Thùng rác (USB, thư mục mạng) app sẽ báo là file bị xóa hẳn.
 
 Thư mục lưu mặc định là `%USERPROFILE%\Downloads\IPA`. Đổi trong **Cài đặt → Thư mục lưu file IPA**. App chỉ bắt đầu tải khi ổ đĩa còn đủ chỗ.
 
@@ -106,7 +107,7 @@ Bấm **Hủy** để dừng. Bấm **Thử lại** để tải tiếp từ ph�
 1. Bấm **Phiên bản cũ** trên thẻ app (hoặc trong trang chi tiết).
 2. App liệt kê toàn bộ phiên bản Apple còn lưu, **mới nhất ở trên cùng**. Vài bản đầu tự hiện số phiên bản và ngày phát hành;
    bấm **Xem số phiên bản** hoặc **Lấy số phiên bản cho 10 bản tiếp theo** để xem thêm (mỗi bản mất khoảng 1–3 giây).
-3. Bấm **Tải bản này** ở bản cần tải.
+3. Bấm **Tải bản này** ở bản cần tải. Khi đang kết nối iPhone, nút này đổi thành **Cài** và làm cả hai việc.
 
 ## 7. App đã sở hữu
 
@@ -130,12 +131,16 @@ Từ lúc này mỗi app có một nút chính:
 
 | Nút | Ý nghĩa |
 |---|---|
-| **Cài lên iPhone** | Tải IPA nếu máy tính chưa có, rồi cài |
-| **Cập nhật trên iPhone** | App Store có bản mới hơn bản trên iPhone. Dữ liệu của app được giữ nguyên |
+| **Cài** | Tải IPA nếu máy tính chưa có, rồi cài |
+| **Cập nhật** | App Store có bản mới hơn bản trên iPhone. Dữ liệu của app được giữ nguyên |
 | **Cần iOS N** | Bản hiện tại không chạy được trên máy của bạn. Bấm để chọn bản cũ hơn. Ô **Cài lên iPhone sau khi tải xong** được tích sẵn; bỏ tích nếu chỉ muốn tải |
 | **Tải IPA** | Máy đã có bản hiện tại |
 
+Trong lúc app đang được tải hoặc cài, nút của nó hiện tiến độ. Nút **Cập nhật tất cả** ở trang iPhone cập nhật mọi app đã cũ.
+
 Muốn cài file IPA có sẵn, thả file vào bất kỳ đâu trong cửa sổ hoặc bấm **Cài từ file IPA...**.
+
+Muốn gỡ một app khỏi máy, mở phần chi tiết của app rồi bấm **Gỡ khỏi iPhone** (hoặc iPad). Dữ liệu của app trên máy cũng bị xóa theo, trừ phần app lưu trên iCloud.
 
 IPA từ App Store chỉ dùng được trên máy **đăng nhập đúng Apple ID đã tải nó**. App không ký lại file.
 
@@ -165,7 +170,7 @@ Vào **Cài đặt → Giao diện**:
 
 ### Phím tắt
 
-`Ctrl+1` … `Ctrl+7` mở các trang theo thứ tự từ trên xuống, `Ctrl+F` nhảy tới ô tìm hoặc ô lọc, `F5` làm mới trang và `Esc` đóng cửa sổ con trong app.
+`Ctrl+1` … `Ctrl+7` mở các trang theo thứ tự từ trên xuống, `Ctrl+F` nhảy tới ô tìm hoặc ô lọc, `F5` làm mới trang và `Esc` đóng cửa sổ con trong app. Phím `Tab` đi qua mọi thứ trên trang, có viền bao quanh chỗ đang chọn.
 
 ## 10. Cập nhật
 

@@ -128,7 +128,36 @@ namespace IpaToolGui.Models
                 }
             }
         }
-        public string PrimaryTooltip => Primary == PrimaryAction.NeedsOs ? Loc.F("card_needs_os_tooltip", Device.Kind, Device.OsName, Device.OsVersion) : null;
+        private DownloadJob _job;
+        /// <summary>The download or installation of this app that is under way, or null.</summary>
+        public DownloadJob Job
+        {
+            get => _job;
+            set
+            {
+                if (_job == value) return;
+                // Weak: a list can be loaded again while a job goes on, which must not keep the apps of the old one.
+                if (_job != null) PropertyChangedEventManager.RemoveHandler(_job, Job_Changed, "");
+                _job = value;
+                if (_job != null) PropertyChangedEventManager.AddHandler(_job, Job_Changed, "");
+                RaiseAction();
+            }
+        }
+        private void Job_Changed(object sender, PropertyChangedEventArgs e) => RaiseAction();
+        private void RaiseAction()
+        {
+            foreach (var name in new[] { nameof(IsBusy), nameof(ActionText), nameof(ActionIcon), nameof(ActionTooltip), nameof(ActionName) }) Raise(name);
+        }
+
+        public bool IsBusy => Job != null;
+        /// <summary>On the main button of a card: what it does, or how far that is. Short, so that the app name has room.</summary>
+        public string ActionText => IsBusy ? Job.ShortState : Primary == PrimaryAction.Install ? Loc.T("card_install_short") : Primary == PrimaryAction.Update ? Loc.T("card_update_short") : PrimaryText;
+        public string ActionIcon => IsBusy ? Job.ShortIcon : PrimaryIcon;
+        public string ActionTooltip => IsBusy ? Job.StatusText
+            : Primary == PrimaryAction.NeedsOs ? Loc.F("card_needs_os_tooltip", Device.Kind, Device.OsName, Device.OsVersion)
+            : ActionText != PrimaryText ? PrimaryText : null;
+        /// <summary>The same without being short: for screen readers, and in the details of an app.</summary>
+        public string ActionName => IsBusy ? Job.StateName : PrimaryText;
         public bool HasDeviceBadge => Device != null && OnDevice != null;
         public string DeviceBadgeText => HasDeviceBadge ? Loc.F("app_on_device", Device.Kind, OnDevice.Version) : "";
         public bool IsOutdatedOnDevice => HasDeviceBadge && AppStatus.IsOutdated(this, OnDevice);
@@ -230,6 +259,8 @@ namespace IpaToolGui.Models
                                 (ShowAccounts && Account != null ? "  ·  " + Account : "");
         /// <summary>Several Apple IDs are saved, so it matters which one a job belongs to.</summary>
         public static bool ShowAccounts { get; set; }
+        /// <summary>A dropped file whose name doesn't say which app it is has no details to show.</summary>
+        public bool CanShowDetail => App.Id > 0 || App.HasBundle;
 
         private JobState _state;
         public JobState State
@@ -274,8 +305,8 @@ namespace IpaToolGui.Models
 
         private void RaiseState()
         {
-            foreach (var name in new[] { nameof(StateLabel), nameof(Tone), nameof(CanCancel), nameof(CanRetry), nameof(CanOpen), nameof(CanRemove),
-                                         nameof(ShowProgress), nameof(OfferInstall), nameof(InstallLabel), nameof(OfferOtherAccount) }) Raise(name);
+            foreach (var name in new[] { nameof(StateLabel), nameof(Tone), nameof(CanCancel), nameof(CanRetry), nameof(CanOpen), nameof(CanRemove), nameof(CanDelete), nameof(CanHide),
+                                         nameof(ShowProgress), nameof(OfferInstall), nameof(InstallName), nameof(OfferOtherAccount), nameof(ShortState) }) Raise(name);
         }
 
         /// <summary>Also between the end of the download and joining the install queue, or the job would count as ended there.</summary>
@@ -322,6 +353,10 @@ namespace IpaToolGui.Models
         public bool CanOpen => State == JobState.Done && !Installing;
         /// <summary>A waiting job is cancelled first, so that it is reported like any other.</summary>
         public bool CanRemove => !CanCancel;
+        /// <summary>Its file is on this computer and nothing uses it: the row offers to delete the file, not only to hide it.</summary>
+        public bool CanDelete => CanOpen && OutputPath != null;
+        /// <summary>Nothing on disk to delete (failed, cancelled): taking the row out of the list is all there is.</summary>
+        public bool CanHide => CanRemove && !CanDelete;
         /// <summary>Did everything that was asked: downloaded, and installed when that was wanted.</summary>
         public bool Succeeded => State == JobState.Done && (Install == InstallState.Done || (Install == InstallState.None && !InstallWhenDone));
         /// <summary>Stopped by the user, who doesn't want it any more: nobody has to be told, and it isn't tried again unasked.</summary>
@@ -330,13 +365,19 @@ namespace IpaToolGui.Models
         public bool IsIpa => OutputPath != null && OutputPath.EndsWith(".ipa", StringComparison.OrdinalIgnoreCase);
         public bool CanInstall => DeviceKind != null && State == JobState.Done && !Installing && IsIpa;
         public bool OfferInstall => CanInstall && !OnDevice;
-        public string InstallLabel => DeviceKind == null ? "" : Loc.F("card_install", DeviceKind);
+        public string InstallName => DeviceKind == null ? "" : Loc.F("card_install", DeviceKind);
+        private bool HasPercent => CanCancel && !Indeterminate;
+        /// <summary>For the app's card: "Downloading", or "45%" as soon as that is known. Both would be too wide in some languages.</summary>
+        public string ShortState => HasPercent ? Loc.F("job_state_pct", "", (int)Progress).Trim() : StateLabel;
+        public string StateName => HasPercent ? Loc.F("job_state_pct", StateLabel, (int)Progress) : StateLabel;
+        /// <summary>Downloading, installing, or waiting for either.</summary>
+        public string ShortIcon => State == JobState.Running ? "\uE896" : Install == InstallState.Running ? "\uE8EA" : "\uE823";
 
         private double _progress;
-        public double Progress { get => _progress; set => Set(ref _progress, value); }
+        public double Progress { get => _progress; set { Set(ref _progress, value); Raise(nameof(ShortState)); } }
 
         private bool _indeterminate = true;
-        public bool Indeterminate { get => _indeterminate; set => Set(ref _indeterminate, value); }
+        public bool Indeterminate { get => _indeterminate; set { Set(ref _indeterminate, value); Raise(nameof(ShortState)); } }
 
         private string _status;
         public string StatusText { get => _status; set => Set(ref _status, value); }
@@ -371,6 +412,13 @@ namespace IpaToolGui.Models
             : ReleaseDate.HasValue ? Loc.F("version_released", ReleaseDate.Value.ToLocalTime().ToString("d", Loc.Instance.Culture)) : "";
         public string IdText => "ID " + Id;
         public string Label => string.IsNullOrEmpty(DisplayVersion) ? Loc.F("version_label_id", Id) : "v" + DisplayVersion;
+
+        private bool _installs;
+        /// <summary>The button of this row also installs the version (see the check box above the list).</summary>
+        public bool Installs { get => _installs; set { Set(ref _installs, value); RefreshAll(); } }
+        public string ActionText => Loc.T(Installs ? "card_install_short" : "version_download");
+        public string ActionIcon => Installs ? "\uE8EA" : "\uE896";
+        public string ActionName => ActionText + " " + Label;
     }
 
     public static class Images
