@@ -14,7 +14,7 @@ namespace IpaToolGui.Tests
 {
     /// <summary>The flows that are easy to break: comparing with the phone, installing several apps, and pulling the cable.</summary>
     [TestClass]
-    public class MainWindowTests
+    public partial class MainWindowTests
     {
         internal const string PhoneA = "00008120-000A1B2C3D4E5F60";
         internal const string PhoneB = "00008120-00000000000000BB";
@@ -76,7 +76,7 @@ namespace IpaToolGui.Tests
         }
 
         /// <summary>For the few actions that need a dialog or a mouse in real life.</summary>
-        internal static void Invoke(string method, params object[] args) =>
+        internal static object Invoke(string method, params object[] args) =>
             typeof(MainWindow).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(Window, args);
 
         internal static void Poll(string kind) =>
@@ -194,7 +194,7 @@ namespace IpaToolGui.Tests
         {
             Install("Epsilon");
             Until(() => Jobs.Any() && Job("Epsilon").Install == InstallState.Failed, "the install failed", AllJobs);
-            StringAssert.StartsWith(Get(() => Job("Epsilon").StatusText), "The iPhone was disconnected");
+            StringAssert.StartsWith(Get(() => Job("Epsilon").StatusText), "The connection was lost while your iPhone was installing.");
             Assert.AreEqual(PrimaryAction.Install, Get(() => App("Epsilon").Primary));
         }
 
@@ -659,6 +659,26 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public void An_app_that_is_being_installed_is_not_installed_a_second_time_by_its_download()
+        {
+            if (File.Exists(InstallLog)) File.Delete(InstallLog);
+            Drop(Ipa("com.example.zeta_99000000106_1.0.ipa", "too-new"));
+            Until(() => Jobs.Any(j => j.Install == InstallState.Failed), "the phone refuses it", AllJobs);
+            Ipa("com.example.zeta_99000000106_1.0.ipa", "\ncom.example.zeta|Zeta|1.0"); // now it accepts it
+            using (new Hold("hold-copy"))
+            using (new Hold("hold-download"))
+            {
+                Do(() => Invoke("EnqueueDownload", App("Zeta"), null, "latest", false));
+                Until(() => Jobs.Any(j => j.State == JobState.Running), "it is being downloaded", AllJobs);
+                InstallCard("Zeta");
+                Until(() => Jobs.Any(j => j.Install == InstallState.Running), "the file from before is being copied", AllJobs);
+                InstallCard("Zeta");
+            }
+            Until(() => Jobs.All(j => !j.CanCancel), "both have ended", AllJobs);
+            Assert.AreEqual(1, File.ReadAllLines(InstallLog).Length, Get(AllJobs));
+        }
+
+        [TestMethod]
         public void A_summary_that_is_down_to_one_app_goes_away()
         {
             Drop(Ipa("com.example.theta_99000000108_0.9.ipa", "too-new"), Ipa("com.example.theta_99000000108_1.0.ipa", "too-new"));
@@ -762,7 +782,7 @@ namespace IpaToolGui.Tests
             try { InstallFromRow("Delta"); }
             finally { WhileAsking = null; }
             Until(() => Job("Delta").Install == InstallState.Failed, "that is a failure like any other", AllJobs);
-            StringAssert.StartsWith(Get(() => Job("Delta").StatusText), "The iPhone was disconnected");
+            StringAssert.StartsWith(Get(() => Job("Delta").StatusText), "The connection to your iPhone was lost.");
         }
 
         [TestMethod]

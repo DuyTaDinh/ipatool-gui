@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -14,6 +15,9 @@ namespace IpaToolGui.Services
     /// </summary>
     public static class Plist
     {
+        /// <summary>Far more than anything real. Reading a plist that is nested without end would end the app, and one can come from the network.</summary>
+        private const int MaxDepth = 64;
+
         /// <summary>Text around the plist (warnings printed by a tool) is ignored. Returns null when there is no valid plist.</summary>
         public static object Parse(string text)
         {
@@ -26,7 +30,11 @@ namespace IpaToolGui.Services
             {
                 // Starting at <plist> drops the DOCTYPE, so the reader never resolves Apple's DTD URL.
                 var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
-                using (var reader = XmlReader.Create(new StringReader(text.Substring(start, end - start + "</plist>".Length)), settings))
+                var xml = text.Substring(start, end - start + "</plist>".Length);
+                using (var reader = XmlReader.Create(new StringReader(xml), settings))
+                    while (reader.Read())
+                        if (reader.Depth > MaxDepth) return null;
+                using (var reader = XmlReader.Create(new StringReader(xml), settings))
                     return Value(XDocument.Load(reader).Root?.Elements().FirstOrDefault());
             }
             catch (XmlException)
@@ -37,6 +45,19 @@ namespace IpaToolGui.Services
 
         public static Dictionary<string, object> ParseDictionary(string text) =>
             Parse(text) as Dictionary<string, object> ?? new Dictionary<string, object>();
+
+        /// <summary>A plist with one dictionary of texts, numbers and yes/no values.</summary>
+        public static string Write(params (string Key, object Value)[] entries)
+        {
+            var sb = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict>");
+            foreach (var (key, value) in entries)
+            {
+                sb.Append(new XElement("key", key).ToString(SaveOptions.DisableFormatting));
+                if (value is bool b) sb.Append(b ? "<true/>" : "<false/>");
+                else sb.Append(new XElement(value is int || value is long ? "integer" : "string", value).ToString(SaveOptions.DisableFormatting));
+            }
+            return sb.Append("</dict></plist>").ToString();
+        }
 
         private static object Value(XElement e)
         {

@@ -137,12 +137,24 @@ Now every app has one main button:
 
 To install IPA files you already have, drop them anywhere on the window or click **Install an IPA file...**.
 
-App Store IPAs only work on a device that is **signed in with the Apple ID that downloaded them**. The app doesn't re-sign files, and it installs over the cable, not over Wi-Fi.
+App Store IPAs only work on a device that is **signed in with the Apple ID that downloaded them**. The app doesn't re-sign files.
 
 **Good to know**
 
 - With several devices plugged in, the app uses the first one that is ready. Apps that wait to be installed stay with the device you chose them for: if you plug in another one, they are not installed on it.
 - If you cancel while the file is being copied, nothing changes on the device. After that the device finishes on its own.
+
+### Without the cable (Wi-Fi)
+
+1. Connect the device with the cable once and tick **Also use it over Wi-Fi** on the **iPhone** page.
+2. Unplug the cable. The page looks for the device and shows it again, with **Wi-Fi** next to its name. From now on the app finds it by itself while your PC and the device are on the same network.
+
+- Keep the device unlocked while an app is being copied. If the connection breaks, that app stops and can be tried again. The apps behind it wait, and go on when the device is back.
+- You can plug the cable in at any time: the next app goes over it.
+- With several devices on Wi-Fi, the app uses the one that apps are waiting for, then the one you last connected with the cable. A device on the cable comes before those on Wi-Fi.
+- Large apps take longer than over the cable.
+- Guest networks, company networks and VPNs often keep devices apart. Use the cable there.
+- Apple Devices (or iTunes) has to stay installed: it keeps what your PC and the device agreed on when you tapped **Trust**.
 
 ## 9. Language & theme
 
@@ -210,6 +222,7 @@ On Windows, ipatool encrypts its session with a *keychain passphrase*. The app g
 | "Not enough space on drive" | The download needs about 1.5 times the app's size while it is being saved | Free some space, or change **Settings → IPA download folder** |
 | "Apple's USB driver isn't running" | Apple Devices / iTunes isn't installed or was never opened | Install [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k), open it once, then click **Check again** |
 | The iPhone is connected but the page still says "Connect your iPhone" | A charge-only cable, a hub, or a locked iPhone | Try another cable directly on the PC and unlock the iPhone |
+| "Looking for … over Wi-Fi" doesn't end | The device is asleep or on another network, or the network keeps devices apart (guest, company, VPN) | Unlock the device, check its Wi-Fi and click **Check again**. Or connect the cable: that also turns the setting on again if something turned it off |
 | "Your iPhone refused the app's signature" | The iPhone is signed in with another Apple ID than the one that downloaded the IPA, or the file was changed | Click **Use another Apple ID** and pick the one of the iPhone, or sign in to the App Store on the iPhone with the Apple ID that downloaded it |
 | "This version of the app needs a newer system" | The IPA requires a newer iOS | **Older versions** → pick an earlier one |
 | "The App Store on your iPhone is already installing or updating this app" | The iPhone is updating the same app by itself | Wait until it is done, or cancel it on the iPhone, then install again |

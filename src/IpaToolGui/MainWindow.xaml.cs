@@ -1269,11 +1269,27 @@ namespace IpaToolGui
             }
 
             // A file that is being installed is not what was asked for when it is an older version.
-            var dup = _jobs.FirstOrDefault(j => j.CanCancel && j.App.BundleText == app.BundleText && j.App.Platform == app.Platform && j.VersionId == versionId &&
-                !(versionId == null && j.State == JobState.Done && AppStatus.CompareVersions(j.FileVersion, app.LatestVersion) < 0));
+            var dup = _jobs.Where(j => j.CanCancel && j.App.BundleText == app.BundleText && j.App.Platform == app.Platform && j.VersionId == versionId &&
+                !(versionId == null && j.State == JobState.Done && AppStatus.CompareVersions(j.FileVersion, app.LatestVersion) < 0))
+                .OrderByDescending(j => j.InstallWhenDone || j.Install != InstallState.None).FirstOrDefault(); // one that installs it already, or it would be installed twice
             if (dup != null)
             {
                 // The latest request decides where it goes, until the installation itself has started.
+                if (install && IsMeantForAnother(dup))
+                {
+                    var usable = HasUsableFile(dup);
+                    if (usable) QueueInstall(dup, _device);
+                    else
+                    {
+                        // Downloaded with another Apple ID, or deleted. Still the same job: both would write the same file.
+                        dup.Target = _device;
+                        dup.InstallWhenDone = true;
+                        dup.Account = _accountEmail;
+                        RetryDownloads(dup);
+                    }
+                    ShowToast(Loc.F(usable ? "toast_install_queued" : "toast_queued", app.DisplayName), ToastKind.Info);
+                    return dup;
+                }
                 if (install && dup.Install != InstallState.Waiting && dup.Install != InstallState.Running)
                 {
                     dup.InstallWhenDone = true;
@@ -1964,6 +1980,7 @@ namespace IpaToolGui
             _loginCts?.Cancel();
             _versionsCts?.Cancel();
             _purchasesCts?.Cancel();
+            Task.WaitAll(_links.Values.Select(l => Task.Run(() => l.Dispose())).ToArray()); // at most a second
         }
     }
 }

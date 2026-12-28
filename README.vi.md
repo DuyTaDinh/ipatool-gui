@@ -39,7 +39,7 @@
 |---|---|
 | 🔎 **Tìm app** | Theo tên, **bundle ID** (`com.facebook.Facebook`) hoặc **App ID** (`284882215`). Lọc iPhone/iPad và Mac. Có thể dán thẳng link App Store, và chọn quốc gia store ngay cạnh bộ lọc (app chỉ phát hành ở một số nước chỉ hiện trong store của nước đó). Tìm app không cần đăng nhập, và trang mở ra với các app miễn phí hàng đầu của nước đó. |
 | 🖼️ **Xem trước như App Store** | Icon, **ảnh chụp màn hình**, mô tả, "Có gì mới", rating, dung lượng, iOS tối thiểu, nút **Mở trên App Store**. |
-| 📱 **Cài lên iPhone / iPad** | Qua cáp USB. Mỗi app có một nút chính tự đổi theo máy của bạn: **Cài**, **Cập nhật**, hoặc **Cần iOS N** (mở danh sách phiên bản cũ). Cũng có thể thả file `.ipa` vào bất kỳ đâu trong cửa sổ. Cần driver USB của Apple, có trong [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) hoặc iTunes. Xem [hướng dẫn](docs/INSTALL.vi.md#8-cài-lên-iphone-hoặc-ipad). |
+| 📱 **Cài lên iPhone / iPad** | Qua cáp USB hoặc Wi-Fi. Mỗi app có một nút chính tự đổi theo máy của bạn: **Cài**, **Cập nhật**, hoặc **Cần iOS N** (mở danh sách phiên bản cũ). Cũng có thể thả file `.ipa` vào bất kỳ đâu trong cửa sổ. Cần driver USB của Apple, có trong [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) hoặc iTunes. Xem [hướng dẫn](docs/INSTALL.vi.md#8-cài-lên-iphone-hoặc-ipad). |
 | ⬇️ **Hàng đợi tải** | Thanh tiến độ, hủy, tải tiếp phần dở, mở thư mục chứa file, kiểm tra ổ đĩa còn chỗ trước khi tải và thông báo Windows khi mọi thứ xong. |
 | 🕘 **Phiên bản cũ** | Liệt kê mọi phiên bản Apple còn lưu, xem số phiên bản và ngày phát hành, tải đúng bản cần. |
 | 🛍️ **App đã sở hữu** | Mọi app Apple ID đã tải/mua, kể cả app đã bị gỡ khỏi Store. Danh sách được lưu trên máy nên mở ra là có ngay, có ô lọc, và cho biết app nào còn thiếu hoặc đã cũ trên iPhone. Chọn nhiều app để tải hoặc cài cùng lúc, hoặc bấm **Cập nhật tất cả**; cài xong có tổng kết app nào lỗi, vì sao, và nút thử lại. |
@@ -180,6 +180,9 @@ src/IpaToolGui/
    ├─ Itunes.cs           iTunes Lookup/Search API: thông tin store, ảnh, tìm kiếm dự phòng
    ├─ DeviceTools.cs      chạy ideviceinfo / ideviceinstaller; tải và kiểm tra bộ công cụ
    ├─ Usbmux.cs           hỏi driver của Apple xem thiết bị nào đang cắm
+   ├─ WifiLink.cs         tìm thiết bị qua Wi-Fi và giữ kết nối
+   ├─ DeviceMux.cs        dẫn bộ công cụ iPhone tới thiết bị qua Wi-Fi
+   ├─ Lockdown.cs         hồ sơ ghép đôi và phiên mã hoá với thiết bị
    ├─ AppStatus.cs        so phiên bản và chọn nút chính cho từng app
    ├─ PurchaseCache.cs    danh sách app đã sở hữu, lưu theo từng Apple ID
    ├─ Loc.cs              đa ngôn ngữ + markup extension {l:Tr key} cho XAML

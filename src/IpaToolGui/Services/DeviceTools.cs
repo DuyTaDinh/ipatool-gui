@@ -49,6 +49,9 @@ namespace IpaToolGui.Services
         /// <summary>Raised (on a background thread) for every command and error line worth logging.</summary>
         public event Action<string> Output;
 
+        /// <summary>Says how to reach a device that is on Wi-Fi. Null, or a null answer: over the cable, through Apple's service.</summary>
+        public Func<string, Task<WifiRoute>> Route { get; set; }
+
         private string Exe(string name) => Path.Combine(_dir, name);
         private string VersionFile => Path.Combine(_dir, "version.txt");
 
@@ -170,25 +173,38 @@ namespace IpaToolGui.Services
         /// <summary>
         /// Copies the IPA to the device and installs it, or updates the installed copy (its data is kept).
         /// Progress is 0-100, or -1 while the file is being copied: the tool prints nothing during the copy.
+        /// Over Wi-Fi the app sees what goes through, so <paramref name="copying"/> gets 0-99.
         /// </summary>
-        public async Task<DeviceResult> InstallAsync(string udid, string ipa, bool upgrade, Action<int> progress, CancellationToken ct)
+        public async Task<DeviceResult> InstallAsync(string udid, string ipa, bool upgrade, Action<int> progress, CancellationToken ct, Action<int> copying = null)
         {
             string shortcut = null;
+            Timer meter = null;
             try
             {
                 var path = ipa;
                 if (!IsAscii(ipa)) path = shortcut = await Task.Run(() => AsciiCopy(ipa), ct).ConfigureAwait(false);
 
                 progress?.Invoke(-1);
+                var route = await RouteAsync(udid).ConfigureAwait(false);
+                if (route != null && copying != null)
+                {
+                    var before = route.Sent();
+                    var size = File.Exists(path) ? Math.Max(1, new FileInfo(path).Length) : 1;
+                    meter = new Timer(_ => copying((int)Math.Min(99, 100 * (route.Sent() - before) / size)), null, 1000, 1000);
+                }
                 var r = await RunAsync("ideviceinstaller.exe", new[] { "-u", udid, upgrade ? "upgrade" : "install", path }, Timeout.InfiniteTimeSpan,
-                    line => { if (ParseProgress(line) is int pct) progress?.Invoke(pct); }, ct).ConfigureAwait(false);
+                    line => { if (ParseProgress(line) is int pct) { meter?.Dispose(); progress?.Invoke(pct); } }, ct, route: route).ConfigureAwait(false);
 
                 if (r.Cancelled) return new DeviceResult { Cancelled = true };
                 // "Complete" is the only proof. Exit code 0 isn't: unplugging the cable halfway ends with 0 as well.
                 if (r.ExitCode == 0 && Completed.IsMatch(r.Out)) return new DeviceResult { Ok = true };
                 // A failed copy says why on one line ("AFC Write error: 18") and ends with a vaguer one.
                 var error = r.Errors.LastOrDefault(l => l.StartsWith("AFC Write error")) ?? r.LastError;
-                return new DeviceResult { ErrorKey = ErrorKey(error.Replace(path, "")), Detail = r.LastError }; // a file name can contain "trust"
+                var key = ErrorKey(error.Replace(path, "")); // a file name can contain "trust"
+                // On a cable these are faults worth reading. On Wi-Fi they are what a connection that went away looks like.
+                if (r.Lost || (route != null && key == "dev_err_install" && Regex.IsMatch(error, "Could not (connect|start)|SSL error|timed? ?out|AFC Write error", RegexOptions.IgnoreCase)))
+                    key = "dev_err_gone";
+                return new DeviceResult { ErrorKey = key, Detail = r.LastError };
             }
             catch (OperationCanceledException)
             {
@@ -200,6 +216,7 @@ namespace IpaToolGui.Services
             }
             finally
             {
+                meter?.Dispose();
                 if (shortcut != null) try { File.Delete(shortcut); } catch { /* a leftover link is harmless */ }
             }
         }
@@ -275,6 +292,8 @@ namespace IpaToolGui.Services
         {
             public int ExitCode = -1;
             public volatile bool Cancelled;
+            /// <summary>The device went away from the Wi-Fi while the tool was running.</summary>
+            public volatile bool Lost;
             public string Out = "";
             public readonly List<string> Errors = new List<string>();
             /// <summary>The line that says what went wrong. A failed copy only shows on stdout ("Copying ... FAILED").</summary>
@@ -282,10 +301,15 @@ namespace IpaToolGui.Services
                                        ?? Out.TrimEnd('\n').Split('\n').Last();
         }
 
-        private Task<RunResult> RunAsync(string exe, IList<string> args, TimeSpan timeout, Action<string> onLine, CancellationToken ct, bool log = true) =>
-            Task.Run(() => Run(exe, args, timeout, onLine, ct, log), CancellationToken.None);
+        private Task<WifiRoute> RouteAsync(string udid) => Route?.Invoke(udid) ?? Task.FromResult<WifiRoute>(null);
 
-        private RunResult Run(string exe, IList<string> args, TimeSpan timeout, Action<string> onLine, CancellationToken ct, bool log)
+        private async Task<RunResult> RunAsync(string exe, IList<string> args, TimeSpan timeout, Action<string> onLine, CancellationToken ct, bool log = true, WifiRoute route = null)
+        {
+            var way = route ?? await RouteAsync(args[args.IndexOf("-u") + 1]).ConfigureAwait(false);
+            return await Task.Run(() => Run(exe, args, timeout, onLine, ct, log, way), CancellationToken.None).ConfigureAwait(false);
+        }
+
+        private RunResult Run(string exe, IList<string> args, TimeSpan timeout, Action<string> onLine, CancellationToken ct, bool log, WifiRoute route)
         {
             var result = new RunResult();
             if (ct.IsCancellationRequested) { result.Cancelled = true; return result; }
@@ -307,6 +331,7 @@ namespace IpaToolGui.Services
                 StandardErrorEncoding = Encoding.UTF8,
                 WorkingDirectory = _dir,
             };
+            if (route != null) psi.EnvironmentVariables["USBMUXD_SOCKET_ADDRESS"] = route.Address;
 
             using (var p = new Process { StartInfo = psi })
             {
@@ -322,6 +347,10 @@ namespace IpaToolGui.Services
                 using (var limit = new CancellationTokenSource(timeout))
                 using (limit.Token.Register(Kill))
                 using (ct.Register(() => { result.Cancelled = true; Kill(); }))
+                using (var gone = new CancellationTokenSource())
+                using (gone.Token.Register(Kill))
+                // Its connections are closed by then, and it gets a moment to say so. It can also wait forever.
+                using ((route?.Lost ?? CancellationToken.None).Register(() => { result.Lost = true; try { gone.CancelAfter(3000); } catch (ObjectDisposedException) { /* it has just ended */ } }))
                 {
                     var err = Task.Run(() => ReadLines(p.StandardError, l => result.Errors.Add(Hide(l))));
                     var text = new StringBuilder();

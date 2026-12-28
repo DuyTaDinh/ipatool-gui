@@ -137,12 +137,24 @@ Từ lúc này mỗi app có một nút chính:
 
 Muốn cài file IPA có sẵn, thả file vào bất kỳ đâu trong cửa sổ hoặc bấm **Cài từ file IPA...**.
 
-IPA từ App Store chỉ dùng được trên máy **đăng nhập đúng Apple ID đã tải nó**. App không ký lại file, và chỉ cài qua cáp, không qua Wi-Fi.
+IPA từ App Store chỉ dùng được trên máy **đăng nhập đúng Apple ID đã tải nó**. App không ký lại file.
 
 **Nên biết**
 
 - Khi cắm nhiều máy, app dùng máy đầu tiên đã sẵn sàng. App đang chờ cài sẽ chỉ cài vào đúng máy bạn đã chọn: nếu bạn cắm máy khác vào, app không bị cài nhầm sang đó.
 - Nếu huỷ trong lúc đang chép file thì iPhone không thay đổi gì. Chép xong rồi thì iPhone sẽ tự cài nốt.
+
+### Không cần cáp (Wi-Fi)
+
+1. Cắm cáp một lần và tích **Dùng cả qua Wi-Fi** ở trang **iPhone**.
+2. Rút cáp. Trang sẽ tìm thiết bị rồi hiện lại, có chữ **Wi-Fi** cạnh tên máy. Từ đó app tự tìm thấy thiết bị khi máy tính và thiết bị ở cùng một mạng.
+
+- Hãy để máy mở khoá trong lúc đang chép app. Nếu mất kết nối, app đang cài sẽ dừng và có thể thử lại. Các app phía sau sẽ đợi và tự cài tiếp khi thiết bị quay lại.
+- Cắm cáp lúc nào cũng được: app tiếp theo sẽ đi qua cáp.
+- Nếu có nhiều thiết bị dùng Wi-Fi, app chọn máy đang có app đợi cài, rồi đến máy bạn cắm cáp gần đây nhất. Máy đang cắm cáp được ưu tiên hơn máy qua Wi-Fi.
+- App nặng sẽ lâu hơn so với dùng cáp.
+- Mạng khách, mạng công ty và VPN thường không cho các máy thấy nhau. Khi đó hãy dùng cáp.
+- Vẫn phải giữ Apple Devices (hoặc iTunes) trên máy: phần mềm này lưu thoả thuận giữa máy tính và thiết bị khi bạn bấm **Tin cậy**.
 
 ## 9. Ngôn ngữ & giao diện
 
@@ -210,6 +222,7 @@ Trên Windows, ipatool mã hóa phiên đăng nhập bằng một *keychain pass
 | "Ổ … không đủ chỗ" | Trong lúc lưu, lượt tải cần khoảng 1,5 lần dung lượng app | Dọn bớt ổ đĩa, hoặc đổi **Cài đặt → Thư mục lưu file IPA** |
 | "Driver USB của Apple chưa chạy" | Chưa cài Apple Devices / iTunes, hoặc chưa mở lần nào | Cài [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k), mở một lần rồi bấm **Kiểm tra lại** |
 | Đã cắm iPhone mà trang vẫn báo "Cắm iPhone hoặc iPad vào máy" | Cáp chỉ sạc, cắm qua hub, hoặc iPhone đang khoá | Đổi cáp, cắm thẳng vào máy tính và mở khoá iPhone |
+| Trang cứ báo "Đang tìm … qua Wi-Fi" mãi | Máy đang ngủ hoặc ở mạng khác, hoặc mạng không cho các máy thấy nhau (mạng khách, công ty, VPN) | Mở khoá máy, kiểm tra Wi-Fi rồi bấm **Kiểm tra lại**. Hoặc cắm cáp: việc này cũng bật lại cài đặt Wi-Fi nếu nó đã bị tắt |
 | "iPhone từ chối chữ ký của app" | iPhone đăng nhập Apple ID khác với Apple ID đã tải IPA, hoặc file đã bị sửa | Bấm **Dùng Apple ID khác** rồi chọn Apple ID của iPhone, hoặc đăng nhập App Store trên iPhone bằng Apple ID đã tải |
 | "Phiên bản app này cần hệ điều hành mới hơn" | IPA yêu cầu iOS mới hơn | **Phiên bản cũ** → chọn bản trước đó |
 | "App Store trên iPhone đang cài hoặc cập nhật app này" | iPhone đang tự cập nhật chính app đó | Chờ xong, hoặc huỷ trên iPhone, rồi cài lại |

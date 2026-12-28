@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
@@ -33,48 +34,92 @@ namespace IpaToolGui.Services
         /// <summary>Returns the devices, or null when the driver service isn't running.</summary>
         public static async Task<List<UsbDevice>> ListAsync(int? port = null, int timeoutMs = 3000)
         {
-            using (var client = new TcpClient())
+            try { return Parse(await ExchangeAsync(Request("ListDevices"), port, timeoutMs).ConfigureAwait(false)); }
+            catch (Exception ex) when (IsNoAnswer(ex)) { return null; }
+        }
+
+        /// <summary>What was agreed when the device was trusted; null when there is nothing, or nobody to ask.</summary>
+        public static async Task<PairRecord> ReadPairRecordAsync(string udid)
+        {
+            try
+            {
+                var reply = Plist.ParseDictionary(await ExchangeAsync(Request("ReadPairRecord", ("PairRecordID", udid))).ConfigureAwait(false));
+                return reply.Str("PairRecordData") is string data ? PairRecord.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(data))) : null;
+            }
+            catch (Exception ex) when (IsNoAnswer(ex) || ex is FormatException) { return null; }
+        }
+
+        /// <summary>A connection to a port on a device that is on a cable.</summary>
+        public static async Task<TcpClient> ConnectAsync(long number, int devicePort)
+        {
+            var client = new TcpClient { NoDelay = true };
+            try
+            {
+                var swapped = (int)(ushort)IPAddress.HostToNetworkOrder((short)(ushort)devicePort);
+                var reply = Plist.ParseDictionary(await WithinAsync(client, DefaultPort, Request("Connect", ("DeviceID", number), ("PortNumber", swapped)), 5000).ConfigureAwait(false));
+                if (reply.Str("Number") != "0") throw new IOException("The device didn't accept the connection (" + reply.Str("Number") + ").");
+                return client; // from now on it leads to the device
+            }
+            catch
+            {
+                client.Close();
+                throw;
+            }
+        }
+
+        /// <summary>Sends one request to Apple's service and returns the answer. Throws when there is none.</summary>
+        internal static async Task<string> ExchangeAsync(string request, int? port = null, int timeoutMs = 3000)
+        {
+            using (var client = new TcpClient()) return await WithinAsync(client, port ?? DefaultPort, request, timeoutMs).ConfigureAwait(false);
+        }
+
+        private static bool IsNoAnswer(Exception ex) => ex is SocketException || ex is IOException || ex is ObjectDisposedException;
+
+        private static async Task<string> WithinAsync(TcpClient client, int port, string request, int timeoutMs)
+        {
+            async Task<string> Ask()
+            {
+                await client.ConnectAsync("127.0.0.1", port).ConfigureAwait(false);
+                var stream = client.GetStream();
+                await WritePacketAsync(stream, 1, request).ConfigureAwait(false);
+                return (await ReadPacketAsync(stream).ConfigureAwait(false)).Plist;
+            }
+
             using (var cts = new CancellationTokenSource())
             {
-                var work = ExchangeAsync(client, port ?? DefaultPort);
+                var work = Ask();
                 if (await Task.WhenAny(work, Task.Delay(timeoutMs, cts.Token)).ConfigureAwait(false) != work)
                 {
                     client.Close(); // unblocks the pending call; its exception is observed below
                     _ = work.ContinueWith(t => t.Exception, TaskContinuationOptions.OnlyOnFaulted);
-                    return null;
+                    throw new IOException("Apple's driver doesn't answer.");
                 }
-
                 cts.Cancel();
-                try { return Parse(await work.ConfigureAwait(false)); }
-                catch (Exception ex) when (ex is SocketException || ex is IOException || ex is ObjectDisposedException) { return null; }
+                return await work.ConfigureAwait(false);
             }
         }
 
-        private static async Task<string> ExchangeAsync(TcpClient client, int port)
-        {
-            await client.ConnectAsync("127.0.0.1", port).ConfigureAwait(false);
-            var stream = client.GetStream();
-            var request = Request();
-            await stream.WriteAsync(request, 0, request.Length).ConfigureAwait(false);
+        // ------------------------------------------------------------------ the protocol, also spoken by DeviceMux
 
+        private static string Request(string type, params (string, object)[] arguments) =>
+            Plist.Write(new (string, object)[] { ("MessageType", type), ("ClientVersionString", "IpaToolGui"), ("ProgName", "IpaToolGui") }.Concat(arguments).ToArray());
+
+        /// <summary>Header (little-endian): total length, protocol version 1, message type 8 (plist), tag; then the plist.</summary>
+        internal static Task WritePacketAsync(Stream stream, int tag, string plist)
+        {
+            var body = Encoding.UTF8.GetBytes(plist);
+            var packet = new List<byte>(HeaderSize + body.Length);
+            foreach (var n in new[] { HeaderSize + body.Length, 1, 8, tag }) packet.AddRange(BitConverter.GetBytes(n));
+            packet.AddRange(body);
+            return stream.WriteAsync(packet.ToArray(), 0, packet.Count);
+        }
+
+        internal static async Task<(int Tag, string Plist)> ReadPacketAsync(Stream stream)
+        {
             var header = await ReadAsync(stream, HeaderSize).ConfigureAwait(false);
             var length = BitConverter.ToInt32(header, 0) - HeaderSize;
             if (length < 0 || length > MaxReply) throw new IOException("Unexpected usbmux reply.");
-            return Encoding.UTF8.GetString(await ReadAsync(stream, length).ConfigureAwait(false));
-        }
-
-        /// <summary>Header (little-endian): total length, protocol version 1, message type 8 (plist), tag; then the plist.</summary>
-        internal static byte[] Request()
-        {
-            var body = Encoding.UTF8.GetBytes(
-                "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict>" +
-                "<key>MessageType</key><string>ListDevices</string>" +
-                "<key>ClientVersionString</key><string>IpaToolGui</string>" +
-                "<key>ProgName</key><string>IpaToolGui</string></dict></plist>");
-            var packet = new List<byte>(HeaderSize + body.Length);
-            foreach (var n in new[] { HeaderSize + body.Length, 1, 8, 1 }) packet.AddRange(BitConverter.GetBytes(n));
-            packet.AddRange(body);
-            return packet.ToArray();
+            return (BitConverter.ToInt32(header, 12), Encoding.UTF8.GetString(await ReadAsync(stream, length).ConfigureAwait(false)));
         }
 
         private static async Task<byte[]> ReadAsync(Stream stream, int count)
