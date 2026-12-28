@@ -66,6 +66,16 @@
 
 > **Tip:** you can search and browse iPhone/iPad and Mac apps without signing in. Downloading, older versions and **Owned apps** need it.
 
+### Several Apple IDs
+
+Click your name in the bottom-left corner to open the list of Apple IDs.
+
+- **Add another Apple ID...** signs in to one more. The others stay signed in. Pick its App Store country too: the app remembers one for each Apple ID.
+- Click an Apple ID to use it. Its owned apps, favorites and store country come with it. Downloads that are running or waiting go on with the Apple ID they were started with.
+- **Sign out** removes the Apple ID you are using from this PC; the others stay.
+- When a session ends, the app asks you to sign in to that Apple ID again. Its waiting downloads go on by themselves after that.
+- When a download fails because of the country or a missing license, **Use another Apple ID** in **Downloads** tries it with one of the others.
+
 ## 5. Search and download an IPA
 
 1. **Search & download** starts with the top free iPhone apps of the selected store. Type one of:
@@ -77,7 +87,7 @@
    Apps released only in some countries appear only in that country's store: for a game released only in China, pick `CN China` in the **Store** list (type `CN` to jump to it). The same value is used in **Settings → App Store country**.
 3. Click an app to open its **details**: screenshots, description, what's new and **Open in the App Store**.
 4. Click **Download IPA**. The app joins the queue in **Downloads**, with a progress bar. While an iPhone is connected the main button says **Install** or **Update** instead (section 8), and **Download IPA** moves to the **…** menu.
-5. When it's done, click **Show in folder** to find `bundleID_appID_version.ipa`. If you are in another window, Windows shows a notification.
+5. When it's done, click the folder button (**Show in folder**) to find `bundleID_appID_version.ipa`. If you are in another window, Windows shows a notification.
 
 The default folder is `%USERPROFILE%\Downloads\IPA`; change it in **Settings → IPA download folder**. A download only starts when the drive has room for it.
 
@@ -154,7 +164,7 @@ To turn off automatic checks, untick **Settings → Check for and install ipatoo
 
 ## 11. Using the ipatool CLI with the same session
 
-On Windows, ipatool encrypts its session with a *keychain passphrase*. The app generates a random one and protects it with Windows DPAPI.
+On Windows, ipatool encrypts its session with a *keychain passphrase*. The app generates a random one and protects it with Windows DPAPI. With several Apple IDs, the CLI always uses the first one, whichever is in use in the app: only that session is in `%USERPROFILE%\.ipatool`.
 
 - **Use the CLI with the app's session:** **Settings → Copy passphrase**, then:
 
@@ -172,7 +182,7 @@ On Windows, ipatool encrypts its session with a *keychain passphrase*. The app g
 
 1. If you turned on **Add to the Start menu and PATH**, untick it in **Settings → ipatool** first. (Or later: delete `IPA Tool GUI` from the Start menu, and Windows search → *Edit environment variables for your account* → **Path** → remove `...\IpaToolGui\bin`.)
 2. Delete `IpaToolGui.exe`.
-3. Delete `%LOCALAPPDATA%\IpaToolGui` (ipatool, the iPhone tools, settings and saved lists) and, if it exists, `%PROGRAMDATA%\IpaToolGui`.
+3. Delete `%LOCALAPPDATA%\IpaToolGui` (ipatool, the iPhone tools, settings, saved lists and the sessions of added Apple IDs) and, if it exists, `%PROGRAMDATA%\IpaToolGui`.
 4. *(Optional)* Sign out in the app first, or delete `%USERPROFILE%\.ipatool` to remove the session.
 5. Downloaded IPA files stay in `Downloads\IPA`; keep or delete them as you like.
 
@@ -188,9 +198,9 @@ On Windows, ipatool encrypts its session with a *keychain passphrase*. The app g
 | `account is disabled` | The Apple ID is locked | Unlock it at [iforgot.apple.com](https://iforgot.apple.com) |
 | `invalid credentials` | Wrong Apple ID or password | Check both, or sign in at [account.apple.com](https://account.apple.com) to be sure |
 | "Not signed in" after using the CLI | Different keychain passphrase | Sign in again, or enter the old passphrase (section 11) |
-| `license is required` | The Apple ID doesn't own the app | Turn on **Automatically get licenses** (free apps) / buy it on a device (paid apps) |
+| `license is required` | The Apple ID doesn't own the app | Turn on **Automatically get licenses** (free apps) / buy it on a device (paid apps) / **Use another Apple ID** that owns it |
 | `purchasing paid apps is not supported` | Paid app not bought yet | Buy it on an iPhone/Mac with this Apple ID |
-| `app not found` | Wrong bundle ID, or the app isn't sold in the Apple ID's country | Check the ID; use an Apple ID from the app's country |
+| `app not found` | Wrong bundle ID, or the app isn't sold in the Apple ID's country | Check the ID; click **Use another Apple ID** and pick one from the app's country |
 | `country code is invalid` when searching by name | A problem in ipatool 2.8.1 | **Settings → Check & update**: fixed in 2.8.2 |
 | No icon / screenshots | The app isn't available in the selected country | Change **Settings → App Store country** (e.g. `us`) |
 | ipatool can't be downloaded on first launch | Network/proxy blocks GitHub | Use **Choose an existing ipatool.exe...** (section 3) |
@@ -200,7 +210,7 @@ On Windows, ipatool encrypts its session with a *keychain passphrase*. The app g
 | "Not enough space on drive" | The download needs about 1.5 times the app's size while it is being saved | Free some space, or change **Settings → IPA download folder** |
 | "Apple's USB driver isn't running" | Apple Devices / iTunes isn't installed or was never opened | Install [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k), open it once, then click **Check again** |
 | The iPhone is connected but the page still says "Connect your iPhone" | A charge-only cable, a hub, or a locked iPhone | Try another cable directly on the PC and unlock the iPhone |
-| "Your iPhone refused the app's signature" | The iPhone is signed in with another Apple ID than the one that downloaded the IPA, or the file was changed | Sign in to the App Store on the iPhone with the same Apple ID |
+| "Your iPhone refused the app's signature" | The iPhone is signed in with another Apple ID than the one that downloaded the IPA, or the file was changed | Click **Use another Apple ID** and pick the one of the iPhone, or sign in to the App Store on the iPhone with the Apple ID that downloaded it |
 | "This version of the app needs a newer system" | The IPA requires a newer iOS | **Older versions** → pick an earlier one |
 | "The App Store on your iPhone is already installing or updating this app" | The iPhone is updating the same app by itself | Wait until it is done, or cancel it on the iPhone, then install again |
 

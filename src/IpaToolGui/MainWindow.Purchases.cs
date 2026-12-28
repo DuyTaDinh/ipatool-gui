@@ -36,10 +36,10 @@ namespace IpaToolGui
         /// <summary>Shows the cached list at once, then refreshes it. Does nothing when this list is loaded or loading.</summary>
         private async Task ShowPurchasesAsync()
         {
-            var key = _loggedIn ? FavoritesStore.Key(_accountEmail) + "|" + PurchasePlatform : null;
+            var key = _accountEmail != null ? FavoritesStore.Key(_accountEmail) + "|" + PurchasePlatform : null;
             if (key == _purchasesKey)
             {
-                if (key != null && _purchasesFailed) await LoadPurchasesAsync();
+                if (_loggedIn && _purchasesFailed) await LoadPurchasesAsync();
                 return;
             }
 
@@ -47,7 +47,8 @@ namespace IpaToolGui
             _purchasesCts?.Cancel();
             var cached = key == null ? null : PurchaseCache.Load(AppPaths.PurchasesDir, _accountEmail, PurchasePlatform);
             SetPurchases(cached?.Apps.Select(e => e.ToAppItem()) ?? Enumerable.Empty<AppItem>(), cached?.SavedAt);
-            if (key != null) await LoadPurchasesAsync();
+            _purchasesFailed = key != null; // until it is loaded: signing in again tries it
+            if (_loggedIn) await LoadPurchasesAsync();
         }
 
         private void SetPurchases(IEnumerable<AppItem> items, DateTime? updated)
@@ -80,7 +81,8 @@ namespace IpaToolGui
             _purchasesCts?.Cancel();
             var cts = _purchasesCts = new CancellationTokenSource();
             var platform = PurchasePlatform;
-            var account = _accountEmail;
+            var account = _accounts.Active;
+            var country = _settings.Country;
             var cached = _purchaseItems.Select(PurchaseEntry.From).ToList();
             var fresh = new List<AppItem>();
 
@@ -93,14 +95,14 @@ namespace IpaToolGui
             {
                 for (int page = 1; ; page++)
                 {
-                    var r = await _tool.ListPurchases(page, IpaTool.MaxPurchasePageSize, platform, cts.Token);
+                    var r = await _tool.ListPurchases(account, page, IpaTool.MaxPurchasePageSize, platform, cts.Token);
                     if (cts.IsCancellationRequested) return;
                     if (!r.Ok)
                     {
                         _purchasesFailed = true;
                         PurchaseErrorText.Text = Errors.Friendly(r.Error);
                         PurchaseErrorBanner.Visibility = Visibility.Visible;
-                        HandleToolError(r.Error);
+                        HandleToolError(r);
                         return;
                     }
 
@@ -125,13 +127,13 @@ namespace IpaToolGui
                 _purchasesUpdated = DateTime.UtcNow;
                 UpdatePurchaseUi();
 
-                await Itunes.EnrichAsync(fresh, _settings.Country);
+                await Itunes.EnrichAsync(fresh, country);
                 if (cts.IsCancellationRequested) return;
                 foreach (var app in fresh) app.Version = app.LatestVersion;
                 ApplyDeviceFlags(fresh);
                 foreach (var app in fresh) app.RefreshAll();
                 UpdatePurchaseUi();
-                SavePurchases(account, platform, fresh);
+                SavePurchases(account.Email, platform, fresh);
             }
             finally
             {
@@ -246,7 +248,7 @@ namespace IpaToolGui
 
         private void PurchasePlatform_Checked(object sender, RoutedEventArgs e)
         {
-            if (_uiReady && _loggedIn && NavPurchases.IsChecked == true) _ = ShowPurchasesAsync();
+            if (_uiReady && _accountEmail != null && NavPurchases.IsChecked == true) _ = ShowPurchasesAsync();
         }
 
         private async void PurchaseLoad_Click(object sender, RoutedEventArgs e)

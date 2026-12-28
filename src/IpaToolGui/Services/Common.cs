@@ -24,14 +24,34 @@ namespace IpaToolGui.Services
         public static string VersionFile => Path.Combine(BinDir, "version.txt");
         public static string SettingsFile => Path.Combine(Root, "settings.json");
         public static string FavoritesFile => Path.Combine(Root, "favorites.json");
+        /// <summary>The saved Apple IDs (see <see cref="AccountStore"/>).</summary>
+        public static string AccountsFile => Path.Combine(Root, "accounts.json");
+        /// <summary>One folder per Apple ID after the first, which uses <see cref="IpaToolStateDir"/>.</summary>
+        public static string AccountsDir => Path.Combine(Root, "accounts");
         /// <summary>Cached owned-apps lists, one file per Apple ID and platform.</summary>
         public static string PurchasesDir => Path.Combine(Root, "purchases");
         /// <summary>The iPhone tools (see <see cref="DeviceTools"/>). Kept out of BinDir, which can be on the user's PATH.</summary>
         public static string DeviceToolsDir => Path.Combine(Root, "device-tools");
 
-        /// <summary>Where ipatool keeps its encrypted session (keyring files + cookies).</summary>
-        public static string IpaToolStateDir => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".ipatool");
+        /// <summary>
+        /// Where ipatool keeps its encrypted session (keyring files + cookies) when it is started without a folder of its
+        /// own. Same rules as its cmd/state_directory.go: an existing ~\.ipatool wins over the XDG folders.
+        /// </summary>
+        public static string IpaToolStateDir
+        {
+            get
+            {
+                var home = Environment.GetEnvironmentVariable("HOMEDRIVE") + Environment.GetEnvironmentVariable("HOMEPATH");
+                if (home.Length == 0) home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                var usual = Path.Combine(home, ".ipatool");
+                if (Directory.Exists(usual)) return usual;
+                var xdg = IpaTool.StateVariables.Select(Environment.GetEnvironmentVariable).FirstOrDefault(IsAbsolute);
+                return xdg == null ? usual : Path.Combine(xdg, "ipatool");
+            }
+        }
+
+        private static bool IsAbsolute(string path) =>
+            path != null && (path.StartsWith(@"\\") || (path.Length > 2 && path[1] == ':' && (path[2] == '\\' || path[2] == '/')));
 
         /// <summary>ipatool's cache (Go os.UserCacheDir): the Unicorn emulator and the Apple files it runs.</summary>
         public static string IpaToolCacheDir => Path.Combine(
@@ -117,28 +137,18 @@ namespace IpaToolGui.Services
         {
             if (!string.IsNullOrEmpty(ProtectedPassphrase))
             {
-                try
-                {
-                    var raw = ProtectedData.Unprotect(Convert.FromBase64String(ProtectedPassphrase), null, DataProtectionScope.CurrentUser);
-                    return Encoding.UTF8.GetString(raw);
-                }
-                catch
-                {
-                    // fall through and regenerate
-                }
+                try { return Secrets.Unprotect(ProtectedPassphrase); }
+                catch (Exception ex) when (Secrets.IsUnreadable(ex)) { /* make a new one */ }
             }
 
-            var bytes = new byte[24];
-            using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(bytes);
-            var pass = Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            var pass = Secrets.NewPassphrase();
             SetPassphrase(pass);
             return pass;
         }
 
         public void SetPassphrase(string pass)
         {
-            var enc = ProtectedData.Protect(Encoding.UTF8.GetBytes(pass), null, DataProtectionScope.CurrentUser);
-            ProtectedPassphrase = Convert.ToBase64String(enc);
+            ProtectedPassphrase = Secrets.Protect(pass);
             Save();
         }
 
@@ -153,6 +163,27 @@ namespace IpaToolGui.Services
             {
                 return "us";
             }
+        }
+    }
+
+    /// <summary>Text that only this Windows user can read (DPAPI), as Base64.</summary>
+    public static class Secrets
+    {
+        public static string Protect(string text) =>
+            Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(text), null, DataProtectionScope.CurrentUser));
+
+        public static string Unprotect(string text) =>
+            Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(text), null, DataProtectionScope.CurrentUser));
+
+        /// <summary>The text is damaged, missing, or was protected by another Windows user.</summary>
+        public static bool IsUnreadable(Exception ex) =>
+            ex is CryptographicException || ex is FormatException || ex is IOException || ex is UnauthorizedAccessException;
+
+        public static string NewPassphrase()
+        {
+            var bytes = new byte[24];
+            using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(bytes);
+            return Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         }
     }
 
@@ -242,18 +273,30 @@ namespace IpaToolGui.Services
     /// <summary>Turns raw ipatool errors into localized guidance.</summary>
     public static class Errors
     {
+        // ipatool signs in again by itself when a session has expired. "auth code is required" is how that ends with an
+        // Apple ID that has two-factor authentication, which is the usual case.
+        private static bool NeedsSignIn(string e) =>
+            e.Contains("failed to get account") || e.Contains("integrity check failed") || e.Contains("not found in the keyring") ||
+            e.Contains("password token is expired") || e.Contains("auth code is required");
+
+        /// <summary>A command failed because its session is gone. Not for the result of a sign-in itself.</summary>
         public static bool IsNotLoggedIn(string err)
         {
-            if (string.IsNullOrEmpty(err)) return false;
-            var e = err.ToLowerInvariant();
-            return e.Contains("failed to get account") || e.Contains("integrity check failed") ||
-                   e.Contains("not found in the keyring") || e.Contains("password token is expired");
+            var e = (err ?? "").ToLowerInvariant();
+            return NeedsSignIn(e) || e.Contains("invalid credentials"); // the password was changed since
+        }
+
+        /// <summary>An Apple ID from another country, or one that owns the app, could succeed where this one failed.</summary>
+        public static bool IsWrongAccount(string err)
+        {
+            var e = (err ?? "").ToLowerInvariant();
+            return new[] { "license is required", "purchasing paid apps is not supported", "app not found", "temporarily unavailable", "not available" }.Any(e.Contains);
         }
 
         private static readonly (Func<string, bool> Match, string Key)[] Rules =
         {
-            (e => e.Contains("failed to get account") || e.Contains("integrity check failed") ||
-                  e.Contains("not found in the keyring") || e.Contains("password token is expired"), "err_not_logged_in"),
+            (NeedsSignIn, "err_not_logged_in"),
+            (e => e.Contains("ignored the folder"), "err_ipatool_shared"),
             (e => e.Contains("license is required"), "err_license"),
             (e => e.Contains("purchasing paid apps is not supported"), "err_paid"),
             (e => e.Contains("subscription required"), "err_subscription"),

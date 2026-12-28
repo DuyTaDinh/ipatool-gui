@@ -5,8 +5,9 @@
 ## App xử lý thông tin đăng nhập như thế nào
 
 - **Mật khẩu Apple ID** chỉ được truyền cho tiến trình `ipatool.exe` trên máy của bạn (qua tham số dòng lệnh, vì ipatool không nhận mật khẩu qua cách nào khác khi chạy không tương tác). IPA Tool GUI **không lưu** mật khẩu và **không gửi** nó tới bất kỳ máy chủ nào ngoài Apple (việc gửi do ipatool thực hiện).
-- **Phiên đăng nhập** do ipatool lưu, đã mã hóa, trong `%USERPROFILE%\.ipatool`.
-- **Keychain passphrase** dùng để mã hóa phiên trên được tạo ngẫu nhiên và lưu trong `%LOCALAPPDATA%\IpaToolGui\settings.json` dưới dạng **Windows DPAPI** (chỉ tài khoản Windows hiện tại giải mã được).
+- **Phiên đăng nhập** của Apple ID đầu tiên do ipatool lưu, đã mã hóa, trong `%USERPROFILE%\.ipatool`. Mỗi Apple ID khác có thư mục riêng trong `%LOCALAPPDATA%\IpaToolGui\accounts`. ipatool cũng giữ mật khẩu bên trong phiên đã mã hóa để tự gia hạn khi phiên hết hạn. Đăng xuất sẽ xoá phiên.
+- **Keychain passphrase** dùng để mã hóa phiên được tạo ngẫu nhiên, mỗi Apple ID một passphrase riêng. Chúng được lưu trong `%LOCALAPPDATA%\IpaToolGui` (`settings.json` cho Apple ID đầu tiên, file `key` trong thư mục của từng Apple ID còn lại) dưới dạng **Windows DPAPI** (chỉ tài khoản Windows hiện tại giải mã được). **Sao chép passphrase** chỉ đưa ra passphrase đầu tiên.
+- Email, tên và quốc gia store của các Apple ID đã lưu nằm trong `%LOCALAPPDATA%\IpaToolGui\accounts.json`, không mã hóa.
 - **Nhật ký** trong app ẩn mật khẩu, mã 2FA, passphrase và mã định danh iPhone (UDID). Hãy tự xem lại trước khi chia sẻ, vì nhật ký vẫn có email Apple ID và tên app.
 - Danh sách **app đã sở hữu** được lưu ở `%LOCALAPPDATA%\IpaToolGui\purchases` để mở cho nhanh. Đăng xuất hoặc đặt lại phiên sẽ xoá danh sách này.
 - Khi bật **Tự nhận license**, ipatool từ bản 2.8.2 cũng **tự đồng ý điều khoản App Store mới thay bạn** nếu Apple yêu cầu trong lúc nhận app miễn phí. Tắt tuỳ chọn này trong Cài đặt nếu muốn tự đồng ý trên thiết bị.
@@ -20,7 +21,7 @@ Phần này dựa trên mã nguồn [majd/ipatool](https://github.com/majd/ipato
 |---|---|---|
 | `github.com` → `release-assets.githubusercontent.com` | Lần đầu đăng nhập | Tải bộ giả lập Unicorn 2.1.4 (`unicorn-engine/unicorn` releases). Lưu ở `%LOCALAPPDATA%\ipatool\unicorn`. |
 | `updates.cdn-apple.com` (CDN của Apple, có thể đi qua Akamai) | Lần đầu đăng nhập | Tải một phần bộ cài macOS để lấy vài framework của Apple, kiểm tra mã băm trước khi dùng. Lưu ở `%LOCALAPPDATA%\ipatool\sap`. |
-| `gsa.apple.com` | Khi tạo thiết bị ảo | Đăng ký thiết bị ảo với Apple. Kết quả lưu ở `%USERPROFILE%\.ipatool\anisette-v4`. |
+| `gsa.apple.com` | Khi tạo thiết bị ảo | Đăng ký thiết bị ảo với Apple. Kết quả lưu thành `anisette-v4` cạnh phiên của Apple ID đó. |
 | `auth.itunes.apple.com`, `*.itunes.apple.com`, `apps.apple.com` | Đăng nhập, tìm, mua, tải | Gửi Apple ID, mật khẩu và mã 2FA; nhận phiên, thông tin app và file IPA. |
 
 Mật khẩu chỉ được gửi tới máy chủ của Apple. Kết nối tới GitHub chỉ để tải thư viện công khai. IP của `github.com` ở một số khu vực thuộc Microsoft Azure (ví dụ `57.155.x.x`); có thể đối chiếu với danh sách GitHub công bố tại <https://api.github.com/meta>.

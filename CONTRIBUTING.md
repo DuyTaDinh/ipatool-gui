@@ -25,7 +25,7 @@ To try your build without touching your real settings and lists, point it at an 
 $env:IPATOOLGUI_DATA = "$env:TEMP\ipatoolgui-dev"; ./dist/IpaToolGui.exe
 ```
 
-The Apple ID session is still shared: signing in, signing out or resetting it there affects your real one. The [README](README.md#building-from-source) shows how the source is organized.
+The session of the first Apple ID is still shared: signing in, signing out or resetting it there affects your real one, unless you also point `HOMEDRIVE` and `HOMEPATH` at another folder. The [README](README.md#building-from-source) shows how the source is organized.
 
 ## Add or improve a language
 

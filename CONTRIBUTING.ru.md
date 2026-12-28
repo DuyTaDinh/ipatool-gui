@@ -25,7 +25,7 @@ dotnet test tests/IpaToolGui.Tests   # Apple ID и iPhone не нужны
 $env:IPATOOLGUI_DATA = "$env:TEMP\ipatoolgui-dev"; ./dist/IpaToolGui.exe
 ```
 
-Сеанс Apple ID при этом остаётся общим: вход, выход или сброс сеанса затронет и настоящий. Устройство исходного кода описано в [английском README](README.md#building-from-source).
+Сеанс первого Apple ID при этом остаётся общим: вход, выход или сброс сеанса затронет и настоящий, если не указать другую папку и в `HOMEDRIVE` и `HOMEPATH`. Устройство исходного кода описано в [английском README](README.md#building-from-source).
 
 ## Добавить или улучшить язык
 

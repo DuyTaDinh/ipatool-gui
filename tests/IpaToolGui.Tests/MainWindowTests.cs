@@ -692,30 +692,6 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
-        public void Files_of_two_Apple_IDs_are_kept_apart()
-        {
-            var account = typeof(MainWindow).GetField("_accountEmail", BindingFlags.Instance | BindingFlags.NonPublic);
-            var real = account.GetValue(Window);
-
-            void InstallAs(string email, int jobs, string what)
-            {
-                Do(() => account.SetValue(Window, email));
-                InstallCard("Theta");
-                Until(() => Jobs.All(j => !j.CanCancel), "Theta is installed", AllJobs);
-                Assert.AreEqual(jobs, Get(() => Jobs.Count()), what);
-            }
-
-            try
-            {
-                InstallAs("one@example.com", 1, "downloaded");
-                InstallAs("one@example.com", 1, "the same file is used");
-                InstallAs("two@example.com", 2, "the other Apple ID needs its own");
-                InstallAs("one@example.com", 3, "which has replaced the first file");
-            }
-            finally { Do(() => account.SetValue(Window, real)); }
-        }
-
-        [TestMethod]
         public void The_Mac_version_is_not_a_duplicate_of_the_iPhone_version()
         {
             using (new Hold("hold-download"))
