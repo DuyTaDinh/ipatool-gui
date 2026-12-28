@@ -73,7 +73,7 @@ Click your name in the bottom-left corner to open the list of Apple IDs.
 - **Add another Apple ID...** signs in to one more. The others stay signed in. Pick its App Store country too: the app remembers one for each Apple ID.
 - Click an Apple ID to use it. Its owned apps, favorites and store country come with it. Downloads that are running or waiting go on with the Apple ID they were started with.
 - **Sign out** removes the Apple ID you are using from this PC; the others stay.
-- When a session ends, the app asks you to sign in to that Apple ID again. Its waiting downloads go on by themselves after that.
+- When a session ends, the app asks you to sign in to that Apple ID again. Its waiting downloads go on by themselves after that. **Sign in again** on a waiting download in **Downloads** does the same.
 - When a download fails because of the country or a missing license, **Use another Apple ID** in **Downloads** tries it with one of the others.
 
 ## 5. Search and download an IPA
@@ -101,6 +101,8 @@ Apps that aren't released yet show a **Coming <date>** badge. There is no IPA to
 
 ### Cancel / resume
 Click **Cancel** to stop; **Retry** resumes from where it stopped instead of starting over.
+
+If you close the app while downloads are running or waiting, the next start asks whether to **Continue** them (with the same Apple ID, and on the same device if it is connected) or **Discard** them.
 
 ## 6. Download an older version
 
@@ -140,7 +142,7 @@ While an app is on its way, its button shows how far it is. **Update all** on th
 
 To install IPA files you already have, drop them anywhere on the window or click **Install an IPA file...**.
 
-To remove an app from the device, open its details and click **Remove from iPhone** (or iPad). Its data on the device goes with it, except what the app keeps in iCloud.
+To remove an app from the device, open its details and click **Remove from iPhone** (or iPad). Its data on the device goes with it, except what the app keeps in iCloud. If the same app was waiting to be installed on that device, the installation is cancelled; its download goes on.
 
 App Store IPAs only work on a device that is **signed in with the Apple ID that downloaded them**. The app doesn't re-sign files.
 
@@ -170,7 +172,7 @@ Open **Settings → Appearance**:
 
 ### Keyboard shortcuts
 
-`Ctrl+1` … `Ctrl+7` open the pages from top to bottom, `Ctrl+F` goes to the search or filter box, `F5` refreshes the page and `Esc` closes a window inside the app. `Tab` goes through everything on a page, with a ring around where you are.
+`Ctrl+1` … `Ctrl+7` open the pages from top to bottom, `Ctrl+F` goes to the search or filter box, `F5` refreshes the page and `Esc` closes a window inside the app. `Tab` goes through everything on a page, with a ring around where you are. A screen reader such as Narrator reads the name of every button and field.
 
 ## 10. Updates
 
@@ -227,6 +229,7 @@ To turn off automatic checks, untick **Settings → Check for and install ipatoo
 | `account is disabled` | The Apple ID is locked | Unlock it at [iforgot.apple.com](https://iforgot.apple.com) |
 | `invalid credentials` | Wrong Apple ID or password | Check both, or sign in at [account.apple.com](https://account.apple.com) to be sure |
 | "Not signed in" after using the CLI | Different keychain passphrase | Sign in again, or enter the old passphrase (section 11) |
+| "Stopped before it could use the wrong Apple ID" | A terminal signed another Apple ID in to `%USERPROFILE%\.ipatool`, the session that the app's first Apple ID shares with plain `ipatool` | Sign in to that Apple ID again in the app. To use several Apple IDs from a terminal, use `ipatool-gui run --account` (section 11) |
 | `license is required` | The Apple ID doesn't own the app | Turn on **Automatically get licenses** (free apps) / buy it on a device (paid apps) / **Use another Apple ID** that owns it |
 | `purchasing paid apps is not supported` | Paid app not bought yet | Buy it on an iPhone/Mac with this Apple ID |
 | `app not found` | Wrong bundle ID, or the app isn't sold in the Apple ID's country | Check the ID; click **Use another Apple ID** and pick one from the app's country |

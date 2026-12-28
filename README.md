@@ -36,10 +36,10 @@
 
 [ipatool](https://github.com/majd/ipatool) is a great command-line tool for downloading IPAs. Using it, though, means remembering its syntax, updating it by hand whenever Apple changes how sign-in works, and figuring out what a "keychain passphrase" is. IPA Tool GUI puts all of that into one window:
 
-- **Nothing to install.** A single `IpaToolGui.exe` (~500 KB) that runs on any Windows 10/11 PC, with no .NET, Python or Node needed.
+- **Nothing to install.** A single `IpaToolGui.exe` (under 1 MB) that runs on any Windows 10/11 PC, with no .NET, Python or Node needed.
 - **Always the latest ipatool.** The app downloads the official build from GitHub, verifies its SHA-256 and keeps it updated.
 - **From the App Store to your iPhone.** Plug it in and every app shows the one thing to do: install it, update it, or pick an older version that still runs on it.
-- **Easy to use, in your language.** English, Tiếng Việt, 简体中文, 한국어, Türkçe and Русский. Dark and light themes. Error messages tell you how to fix the problem instead of dumping raw errors.
+- **Easy to use, in your language.** English, Tiếng Việt, 简体中文, 한국어, Türkçe and Русский. Dark and light themes. Works with the keyboard alone and with a screen reader. Error messages tell you how to fix the problem instead of dumping raw errors.
 
 ## Features
 
@@ -47,12 +47,12 @@
 |---|---|
 | 🔎 **Search** | By name, **bundle ID** (`com.facebook.Facebook`) or **App ID** (`284882215`), for iPhone/iPad and Mac. You can also paste an App Store link, and pick the store country next to the filters (apps released only in some countries appear only in their store). Searching works without signing in, and the page starts with the country's top free apps. |
 | 🖼️ **App Store-style preview** | Icon, **screenshots**, description, what's new, rating, size, minimum OS, age rating and an **Open in the App Store** button. |
-| 📱 **Install on iPhone / iPad** | Over a USB cable or Wi-Fi. Every app has one main button that follows your device: **Install**, **Update**, or **Needs iOS N**, which opens the older versions. You can also drop `.ipa` files anywhere on the window. Needs Apple's USB driver, from [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) or iTunes. See [the install guide](docs/INSTALL.md#8-install-on-an-iphone-or-ipad). |
-| ⬇️ **Download queue** | Progress bar, cancel, resume after an interruption or a restart of the app, show the file in Explorer, a disk space check before it starts and a Windows notification when everything is done. |
+| 📱 **Install on iPhone / iPad** | Over a USB cable or Wi-Fi. Every app has one main button that follows your device: **Install**, **Update**, or **Needs iOS N**, which opens the older versions. You can also drop `.ipa` files anywhere on the window, and remove an app from the device in its details. Needs Apple's USB driver, from [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) or iTunes. See [the install guide](docs/INSTALL.md#8-install-on-an-iphone-or-ipad). |
+| ⬇️ **Download queue** | Progress bar, cancel, resume after an interruption or a restart of the app, show the file in Explorer or delete it, a disk space check before it starts and a Windows notification when everything is done. |
 | 🕘 **Older versions** | Lists every version Apple still has, resolves version numbers and release dates, and downloads exactly the one you pick. |
 | 🛍️ **Owned apps** | Everything your Apple ID has downloaded or bought, including apps removed from the Store. The list is kept on your PC so it opens at once, has a filter, and shows which apps are missing or out of date on your iPhone. Select several to download or install them together, or click **Update all**; after installing, a summary says what failed, why, and lets you retry. |
 | ⭐ **Favorites** | Star apps from Search, Owned apps or the detail view. Each Apple ID keeps its own list (saved on this PC in `%LOCALAPPDATA%\IpaToolGui\favorites.json`), with filter, sort and a refresh that flags new versions. |
-| 🔐 **Several Apple IDs** | Switch between them from the sidebar without signing out. Downloads go on with the Apple ID they were started with, and an app that one can't get can be tried with another. Two-factor authentication supported. Every session is encrypted and its key is protected with Windows DPAPI. |
+| 🔐 **Several Apple IDs** | Switch between them from the sidebar without signing out. Downloads go on with the Apple ID they were started with, and an app that one can't get can be tried with another. When a session ends, its downloads wait and go on after you sign in again. Two-factor authentication supported. Every session is encrypted and its key is protected with Windows DPAPI. |
 | 🤖 **Terminal & AI agents** | Optionally adds a Start menu shortcut (find the app in Windows Search) and puts two commands on your user PATH: `ipatool-gui`, with which a terminal or an AI agent (Claude Code, Codex, Cursor…) uses any of your Apple IDs without a passphrase and installs IPAs on a connected device, and plain `ipatool`. See [the install guide](docs/INSTALL.md#11-using-the-ipatool-cli-with-the-same-session). |
 | 🎟️ **Automatic licenses** | Free apps you don't own yet are "Get"-ed for you, like on the App Store. Paid apps are never bought. |
 | 🌐 **6 languages** | Follows your Windows language automatically; switch at any time without restarting. |
@@ -156,7 +156,7 @@ More: [docs/INSTALL.md#troubleshooting](docs/INSTALL.md#troubleshooting).
 - Your password is only handed to `ipatool.exe` running on your PC. The app **doesn't store** it and **doesn't send** it anywhere else.
 - ipatool keeps the session encrypted; the encryption key is random and protected with Windows DPAPI.
 - What the app reads from your iPhone (name, model, iOS version, storage, installed apps) stays on your PC.
-- The app only talks to GitHub (ipatool, the iPhone tools and update checks) and Apple (App Store, iTunes Lookup). No analytics, no telemetry.
+- The app only talks to GitHub (ipatool, the iPhone tools and update checks), Apple (App Store, iTunes Lookup and Search) and, if you use Wi-Fi, your own iPhone or iPad on the local network. No analytics, no telemetry.
 
 Details and how to report a vulnerability: [SECURITY.md](SECURITY.md).
 
@@ -180,10 +180,13 @@ src/IpaToolGui/
 ├─ MainWindow.xaml(.cs)   UI and app flow
 │  ├─ .Accounts.cs        Apple IDs: switching, signing in and out, ended sessions
 │  ├─ .Purchases.cs       owned apps: cache, filter, tabs, multi-select
-│  └─ .Device.cs          iPhone page and the install queue
+│  ├─ .Device.cs          iPhone page and the install queue
+│  ├─ .Wifi.cs            devices on Wi-Fi: the search and what the page says meanwhile
+│  └─ .Queue.cs           unfinished downloads, offered again after a restart
+├─ Cli/CliMain.cs         the ipatool-gui command: accounts, run, devices, install
 ├─ Languages/*.json       UI strings, one file per language
 ├─ Themes/                Colors.Dark/Light.xaml (palettes) + Theme.xaml (styles)
-├─ Controls/Spinner       loading spinner
+├─ Controls/              loading spinner, questions in the app's own look
 ├─ Models/Models.cs       AppItem, DownloadJob, VersionItem
 └─ Services/
    ├─ IpaTool.cs          runs ipatool (--format json) and parses its output
@@ -197,11 +200,15 @@ src/IpaToolGui/
    ├─ Lockdown.cs         pair record and encrypted session with a device
    ├─ AppStatus.cs        compares versions and picks the main button of an app
    ├─ PurchaseCache.cs    owned apps saved per Apple ID
+   ├─ QueueStore.cs       unfinished downloads saved in queue.json
+   ├─ CliCommand.cs       puts ipatool-gui.exe next to ipatool
    ├─ Loc.cs              localization + {l:Tr key} XAML markup extension
    ├─ ThemeManager.cs     dark/light/system theme, dark title bar
    ├─ FolderPicker.cs     modern Windows folder dialog
    └─ Common.cs           settings (DPAPI), JSON, friendly error messages
 ```
+
+`src/IpaToolGui.Cli` builds `ipatool-gui.exe`, a small console program embedded in the app. It only finds `IpaToolGui.exe` and runs the command there, so the app and the command never differ.
 
 ## Contributing
 

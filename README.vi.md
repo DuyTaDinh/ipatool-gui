@@ -13,6 +13,14 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/DuyTaDinh/ipatool-gui/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/DuyTaDinh/ipatool-gui?color=4F6BFF"></a>
+  <a href="https://github.com/DuyTaDinh/ipatool-gui/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/DuyTaDinh/ipatool-gui/build.yml?branch=main"></a>
+  <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4">
+  <img alt="Languages" src="https://img.shields.io/badge/UI-EN%20%7C%20VI%20%7C%20ZH%20%7C%20KO%20%7C%20TR%20%7C%20RU-8E5CFF">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/DuyTaDinh/ipatool-gui?color=1A8F5A"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/DuyTaDinh/ipatool-gui/releases/latest/download/IpaToolGui.exe"><b>⬇ Tải IpaToolGui.exe</b></a>
   &nbsp;·&nbsp;
   <a href="docs/INSTALL.vi.md">Hướng dẫn cài đặt &amp; sử dụng</a>
@@ -28,10 +36,10 @@
 
 [ipatool](https://github.com/majd/ipatool) là công cụ dòng lệnh rất tốt để tải IPA, nhưng muốn dùng thì phải nhớ cú pháp, tự cập nhật mỗi khi Apple đổi cách đăng nhập, và phải hiểu "keychain passphrase" là gì. IPA Tool GUI gói tất cả vào một cửa sổ:
 
-- **Không cần cài đặt.** Chỉ 1 file `IpaToolGui.exe` (~500 KB), chạy trên mọi máy Windows 10/11, không cần .NET, Python hay Node.
+- **Không cần cài đặt.** Chỉ 1 file `IpaToolGui.exe` (chưa tới 1 MB), chạy trên mọi máy Windows 10/11, không cần .NET, Python hay Node.
 - **Luôn dùng ipatool mới nhất.** App tự tải bản chính thức từ GitHub, kiểm tra SHA-256 và tự cập nhật.
 - **Từ App Store tới iPhone.** Cắm máy vào là mỗi app hiện đúng việc cần làm: cài, cập nhật, hoặc chọn phiên bản cũ còn chạy được trên máy.
-- **Dễ dùng, đúng ngôn ngữ của bạn.** Có Tiếng Việt, English, 简体中文, 한국어, Türkçe và Русский, giao diện Tối/Sáng. Thông báo lỗi kèm hướng dẫn cách sửa.
+- **Dễ dùng, đúng ngôn ngữ của bạn.** Có Tiếng Việt, English, 简体中文, 한국어, Türkçe và Русский, giao diện Tối/Sáng. Dùng được chỉ bằng bàn phím và với trình đọc màn hình. Thông báo lỗi kèm hướng dẫn cách sửa.
 
 ## Tính năng
 
@@ -39,12 +47,12 @@
 |---|---|
 | 🔎 **Tìm app** | Theo tên, **bundle ID** (`com.facebook.Facebook`) hoặc **App ID** (`284882215`). Lọc iPhone/iPad và Mac. Có thể dán thẳng link App Store, và chọn quốc gia store ngay cạnh bộ lọc (app chỉ phát hành ở một số nước chỉ hiện trong store của nước đó). Tìm app không cần đăng nhập, và trang mở ra với các app miễn phí hàng đầu của nước đó. |
 | 🖼️ **Xem trước như App Store** | Icon, **ảnh chụp màn hình**, mô tả, "Có gì mới", rating, dung lượng, iOS tối thiểu, nút **Mở trên App Store**. |
-| 📱 **Cài lên iPhone / iPad** | Qua cáp USB hoặc Wi-Fi. Mỗi app có một nút chính tự đổi theo máy của bạn: **Cài**, **Cập nhật**, hoặc **Cần iOS N** (mở danh sách phiên bản cũ). Cũng có thể thả file `.ipa` vào bất kỳ đâu trong cửa sổ. Cần driver USB của Apple, có trong [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) hoặc iTunes. Xem [hướng dẫn](docs/INSTALL.vi.md#8-cài-lên-iphone-hoặc-ipad). |
-| ⬇️ **Hàng đợi tải** | Thanh tiến độ, hủy, tải tiếp phần dở (kể cả sau khi tắt mở lại app), mở thư mục chứa file, kiểm tra ổ đĩa còn chỗ trước khi tải và thông báo Windows khi mọi thứ xong. |
+| 📱 **Cài lên iPhone / iPad** | Qua cáp USB hoặc Wi-Fi. Mỗi app có một nút chính tự đổi theo máy của bạn: **Cài**, **Cập nhật**, hoặc **Cần iOS N** (mở danh sách phiên bản cũ). Cũng có thể thả file `.ipa` vào bất kỳ đâu trong cửa sổ, và gỡ app khỏi máy ngay trong trang chi tiết. Cần driver USB của Apple, có trong [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) hoặc iTunes. Xem [hướng dẫn](docs/INSTALL.vi.md#8-cài-lên-iphone-hoặc-ipad). |
+| ⬇️ **Hàng đợi tải** | Thanh tiến độ, hủy, tải tiếp phần dở (kể cả sau khi tắt mở lại app), mở thư mục chứa file hoặc xoá file, kiểm tra ổ đĩa còn chỗ trước khi tải và thông báo Windows khi mọi thứ xong. |
 | 🕘 **Phiên bản cũ** | Liệt kê mọi phiên bản Apple còn lưu, xem số phiên bản và ngày phát hành, tải đúng bản cần. |
 | 🛍️ **App đã sở hữu** | Mọi app Apple ID đã tải/mua, kể cả app đã bị gỡ khỏi Store. Danh sách được lưu trên máy nên mở ra là có ngay, có ô lọc, và cho biết app nào còn thiếu hoặc đã cũ trên iPhone. Chọn nhiều app để tải hoặc cài cùng lúc, hoặc bấm **Cập nhật tất cả**; cài xong có tổng kết app nào lỗi, vì sao, và nút thử lại. |
 | ⭐ **Yêu thích** | Gắn sao cho app từ Tìm kiếm, App đã sở hữu hoặc khung chi tiết. Mỗi Apple ID có danh sách riêng (lưu trên máy ở `%LOCALAPPDATA%\IpaToolGui\favorites.json`), có lọc, sắp xếp và nút làm mới báo khi có version mới. |
-| 🔐 **Nhiều Apple ID** | Đổi qua lại ở thanh bên mà không cần đăng xuất. App đang tải vẫn dùng Apple ID lúc bạn bấm tải; app mà tài khoản này không tải được thì thử bằng tài khoản khác. Hỗ trợ xác thực 2 bước. Mỗi phiên đều được mã hóa, khóa cất bằng Windows DPAPI. |
+| 🔐 **Nhiều Apple ID** | Đổi qua lại ở thanh bên mà không cần đăng xuất. App đang tải vẫn dùng Apple ID lúc bạn bấm tải; app mà tài khoản này không tải được thì thử bằng tài khoản khác. Khi phiên hết hạn, các lượt tải của tài khoản đó chờ và tự chạy tiếp sau khi bạn đăng nhập lại. Hỗ trợ xác thực 2 bước. Mỗi phiên đều được mã hóa, khóa cất bằng Windows DPAPI. |
 | 🤖 **Terminal & AI agent** | Tuỳ chọn tạo shortcut Start Menu (tìm app bằng Windows Search) và thêm hai lệnh vào PATH của user: `ipatool-gui`, để terminal hoặc AI agent (Claude Code, Codex, Cursor…) dùng bất kỳ Apple ID nào của bạn mà không cần passphrase và cài IPA lên máy đang cắm cáp, cùng `ipatool` thuần. Xem [hướng dẫn cài đặt](docs/INSTALL.vi.md#11-dùng-chung-với-ipatool-dòng-lệnh). |
 | 🎟️ **Tự nhận license** | App miễn phí chưa sở hữu được tự "Nhận" như trên App Store. Không bao giờ mua app trả phí. |
 | 🌐 **6 ngôn ngữ** | Tự theo ngôn ngữ Windows; đổi bất kỳ lúc nào, không cần khởi động lại. |
@@ -85,7 +93,12 @@
 
 Hướng dẫn chi tiết, gỡ cài đặt và xử lý lỗi: **[docs/INSTALL.vi.md](docs/INSTALL.vi.md)**.
 
-**Yêu cầu:** Windows 10 (1903 trở lên) hoặc Windows 11, x64/ARM64; Apple ID đã từng dùng App Store; truy cập được GitHub và máy chủ Apple. Để cài lên iPhone/iPad: thêm [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) hoặc iTunes (driver USB của Apple); máy ARM64 cần Windows 11.
+### Yêu cầu
+
+- Windows 10 (1903 trở lên) hoặc Windows 11, x64 hoặc ARM64. .NET Framework 4.8 đã có sẵn trong Windows.
+- Apple ID đã từng dùng App Store.
+- Để cài lên iPhone hoặc iPad: [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k) hoặc iTunes, để có driver USB của Apple. Máy ARM64 cần Windows 11.
+- Truy cập được `github.com`, `itunes.apple.com` và máy chủ App Store của Apple.
 
 ## Câu hỏi thường gặp
 
@@ -144,7 +157,7 @@ Xem thêm: [docs/INSTALL.vi.md#xử-lý-sự-cố](docs/INSTALL.vi.md#xử-lý-s
 - Mật khẩu chỉ được chuyển cho `ipatool.exe` chạy trên máy bạn. App **không lưu** và **không gửi** mật khẩu đi đâu khác.
 - Phiên do ipatool mã hóa; khóa ngẫu nhiên được cất bằng Windows DPAPI.
 - Những gì app đọc từ iPhone (tên, đời máy, iOS, dung lượng, app đã cài) chỉ nằm trên máy tính của bạn.
-- App chỉ kết nối tới GitHub (tải ipatool và bộ công cụ iPhone, kiểm tra cập nhật) và Apple (App Store, iTunes Lookup/Search). Không có analytics hay telemetry.
+- App chỉ kết nối tới GitHub (tải ipatool và bộ công cụ iPhone, kiểm tra cập nhật), Apple (App Store, iTunes Lookup/Search) và, nếu bạn dùng Wi-Fi, chính iPhone hoặc iPad của bạn trong mạng nội bộ. Không có analytics hay telemetry.
 
 Chi tiết và cách báo lỗ hổng: [SECURITY.vi.md](SECURITY.vi.md).
 
@@ -168,10 +181,13 @@ src/IpaToolGui/
 ├─ MainWindow.xaml(.cs)   giao diện và luồng xử lý
 │  ├─ .Accounts.cs        các Apple ID: đổi, đăng nhập, đăng xuất, phiên hết hạn
 │  ├─ .Purchases.cs       app đã sở hữu: cache, lọc, tab, chọn nhiều
-│  └─ .Device.cs          trang iPhone và hàng đợi cài đặt
+│  ├─ .Device.cs          trang iPhone và hàng đợi cài đặt
+│  ├─ .Wifi.cs            thiết bị qua Wi-Fi: tìm máy và trang hiển thị gì trong lúc đó
+│  └─ .Queue.cs           lượt tải chưa xong, hỏi lại sau khi mở lại app
+├─ Cli/CliMain.cs         lệnh ipatool-gui: accounts, run, devices, install
 ├─ Languages/*.json       chuỗi giao diện, mỗi ngôn ngữ một file
 ├─ Themes/                Colors.Dark/Light.xaml (bảng màu) + Theme.xaml (style)
-├─ Controls/Spinner       vòng xoay chờ
+├─ Controls/              vòng xoay chờ, hộp hỏi theo giao diện của app
 ├─ Models/Models.cs       AppItem, DownloadJob, VersionItem
 └─ Services/
    ├─ IpaTool.cs          chạy ipatool (--format json) và đọc kết quả
@@ -191,6 +207,8 @@ src/IpaToolGui/
    └─ Common.cs           cài đặt (DPAPI), JSON, thông báo lỗi dễ hiểu
 ```
 
+`src/IpaToolGui.Cli` build ra `ipatool-gui.exe`, một chương trình console nhỏ được nhúng trong app. Nó chỉ tìm `IpaToolGui.exe` rồi chạy lệnh nằm trong đó, nên app và lệnh luôn khớp nhau.
+
 ## Đóng góp
 
 Rất hoan nghênh issue và pull request: sửa lỗi, chỉnh giao diện, và nhất là **bản dịch**. [CONTRIBUTING.vi.md](CONTRIBUTING.vi.md) hướng dẫn cách báo lỗi, build và chạy test, thêm ngôn ngữ và mở pull request. Mọi người tham gia đều tuân theo [Quy tắc ứng xử](CODE_OF_CONDUCT.vi.md).
@@ -200,5 +218,5 @@ Rất hoan nghênh issue và pull request: sửa lỗi, chỉnh giao diện, và
 - Mã nguồn phát hành theo giấy phép **[MIT](LICENSE)**.
 - [ipatool](https://github.com/majd/ipatool) © Majd Alfhaily, giấy phép MIT. App không đóng gói kèm ipatool mà tải bản chính thức khi chạy.
 - Phần cài lên iPhone dùng công cụ dòng lệnh của [libimobiledevice](https://libimobiledevice.org) (LGPL-2.1 / GPL-2.0), cũng được tải khi cần và chạy như chương trình riêng. Xem [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-- Dự án **không liên kết, không được bảo trợ** bởi Apple Inc. Apple, App Store, Apple ID là thương hiệu của Apple Inc.
-- Chỉ dùng để tải app mà Apple ID của bạn có quyền tải (miễn phí hoặc đã mua).
+- Dự án **không liên kết, không được bảo trợ** bởi Apple Inc. Apple, App Store, Apple ID, iPhone, iPad và Mac là thương hiệu của Apple Inc.
+- Chỉ tải app mà Apple ID của bạn có quyền tải (miễn phí hoặc đã mua), theo đúng điều khoản của Apple. Tác giả không chịu trách nhiệm nếu app bị dùng sai mục đích.
