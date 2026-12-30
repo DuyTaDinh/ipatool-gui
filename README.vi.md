@@ -57,7 +57,7 @@
 | 🎟️ **Tự nhận license** | App miễn phí chưa sở hữu được tự "Nhận" như trên App Store. Không bao giờ mua app trả phí. |
 | 🌐 **6 ngôn ngữ** | Tự theo ngôn ngữ Windows; đổi bất kỳ lúc nào, không cần khởi động lại. |
 | 🌗 **Tối / Sáng / Theo hệ thống** | Mặc định theo Windows, đổi theo cả thanh tiêu đề cửa sổ. |
-| 🔄 **Tự cập nhật** | ipatool tự cập nhật; app báo khi có bản IPA Tool GUI mới. |
+| 🔄 **Tự cập nhật** | ipatool tự cập nhật. Khi có bản IPA Tool GUI mới, app báo và cài bằng một lần bấm (**Cài đặt → Giới thiệu → Cập nhật & mở lại**). |
 | 🧾 **Nhật ký** | Các lệnh ipatool đã chạy và kết quả, các lượt cài và lỗi của bộ công cụ iPhone, với mật khẩu, mã 2FA, passphrase và mã định danh iPhone được ẩn. Nút **Báo lỗi** mở biểu mẫu GitHub đã điền sẵn các phiên bản và sao chép nhật ký, đã ẩn Apple ID và tên của bạn. |
 
 ## Ảnh chụp màn hình
@@ -193,6 +193,7 @@ src/IpaToolGui/
    ├─ IpaTool.cs          chạy ipatool (--format json) và đọc kết quả
    ├─ Accounts.cs         các Apple ID đã lưu và thư mục phiên của từng tài khoản
    ├─ Updater.cs          tìm/tải/kiểm tra/cài ipatool; kiểm tra bản GUI mới
+   ├─ SelfUpdate.cs       thay IpaToolGui.exe bằng bản mới hơn
    ├─ Itunes.cs           iTunes Lookup/Search API: thông tin store, ảnh, tìm kiếm dự phòng
    ├─ DeviceTools.cs      chạy ideviceinfo / ideviceinstaller; tải và kiểm tra bộ công cụ
    ├─ Usbmux.cs           hỏi driver của Apple xem thiết bị nào đang cắm

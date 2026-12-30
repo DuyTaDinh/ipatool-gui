@@ -57,7 +57,7 @@
 | 🎟️ **Automatic licenses** | Free apps you don't own yet are "Get"-ed for you, like on the App Store. Paid apps are never bought. |
 | 🌐 **6 languages** | Follows your Windows language automatically; switch at any time without restarting. |
 | 🌗 **Dark / Light / System theme** | Follows Windows by default, including the window title bar. |
-| 🔄 **Auto-update** | ipatool updates itself; the app tells you when a new IPA Tool GUI release is out. |
+| 🔄 **Auto-update** | ipatool updates itself. When a new IPA Tool GUI release is out, the app tells you and installs it with one click (**Settings → About → Update & restart**). |
 | 🧾 **Log** | The ipatool commands that ran and their output, the installations and any errors of the iPhone tools, with passwords, 2FA codes, passphrases and your iPhone's ID hidden. **Report a bug** opens the GitHub form with the versions filled in and copies the log, without your Apple ID and name. |
 
 ## Screenshots
@@ -192,6 +192,7 @@ src/IpaToolGui/
    ├─ IpaTool.cs          runs ipatool (--format json) and parses its output
    ├─ Accounts.cs         the saved Apple IDs and the folder of each session
    ├─ Updater.cs          finds/downloads/verifies/installs ipatool; GUI update check
+   ├─ SelfUpdate.cs       replaces IpaToolGui.exe with a newer one
    ├─ Itunes.cs           iTunes Lookup/Search API: store info, screenshots, fallback search
    ├─ DeviceTools.cs      runs ideviceinfo / ideviceinstaller; downloads and verifies them
    ├─ Usbmux.cs           asks Apple's driver which devices are connected

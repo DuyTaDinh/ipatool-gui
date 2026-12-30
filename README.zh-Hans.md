@@ -57,7 +57,7 @@
 | 🎟️ **自动获取许可** | 像在 App Store 中一样，自动“获取”你尚未拥有的免费 App。绝不会购买付费 App。 |
 | 🌐 **6 种语言** | 自动跟随 Windows 语言；可随时切换，无需重启。 |
 | 🌗 **深色 / 浅色 / 跟随系统** | 默认跟随 Windows，包括窗口标题栏。 |
-| 🔄 **自动更新** | ipatool 会自动更新；IPA Tool GUI 有新版本时会通知你。 |
+| 🔄 **自动更新** | ipatool 会自动更新。IPA Tool GUI 有新版本时会通知你，点击一次即可安装（**设置 → 关于 → 更新并重启**）。 |
 | 🧾 **日志** | 记录运行过的 ipatool 命令及其输出、安装过程和 iPhone 工具的错误，并隐藏密码、验证码、密码短语和 iPhone 标识符。**报告问题** 会打开已填好版本信息的 GitHub 表单并复制日志，其中已隐藏你的 Apple ID 和姓名。 |
 
 ## 截图
@@ -193,6 +193,7 @@ src/IpaToolGui/
    ├─ IpaTool.cs          运行 ipatool（--format json）并解析输出
    ├─ Accounts.cs         已保存的 Apple ID 及各自的会话文件夹
    ├─ Updater.cs          查找/下载/校验/安装 ipatool；检查 GUI 更新
+   ├─ SelfUpdate.cs       用新版本替换 IpaToolGui.exe
    ├─ Itunes.cs           iTunes Lookup/Search API：商店信息、截图、备用搜索
    ├─ DeviceTools.cs      运行 ideviceinfo / ideviceinstaller；下载并校验这些工具
    ├─ Usbmux.cs           向 Apple 驱动查询已连接的设备

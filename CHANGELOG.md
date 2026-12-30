@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-30
+
 ### Added
 - **Report a bug** and **Suggest an idea** in **Settings → Feedback**, and **Report a bug** in **Log**. They open the form on GitHub in your browser. For a bug, the versions and the connected device are filled in and the log is copied, ready to paste. The app itself sends nothing.
 - **Update & restart** in **Settings → About** installs a new version of the app: it downloads the exe, checks its SHA-256, replaces the old one in the same place and opens it. Before, the button only opened the GitHub page.
@@ -112,7 +114,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Log of ipatool commands with passwords, 2FA codes and passphrases hidden.
 - Notification when a new IPA Tool GUI release is published on GitHub.
 
-[Unreleased]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.0.0...v1.1.0

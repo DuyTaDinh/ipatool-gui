@@ -14,7 +14,7 @@
 - **未完成的下载** 保存在 `%LOCALAPPDATA%\IpaToolGui\queue.json` 中，以便下次启动时询问是否继续：包括哪些 App、每个下载所用 Apple ID 的邮箱，以及要安装到的设备 ID。下载完成或被放弃后会从文件中移除。
 - **DPAPI** 能挡住其他 Windows 账户，但挡不住在你的账户下运行的程序。`ipatool-gui` 命令（**添加到开始菜单和 PATH**）有意让这一点变得方便：终端或 AI 代理无需密码短语，就能用你的任一 Apple ID 下载，并安装到已连接的设备上。它不能登录或退出登录。只运行你信任的程序和代理。
 - 开启 **自动获取许可** 后，如果 Apple 在获取免费 App 时要求同意新条款，ipatool 2.8.2 及以上版本会 **替你同意新的 App Store 条款**。如果希望自行在设备上同意，请在设置中关闭该选项。
-- 应用本身只连接：`api.github.com` / `github.com`（检查并下载 ipatool 和 iPhone 工具、检查 GUI 新版本）、`itunes.apple.com`（App 信息（包括你拥有的 App）、排行榜，以及未登录或 `ipatool search` 失败时使用的公开 App Store 搜索）和 Apple 的图片 CDN（图标、截图）。其他所有 App Store 连接都由 ipatool 完成。
+- 应用本身只连接：`api.github.com` / `github.com`（检查并下载 ipatool 和 iPhone 工具、检查 GUI 新版本，并在你点击 **更新并重启** 时下载；仅当 SHA-256 与发布版本一致时才会安装）、`itunes.apple.com`（App 信息（包括你拥有的 App）、排行榜，以及未登录或 `ipatool search` 失败时使用的公开 App Store 搜索）和 Apple 的图片 CDN（图标、截图）。其他所有 App Store 连接都由 ipatool 完成。
 
 ## ipatool 会连接哪些服务器
 
