@@ -266,7 +266,7 @@
         <!-- Download queue row. The icon and the name open the app's details, which also lead to the App Store. -->
         <DataTemplate x:Key="DownloadTemplate">
             <Border x:Name="Card" Background="{DynamicResource CardBrush}" CornerRadius="14" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
-                    Padding="16,14" Margin="0,0,0,10">
+                    Padding="14,10" Margin="0,0,0,8">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -700,7 +700,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <!-- Virtualized: an Apple ID can own thousands of apps -->
-                    <ItemsControl x:Name="PurchaseResults" ItemTemplate="{StaticResource OwnedRowTemplate}"
+                    <ItemsControl x:Name="PurchaseResults" ItemTemplate="{StaticResource OwnedRowTemplate}" ItemContainerStyle="{StaticResource VirtualRow}"
                                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel">
                         <ItemsControl.Template>
                             <ControlTemplate TargetType="ItemsControl">
@@ -937,6 +937,7 @@
                         <TextBlock x:Name="DownloadFolderInfo" Style="{StaticResource PageSubtitle}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="DownloadRetryAll" Style="{StaticResource SecondaryButton}" Click="RetryAll_Click" Margin="0,0,8,0" Visibility="Collapsed" />
                         <Button Style="{StaticResource GhostButton}" Content="{l:Tr downloads_clear}" Click="ClearFinished_Click" />
                         <Button AutomationProperties.Name="{l:Tr downloads_open_folder}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OpenDownloadFolder_Click">
                             <StackPanel Orientation="Horizontal">
@@ -947,6 +948,26 @@
                     </StackPanel>
                 </Grid>
                 <StackPanel Grid.Row="1">
+                    <Border x:Name="DownloadTools" Style="{StaticResource Card}" Margin="0,18,0,0" Padding="16,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" MaxWidth="360" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid VerticalAlignment="Center">
+                                <TextBox x:Name="DownloadFilterBox" Style="{StaticResource InputBox}" Tag="{l:Tr favorites_filter_placeholder}"
+                                         Padding="34,8,10,8" TextChanged="DownloadFilter_TextChanged" />
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE71C;" Foreground="{DynamicResource PlaceholderBrush}"
+                                           Margin="12,0,0,0" HorizontalAlignment="Left" IsHitTestVisible="False" />
+                            </Grid>
+                            <WrapPanel Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,-6">
+                                <RadioButton x:Name="DownloadNewest" GroupName="DownloadSort" Style="{StaticResource Pill}" Content="{l:Tr downloads_sort_newest}" IsChecked="True" Checked="DownloadSort_Checked" />
+                                <RadioButton x:Name="DownloadLargest" GroupName="DownloadSort" Style="{StaticResource Pill}" Content="{l:Tr downloads_sort_largest}" Checked="DownloadSort_Checked" />
+                            </WrapPanel>
+                            <TextBlock x:Name="DownloadTotal" Grid.Column="2" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{DynamicResource SubtleTextBrush}" />
+                        </Grid>
+                    </Border>
                     <Border x:Name="RestoreBanner" Style="{StaticResource InfoBanner}" Margin="0,16,0,0" Visibility="Collapsed">
                         <DockPanel>
                             <Button x:Name="RestoreDiscard" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" MinHeight="34" Margin="8,0,0,0"
@@ -965,17 +986,30 @@
                         </DockPanel>
                     </Border>
                 </StackPanel>
-                <Grid Grid.Row="2" Margin="0,20,0,0">
-                    <ScrollViewer VerticalScrollBarVisibility="Visible" Margin="0,0,-14,0">
-                        <ItemsControl x:Name="DownloadList" ItemTemplate="{StaticResource DownloadTemplate}" Margin="0,0,6,20" />
-                    </ScrollViewer>
+                <Grid Grid.Row="2" Margin="0,16,0,0">
+                    <!-- Virtualized: the download folder can hold hundreds of files -->
+                    <ItemsControl x:Name="DownloadList" ItemTemplate="{StaticResource DownloadTemplate}" ItemContainerStyle="{StaticResource VirtualRow}"
+                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel">
+                        <ItemsControl.Template>
+                            <ControlTemplate TargetType="ItemsControl">
+                                <ScrollViewer VerticalScrollBarVisibility="Visible" Margin="0,0,-14,0" CanContentScroll="True" Focusable="False">
+                                    <ItemsPresenter Margin="0,0,6,10" />
+                                </ScrollViewer>
+                            </ControlTemplate>
+                        </ItemsControl.Template>
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
                     <StackPanel x:Name="DownloadEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,60">
                         <Border Width="76" Height="76" CornerRadius="38" Background="{DynamicResource AccentSoftBrush}" HorizontalAlignment="Center">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE896;" FontSize="30" Foreground="{DynamicResource AccentTextBrush}"
                                        HorizontalAlignment="Center" />
                         </Border>
-                        <TextBlock Text="{l:Tr downloads_empty_title}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,4" />
-                        <TextBlock Text="{l:Tr downloads_empty_hint}" Foreground="{DynamicResource SubtleTextBrush}" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="DownloadEmptyTitle" Text="{l:Tr downloads_empty_title}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,4" />
+                        <TextBlock x:Name="DownloadEmptyHint" Text="{l:Tr downloads_empty_hint}" Foreground="{DynamicResource SubtleTextBrush}" HorizontalAlignment="Center" />
                     </StackPanel>
                 </Grid>
             </Grid>
@@ -1064,6 +1098,10 @@
                                     <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr folder_choose}" Click="BrowseFolder_Click" />
                                     <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr folder_open}" Margin="8,0,0,0" Click="OpenDownloadFolder_Click" />
                                 </StackPanel>
+                            </c:SettingRow>
+                            <c:SettingRow Glyph="&#xE74D;" Title="{l:Tr delete_after_title}" Info="{l:Tr delete_after_hint}">
+                                <CheckBox AutomationProperties.Name="{l:Tr delete_after_title}" x:Name="DeleteAfterCheck" Style="{StaticResource Switch}"
+                                          Checked="SettingsCheck_Changed" Unchecked="SettingsCheck_Changed" />
                             </c:SettingRow>
                             <c:SettingRow Glyph="&#xE8EC;" Title="{l:Tr autolicense_title}" Hint="{l:Tr autolicense_short}" Info="{l:Tr autolicense_hint}">
                                 <CheckBox AutomationProperties.Name="{l:Tr autolicense_title}" x:Name="AutoPurchaseCheck" Style="{StaticResource Switch}"

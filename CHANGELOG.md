@@ -4,9 +4,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-## [1.3.1] - 2026-12-30
+## [1.4.0] - 2026-12-30
 
 ### Added
+- **Downloads** has a filter, can show the **largest** files first, and says how many IPA files there are and how much room they take. Hundreds of files stay fast.
+- **Retry failed** on the Downloads page starts every failed download again.
+- Without a network, or when Apple gets too many requests, a download is tried again by itself after 2 minutes, up to 3 times. The ones behind it wait instead of failing one after the other.
+- **Delete the IPA after installing** in **Settings** (off by default) saves disk space: a file that was only downloaded to be installed is deleted once the app is on the device.
 - **Report a bug** and **Suggest an idea** in **Settings → Feedback**, and **Report a bug** in **Log**. They open the form on GitHub in your browser. For a bug, the versions and the connected device are filled in and the log is copied, ready to paste. The app itself sends nothing.
 - **Update & restart** in **Settings → About** installs a new version of the app: it downloads the exe, checks its SHA-256, replaces the old one in the same place and opens it. Before, the button only opened the GitHub page.
 - A newer `IpaToolGui.exe` that you download and open yourself offers to replace the older one you used until now, also while that one is open. Before, the older window only came to the front.
@@ -114,8 +118,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Log of ipatool commands with passwords, 2FA codes and passphrases hidden.
 - Notification when a new IPA Tool GUI release is published on GitHub.
 
-[Unreleased]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.3.1...HEAD
-[1.3.1]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.3.0...v1.3.1
+[Unreleased]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/DuyTaDinh/ipatool-gui/compare/v1.0.0...v1.1.0

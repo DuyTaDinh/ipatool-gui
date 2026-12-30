@@ -585,6 +585,13 @@
         </Setter>
     </Style>
 
+    <!-- A row of a virtualized list. The panel remembers the widest row, so after the window got narrower the rows would
+         reach under its edge for a moment, with their buttons. -->
+    <Style x:Key="VirtualRow" TargetType="ContentPresenter">
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Width" Value="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" />
+    </Style>
+
     <!-- ============ Settings ============ -->
     <Style x:Key="SectionLabel" TargetType="TextBlock" BasedOn="{StaticResource FieldLabel}">
         <Setter Property="Margin" Value="4,22,0,8" />

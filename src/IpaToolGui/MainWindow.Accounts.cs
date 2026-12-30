@@ -296,7 +296,7 @@ namespace IpaToolGui
             {
                 job.NeedsSignIn = WaitsForSignIn(job);
                 if (job.State == JobState.Queued)
-                    job.StatusText = job.NeedsSignIn ? Loc.F("job_waiting_signin", job.Account) : Loc.T("job_waiting");
+                    job.StatusText = job.NeedsSignIn ? Loc.F("job_waiting_signin", job.Account) : job.RetryText ?? Loc.T("job_waiting");
             }
         }
 

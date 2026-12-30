@@ -24,7 +24,7 @@ namespace IpaToolGui.Tests
         {
             new MainWindowTests().Open_owned_apps_with_phone_A();
             Open("NavSettings");
-            Until(() => Rows().Count() == 10, "the page is laid out");
+            Until(() => Rows().Count() == 11, "the page is laid out");
         }
 
         private static IEnumerable<T> Inside<T>(DependencyObject parent) where T : DependencyObject
@@ -44,7 +44,7 @@ namespace IpaToolGui.Tests
         [TestMethod]
         public void Every_explanation_opens_with_a_click_and_closes_again()
         {
-            foreach (var key in new[] { "folder_hint", "autolicense_hint", "country_hint", "ipatool_hint", "ipatool_path_hint", "session_hint" })
+            foreach (var key in new[] { "folder_hint", "delete_after_hint", "autolicense_hint", "country_hint", "ipatool_hint", "ipatool_path_hint", "session_hint" })
             {
                 var info = Get(() => InfoOf(Rows().Single(r => r.Info == Loc.T(key))));
                 var tip = Get(() => (ToolTip)info.ToolTip);

@@ -535,6 +535,7 @@ namespace IpaToolGui
                     if (broke && !_deviceOnUsb && IsHere(udid) && (await _deviceTools.GetInfoAsync(udid)).Status != DeviceStatus.Ready) LinkOf(udid)?.Drop();
                     // After reporting it, because this can take a while.
                     if (job.Install == InstallState.Done && _device?.Udid == job.Target.Udid) await NoteInstalledAsync(job);
+                    if (job.Install == InstallState.Done) DeleteInstalledFile(job);
                 }
             }
             finally
@@ -604,6 +605,24 @@ namespace IpaToolGui
                 if (!InBatch(job)) ShowToast(Loc.F("toast_installed_on", job.App.DisplayName, device.Kind), ToastKind.Success, inDownloads: true);
             }
             return !r.Cancelled && !r.Ok && r.ErrorKey == "dev_err_gone";
+        }
+
+        /// <summary>When that is wanted, and only a file that this app downloaded for the installation.</summary>
+        private void DeleteInstalledFile(DownloadJob job)
+        {
+            var path = job.OutputPath;
+            if (!_settings.DeleteAfterInstall || !job.InstallWhenDone || job.KeepFile || path == null) return;
+            if (_jobs.Any(j => j != job && string.Equals(j.OutputPath, path, StringComparison.OrdinalIgnoreCase))) return; // it was there before, or goes to another device
+            try { File.Delete(path); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                AppendLog(ex.Message);
+                return;
+            }
+            job.OutputPath = null;
+            job.SizeBytes = 0;
+            job.StatusText = Loc.F("job_installed", job.Target.Name ?? job.Target.Kind) + "  ·  " + Loc.T("job_file_deleted");
+            UpdateDownloadUi();
         }
 
         private static void Installed(DownloadJob job)
@@ -737,6 +756,7 @@ namespace IpaToolGui
         {
             _batch.Clear();
             BatchBanner.Visibility = Visibility.Collapsed;
+            UpdateDownloadUi();
         }
 
         /// <summary>Called when a job has nothing left to do, whatever the outcome.</summary>
@@ -799,6 +819,7 @@ namespace IpaToolGui
             BatchRetry.Visibility = retry > 0 ? Visibility.Visible : Visibility.Collapsed;
             if (!SummaryShown && NavDownloads.IsChecked != true) ShowToast(result, failed.Count > 0 ? ToastKind.Warning : ToastKind.Success, inDownloads: true);
             BatchBanner.Visibility = Visibility.Visible;
+            UpdateDownloadUi();
             if (_batch.All(j => j.Succeeded)) _batch.Clear();
         }
 

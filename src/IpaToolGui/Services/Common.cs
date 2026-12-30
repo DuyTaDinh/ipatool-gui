@@ -89,6 +89,8 @@ namespace IpaToolGui.Services
         public string DownloadFolder { get; set; }
         public bool AutoPurchase { get; set; } = true;
         public bool AutoUpdate { get; set; } = true;
+        /// <summary>An IPA that was only downloaded to be installed is deleted when it is on the device.</summary>
+        public bool DeleteAfterInstall { get; set; }
         public string LastEmail { get; set; }
         public string Country { get; set; }
         public string ProtectedPassphrase { get; set; }
@@ -323,16 +325,24 @@ namespace IpaToolGui.Services
             (e => e.Contains("temporarily unavailable"), "err_unavailable"),
             (e => e.Contains("429") || e.Contains("too many requests"), "err_429"),
             (e => e.Contains("403"), "err_403"),
-            (e => e.Contains("no such host") || e.Contains("dial tcp") || e.Contains("timeout") || e.Contains("connection"), "err_network"),
+            (e => e.Contains("no such host") || e.Contains("dial tcp") || e.Contains("timeout") || e.Contains("connection") || e.Contains("unexpected eof"), "err_network"),
             (e => e.Contains("keychain passphrase"), "err_passphrase"),
         };
+
+        private static string KeyOf(string err)
+        {
+            var e = (err ?? "").ToLowerInvariant();
+            return Rules.FirstOrDefault(r => r.Match(e)).Key;
+        }
+
+        /// <summary>It is likely to work in a few minutes: there is no network, or Apple asks to slow down.</summary>
+        public static bool IsTemporary(string err) => KeyOf(err) is string key && (key == "err_429" || key == "err_network");
 
         public static string Friendly(string err)
         {
             if (string.IsNullOrWhiteSpace(err)) return Loc.T("err_unknown");
-            var e = err.ToLowerInvariant();
-            var rule = Rules.FirstOrDefault(r => r.Match(e));
-            return rule.Key == null ? err : Loc.T(rule.Key) + Environment.NewLine + Environment.NewLine + Loc.F("err_details", err);
+            var key = KeyOf(err);
+            return key == null ? err : Loc.T(key) + Environment.NewLine + Environment.NewLine + Loc.F("err_details", err);
         }
     }
 }
