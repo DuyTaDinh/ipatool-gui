@@ -83,8 +83,12 @@ namespace IpaToolGui.Tests
             var page = Get(() => Named<ScrollViewer>("PageSettings"));
             foreach (var name in new[] { "LanguageBox", "CountryBox" })
             {
-                Do(() => page.ScrollToTop());
-                Until(() => page.VerticalOffset == 0, "at the top");
+                Do(() =>
+                {
+                    page.ScrollToTop();
+                    page.UpdateLayout(); // it only scrolls then, which could be after the wheel and undo it
+                });
+                Assert.AreEqual(0, Get(() => page.VerticalOffset));
                 var before = Get(() => Named<ComboBox>(name).SelectedIndex);
                 Do(() =>
                 {
