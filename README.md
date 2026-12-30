@@ -58,7 +58,7 @@
 | 🌐 **6 languages** | Follows your Windows language automatically; switch at any time without restarting. |
 | 🌗 **Dark / Light / System theme** | Follows Windows by default, including the window title bar. |
 | 🔄 **Auto-update** | ipatool updates itself; the app tells you when a new IPA Tool GUI release is out. |
-| 🧾 **Log** | The ipatool commands that ran and their output, the installations and any errors of the iPhone tools, with passwords, 2FA codes, passphrases and your iPhone's ID hidden. Handy for bug reports. |
+| 🧾 **Log** | The ipatool commands that ran and their output, the installations and any errors of the iPhone tools, with passwords, 2FA codes, passphrases and your iPhone's ID hidden. **Report a bug** opens the GitHub form with the versions filled in and copies the log, without your Apple ID and name. |
 
 ## Screenshots
 
@@ -122,7 +122,7 @@ The Apple ID doesn't own the app yet. For free apps, turn on **Settings → Auto
 <details>
 <summary><b>"Not signed in" although I signed in with the ipatool CLI before</b></summary>
 
-That session was encrypted with a different passphrase. Either sign in again (the old session is replaced), or enter your old passphrase in **Settings → Use another passphrase**.
+That session was encrypted with a different passphrase. Either sign in again (the old session is replaced), or enter your old passphrase in **Settings → Session & security → ⋯ → Use another passphrase**.
 </details>
 
 <details>
@@ -186,7 +186,7 @@ src/IpaToolGui/
 ├─ Cli/CliMain.cs         the ipatool-gui command: accounts, run, devices, install
 ├─ Languages/*.json       UI strings, one file per language
 ├─ Themes/                Colors.Dark/Light.xaml (palettes) + Theme.xaml (styles)
-├─ Controls/              loading spinner, questions in the app's own look
+├─ Controls/              loading spinner, questions in the app's own look, rows of the Settings page
 ├─ Models/Models.cs       AppItem, DownloadJob, VersionItem
 └─ Services/
    ├─ IpaTool.cs          runs ipatool (--format json) and parses its output
@@ -202,6 +202,7 @@ src/IpaToolGui/
    ├─ PurchaseCache.cs    owned apps saved per Apple ID
    ├─ QueueStore.cs       unfinished downloads saved in queue.json
    ├─ CliCommand.cs       puts ipatool-gui.exe next to ipatool
+   ├─ Feedback.cs         links to the GitHub forms; takes personal data out of the log
    ├─ Loc.cs              localization + {l:Tr key} XAML markup extension
    ├─ ThemeManager.cs     dark/light/system theme, dark title bar
    ├─ FolderPicker.cs     modern Windows folder dialog

@@ -77,7 +77,7 @@ namespace IpaToolGui.Tests
         [TestMethod]
         public void Everything_shows_where_the_keyboard_is()
         {
-            var without = Get(() => new[] { "PrimaryButton", "SecondaryButton", "GhostButton", "DangerButton", "IconButton", "SidebarButton", "SidebarIconButton", "LinkArea", "SidebarCardButton", "NavButton", "Pill", "Check", "SelectBox" }
+            var without = Get(() => new[] { "PrimaryButton", "SecondaryButton", "GhostButton", "DangerButton", "IconButton", "ActionTile", "SidebarButton", "SidebarIconButton", "LinkArea", "SidebarCardButton", "NavButton", "Pill", "Check", "Switch", "SelectBox" }
                 .Where(key =>
                 {
                     for (var style = (Style)Application.Current.FindResource(key); style != null; style = style.BasedOn)

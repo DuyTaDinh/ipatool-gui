@@ -6,7 +6,7 @@ Cảm ơn bạn đã muốn giúp! Rất hoan nghênh báo lỗi, sửa lỗi, c
 
 ## Báo lỗi hoặc đề xuất tính năng
 
-- **Lỗi và ý tưởng:** mở một [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose). Nếu là lỗi, hãy đính kèm **Nhật ký** trong app. Nhật ký có email Apple ID và tên app, nên hãy xem lại trước khi gửi, và không bao giờ đăng mật khẩu hay mã 2FA.
+- **Lỗi và ý tưởng:** dùng **Cài đặt → Góp ý & báo lỗi** trong app, hoặc mở một [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose). Nếu là lỗi, hãy đính kèm **Nhật ký** bằng nút **Báo lỗi** hoặc **Sao chép**. Apple ID và tên của bạn đã được bỏ đi nhưng tên app vẫn còn, nên hãy xem lại trước khi gửi, và không bao giờ đăng mật khẩu hay mã 2FA.
 - **Lỗi của chính ipatool** (chạy bằng dòng lệnh cũng lỗi y như vậy): báo tại [majd/ipatool](https://github.com/majd/ipatool/issues).
 - **Lỗ hổng bảo mật:** báo riêng tư theo hướng dẫn trong [SECURITY.vi.md](SECURITY.vi.md#báo-lỗ-hổng-bảo-mật).
 
@@ -32,8 +32,7 @@ Phiên của Apple ID đầu tiên vẫn dùng chung: đăng nhập, đăng xu�
 Để sửa bản dịch, hãy sửa file tương ứng trong `src/IpaToolGui/Languages`. Để thêm một ngôn ngữ:
 
 1. Chép `en.json` thành `<mã>.json` rồi dịch phần giá trị. Giữ đủ các key và các chỗ `{0}`, `{1}`; test sẽ kiểm tra cả hai.
-2. Trong `Services/Loc.cs`, thêm ngôn ngữ vào `Loc.Languages`, và vào `Resolve` để app tự chọn ngôn ngữ đó khi Windows đang dùng nó.
-3. Trong `MainWindow.xaml`, thêm một nút cạnh các ngôn ngữ khác ở trang Cài đặt.
+2. Trong `Services/Loc.cs`, thêm ngôn ngữ vào `Loc.Languages`, và vào `Resolve` để app tự chọn ngôn ngữ đó khi Windows đang dùng nó. Danh sách ở trang Cài đặt tự có thêm ngôn ngữ đó.
 
 Mỗi chuỗi mới trong app cần có key ở mọi file ngôn ngữ. Nếu không biết một ngôn ngữ, bạn cứ để tiếng Anh và ghi rõ trong pull request.
 

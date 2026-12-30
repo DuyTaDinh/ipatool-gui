@@ -5,8 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **Report a bug** and **Suggest an idea** in **Settings → Feedback**, and **Report a bug** in **Log**. They open the form on GitHub in your browser. For a bug, the versions and the connected device are filled in and the log is copied, ready to paste. The app itself sends nothing.
 - **Update & restart** in **Settings → About** installs a new version of the app: it downloads the exe, checks its SHA-256, replaces the old one in the same place and opens it. Before, the button only opened the GitHub page.
 - A newer `IpaToolGui.exe` that you download and open yourself offers to replace the older one you used until now, also while that one is open. Before, the older window only came to the front.
+
+### Changed
+- **Settings** is much shorter: one line for each setting, with a switch, a list or a button at its end. The explanations open from the ⓘ next to a setting, and what is rarely needed is in the **⋯** menus.
+- **Copy** in **Log** takes out your Apple ID, your name, your Windows user name and device IDs, because the log usually ends up in a public bug report.
 
 ## [1.3.0] - 2026-12-28
 

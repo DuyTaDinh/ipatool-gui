@@ -181,7 +181,7 @@ Open **Settings → Appearance**:
   - You can also download the new `IpaToolGui.exe` yourself and open it. When it finds the older one you used until now, it offers to replace it; an open one is closed first.
   - Version 1.3.0 and older don't have this button: update them the second way. If the new exe doesn't find the old one, close the app and replace the file yourself.
 
-To turn off automatic checks, untick **Settings → Check for and install ipatool updates every time the app opens**.
+To turn off automatic checks, turn off **Settings → Update when the app opens**.
 
 ## 11. Using the ipatool CLI with the same session
 
@@ -201,7 +201,7 @@ To turn off automatic checks, untick **Settings → Check for and install ipatoo
 
 - **Let an AI agent use it:** turn on the option, sign in once in the app (the agent then never has to handle 2FA), restart the agent, and tell it to use `ipatool-gui` (`ipatool-gui help` explains the commands). It doesn't need the passphrase, but it can download with your Apple IDs and install on your device, so only let an agent you trust use it.
 
-- **Plain `ipatool`:** on Windows, ipatool encrypts its session with a *keychain passphrase*. The app generates a random one and protects it with Windows DPAPI. Plain `ipatool` always uses the first Apple ID, whichever is in use in the app: only that session is in `%USERPROFILE%\.ipatool`. **Settings → Copy passphrase**, then:
+- **Plain `ipatool`:** on Windows, ipatool encrypts its session with a *keychain passphrase*. The app generates a random one and protects it with Windows DPAPI. Plain `ipatool` always uses the first Apple ID, whichever is in use in the app: only that session is in `%USERPROFILE%\.ipatool`. **Settings → Session & security → ⋯ → Copy passphrase**, then:
 
   ```powershell
   ipatool search "wikipedia" --keychain-passphrase "<passphrase>"
@@ -209,11 +209,11 @@ To turn off automatic checks, untick **Settings → Check for and install ipatoo
 
   Without the PATH option: `& "$env:LOCALAPPDATA\IpaToolGui\bin\ipatool.exe" ...`. The passphrase unlocks your Apple ID session, so only give it to an agent you trust. ipatool updates replace the exe in the same folder, so PATH keeps working after an update.
 
-- **You signed in with the CLI before, using your own passphrase:** **Settings → Use another passphrase...**, enter it, then **Save & check**.
+- **You signed in with the CLI before, using your own passphrase:** **Settings → Session & security → ⋯ → Use another passphrase...**, enter it, then **Save & check**.
 
 ## 12. Uninstall
 
-1. If you turned on **Add to the Start menu and PATH**, untick it in **Settings → ipatool** first. (Or later: delete `IPA Tool GUI` from the Start menu, and Windows search → *Edit environment variables for your account* → **Path** → remove `...\IpaToolGui\bin`.)
+1. If you turned on **Add to the Start menu and PATH**, turn it off in **Settings → ipatool** first. (Or later: delete `IPA Tool GUI` from the Start menu, and Windows search → *Edit environment variables for your account* → **Path** → remove `...\IpaToolGui\bin`.)
 2. Delete `IpaToolGui.exe`.
 3. Delete `%LOCALAPPDATA%\IpaToolGui` (ipatool, the iPhone tools, settings, saved lists and the sessions of added Apple IDs) and, if it exists, `%PROGRAMDATA%\IpaToolGui`.
 4. *(Optional)* Sign out in the app first, or delete `%USERPROFILE%\.ipatool` to remove the session.
@@ -250,4 +250,4 @@ To turn off automatic checks, untick **Settings → Check for and install ipatoo
 | "This version of the app needs a newer system" | The IPA requires a newer iOS | **Older versions** → pick an earlier one |
 | "The App Store on your iPhone is already installing or updating this app" | The iPhone is updating the same app by itself | Wait until it is done, or cancel it on the iPhone, then install again |
 
-Still stuck? Open **Log → Copy** and create an [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) with the log. Passwords, 2FA codes and your iPhone's ID are hidden, but remove your email if you don't want it public.
+Still stuck? Click **Report a bug** in **Log** (or in **Settings → Feedback**): the form on GitHub opens with the versions filled in, and the log is copied, so paste it into the **Log** field with Ctrl+V. You need a free GitHub account; you can also create an [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) yourself. Passwords, 2FA codes, your Apple ID, your name and your iPhone's ID are hidden, but app names stay, so read the log before you submit it: issues are public.

@@ -58,7 +58,7 @@
 | 🌐 **6 ngôn ngữ** | Tự theo ngôn ngữ Windows; đổi bất kỳ lúc nào, không cần khởi động lại. |
 | 🌗 **Tối / Sáng / Theo hệ thống** | Mặc định theo Windows, đổi theo cả thanh tiêu đề cửa sổ. |
 | 🔄 **Tự cập nhật** | ipatool tự cập nhật; app báo khi có bản IPA Tool GUI mới. |
-| 🧾 **Nhật ký** | Các lệnh ipatool đã chạy và kết quả, các lượt cài và lỗi của bộ công cụ iPhone, với mật khẩu, mã 2FA, passphrase và mã định danh iPhone được ẩn. |
+| 🧾 **Nhật ký** | Các lệnh ipatool đã chạy và kết quả, các lượt cài và lỗi của bộ công cụ iPhone, với mật khẩu, mã 2FA, passphrase và mã định danh iPhone được ẩn. Nút **Báo lỗi** mở biểu mẫu GitHub đã điền sẵn các phiên bản và sao chép nhật ký, đã ẩn Apple ID và tên của bạn. |
 
 ## Ảnh chụp màn hình
 
@@ -123,7 +123,7 @@ Apple ID chưa sở hữu app. Với app miễn phí, bật **Cài đặt → T�
 <details>
 <summary><b>Báo "Chưa đăng nhập" dù trước đây đã đăng nhập ipatool CLI</b></summary>
 
-Phiên cũ được mã hóa bằng passphrase khác. Bạn có thể đăng nhập lại, hoặc nhập passphrase cũ ở **Cài đặt → Dùng passphrase khác**.
+Phiên cũ được mã hóa bằng passphrase khác. Bạn có thể đăng nhập lại, hoặc nhập passphrase cũ ở **Cài đặt → Phiên đăng nhập & bảo mật → ⋯ → Dùng passphrase khác**.
 </details>
 
 <details>
@@ -187,7 +187,7 @@ src/IpaToolGui/
 ├─ Cli/CliMain.cs         lệnh ipatool-gui: accounts, run, devices, install
 ├─ Languages/*.json       chuỗi giao diện, mỗi ngôn ngữ một file
 ├─ Themes/                Colors.Dark/Light.xaml (bảng màu) + Theme.xaml (style)
-├─ Controls/              vòng xoay chờ, hộp hỏi theo giao diện của app
+├─ Controls/              vòng xoay chờ, hộp hỏi theo giao diện của app, các dòng của trang Cài đặt
 ├─ Models/Models.cs       AppItem, DownloadJob, VersionItem
 └─ Services/
    ├─ IpaTool.cs          chạy ipatool (--format json) và đọc kết quả
@@ -201,6 +201,7 @@ src/IpaToolGui/
    ├─ Lockdown.cs         hồ sơ ghép đôi và phiên mã hoá với thiết bị
    ├─ AppStatus.cs        so phiên bản và chọn nút chính cho từng app
    ├─ PurchaseCache.cs    danh sách app đã sở hữu, lưu theo từng Apple ID
+   ├─ Feedback.cs         link tới biểu mẫu GitHub; bỏ thông tin cá nhân khỏi nhật ký
    ├─ Loc.cs              đa ngôn ngữ + markup extension {l:Tr key} cho XAML
    ├─ ThemeManager.cs     giao diện tối/sáng/theo hệ thống, thanh tiêu đề tối
    ├─ FolderPicker.cs     hộp thoại chọn thư mục kiểu Windows mới

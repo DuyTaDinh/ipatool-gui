@@ -93,7 +93,7 @@
 默认文件夹为 `%USERPROFILE%\Downloads\IPA`，可在 **设置 → IPA 下载文件夹** 中更改。只有磁盘空间足够时才会开始下载。
 
 ### 尚未拥有的 App
-- **免费 App：** 开启 **设置 → 自动为尚未拥有的免费 App 获取许可**（默认开启）后，应用会像 App Store 的“获取”按钮一样为你获取。如果 Apple 更新了 App Store 条款，ipatool 会在此时替你同意；如果希望自行在设备上同意，请关闭此选项。
+- **免费 App：** 开启 **设置 → 自动为免费 App 获取许可**（默认开启）后，应用会像 App Store 的“获取”按钮一样为你获取。如果 Apple 更新了 App Store 条款，ipatool 会在此时替你同意；如果希望自行在设备上同意，请关闭此选项。
 - **付费 App：** 请先用该 Apple ID 在 iPhone/Mac 上购买。IPA Tool GUI **绝不会**进行任何付款。
 
 ### 预订中的 App
@@ -181,7 +181,7 @@ App Store 的 IPA 只能在 **登录了下载所用 Apple ID** 的设备上使�
   - 也可以自行下载新的 `IpaToolGui.exe` 并打开。如果它找到您之前使用的旧版本，会询问是否替换；旧版本正在运行时会先将其关闭。
   - 1.3.0 及更早版本没有此按钮，请使用第二种方法更新。如果新的 exe 没有找到旧版本，请关闭应用并手动替换文件。
 
-如需关闭自动检查，请取消勾选 **设置 → 每次打开应用时检查并安装 ipatool 更新**。
+如需关闭自动检查，请关闭 **设置 → 打开应用时更新**。
 
 ## 11. 在 ipatool 命令行中使用同一会话
 
@@ -201,7 +201,7 @@ App Store 的 IPA 只能在 **登录了下载所用 Apple ID** 的设备上使�
 
 - **让 AI 代理使用：** 开启该选项，在应用中登录一次（代理就无需处理双重认证），重新启动代理，并让它使用 `ipatool-gui`（`ipatool-gui help` 会说明各命令）。代理不需要密码短语，但它可以用你的 Apple ID 下载并安装到你的设备，所以只让你信任的代理使用。
 
-- **直接使用 `ipatool`：** 在 Windows 上，ipatool 使用 *keychain passphrase（密码短语）* 加密会话。应用会随机生成一个，并用 Windows DPAPI 保护。无论应用当前使用哪个 Apple ID，直接运行的 `ipatool` 始终使用第一个：只有该会话位于 `%USERPROFILE%\.ipatool`。**设置 → 复制密码短语**，然后：
+- **直接使用 `ipatool`：** 在 Windows 上，ipatool 使用 *keychain passphrase（密码短语）* 加密会话。应用会随机生成一个，并用 Windows DPAPI 保护。无论应用当前使用哪个 Apple ID，直接运行的 `ipatool` 始终使用第一个：只有该会话位于 `%USERPROFILE%\.ipatool`。**设置 → 会话与安全 → ⋯ → 复制密码短语**，然后：
 
   ```powershell
   ipatool search "wikipedia" --keychain-passphrase "<passphrase>"
@@ -209,11 +209,11 @@ App Store 的 IPA 只能在 **登录了下载所用 Apple ID** 的设备上使�
 
   未开启 PATH 选项时：`& "$env:LOCALAPPDATA\IpaToolGui\bin\ipatool.exe" ...`。密码短语可以解锁你的 Apple ID 会话，只交给你信任的代理。ipatool 更新时会替换同一文件夹中的 exe，因此更新后 PATH 仍然有效。
 
-- **你以前用自己的密码短语在命令行中登录过：** **设置 → 使用其他密码短语...**，输入后点击 **保存并检查**。
+- **你以前用自己的密码短语在命令行中登录过：** **设置 → 会话与安全 → ⋯ → 使用其他密码短语...**，输入后点击 **保存并检查**。
 
 ## 12. 卸载
 
-1. 如果开启过 **添加到开始菜单和 PATH**，请先在 **设置 → ipatool** 中取消勾选。（或者之后从开始菜单删除 `IPA Tool GUI`，并在 Windows 搜索 *编辑账户的环境变量* → **Path** → 删除 `...\IpaToolGui\bin`。）
+1. 如果开启过 **添加到开始菜单和 PATH**，请先在 **设置 → ipatool** 中将其关闭。（或者之后从开始菜单删除 `IPA Tool GUI`，并在 Windows 搜索 *编辑账户的环境变量* → **Path** → 删除 `...\IpaToolGui\bin`。）
 2. 删除 `IpaToolGui.exe`。
 3. 删除 `%LOCALAPPDATA%\IpaToolGui`（ipatool、iPhone 工具、设置、已保存的列表和后来添加的 Apple ID 的会话）；如果存在 `%PROGRAMDATA%\IpaToolGui`，也一并删除。
 4. *（可选）* 先在应用中退出登录，或删除 `%USERPROFILE%\.ipatool` 以移除会话。
@@ -250,4 +250,4 @@ App Store 的 IPA 只能在 **登录了下载所用 Apple ID** 的设备上使�
 | “此版本的 App 需要比你的 iPhone 更新的系统” | IPA 要求更高版本的 iOS | **历史版本** → 选择更早的版本 |
 | “iPhone 上的 App Store 正在安装或更新此 App” | iPhone 正在自行更新同一个 App | 等待完成，或在 iPhone 上取消，然后重新安装 |
 
-仍未解决？打开 **日志 → 复制**，然后创建一个 [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) 并附上日志。日志已隐藏密码、验证码和 iPhone 标识符，但如果不想公开邮箱，请将其删除。
+仍未解决？在 **日志** 页（或 **设置 → 反馈**）点击 **报告问题**：GitHub 表单会打开并已填好版本信息，日志也已复制，按 Ctrl+V 粘贴到 **Log** 栏即可。需要免费的 GitHub 账户；你也可以自己创建一个 [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose)。密码、验证码、Apple ID、你的姓名和 iPhone 标识符都已隐藏，但 App 名称会保留；issue 是公开的，提交前请先看一遍。
