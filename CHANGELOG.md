@@ -4,6 +4,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **Report a bug** and **Suggest an idea** in **Settings → Feedback**, and **Report a bug** in **Log**. They open the form on GitHub in your browser. For a bug, the versions and the connected device are filled in and the log is copied, ready to paste. The app itself sends nothing.
+
+### Changed
+- **Settings** is much shorter: one line for each setting, with a switch, a list or a button at its end. The explanations open from the ⓘ next to a setting, and what is rarely needed is in the **⋯** menus.
+- **Copy** in **Log** takes out your Apple ID, your name, your Windows user name and device IDs, because the log usually ends up in a public bug report.
+
 ## [1.3.0] - 2026-12-28
 
 ### Added

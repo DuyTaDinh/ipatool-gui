@@ -6,7 +6,7 @@ Thanks for helping! Bug reports, fixes, UI polish and especially **translations*
 
 ## Report a bug or suggest a feature
 
-- **Bugs and ideas:** open an [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose). For a bug, attach the **Log** from the app. It contains your Apple ID email and app names, so review it first, and never post your password or a 2FA code.
+- **Bugs and ideas:** use **Settings → Feedback** in the app, or open an [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose). For a bug, attach the **Log** with **Report a bug** or **Copy**. Your Apple ID and name are taken out, but app names stay, so review it first, and never post your password or a 2FA code.
 - **Problems in ipatool itself** (the command line fails the same way): report them at [majd/ipatool](https://github.com/majd/ipatool/issues).
 - **Security vulnerabilities:** report them privately, as described in [SECURITY.md](SECURITY.md#reporting-a-vulnerability).
 
@@ -32,8 +32,7 @@ The session of the first Apple ID is still shared: signing in, signing out or re
 To improve a translation, edit its file in `src/IpaToolGui/Languages`. To add a language:
 
 1. Copy `en.json` to `<code>.json` and translate the values. Keep every key and the `{0}`, `{1}` placeholders; the tests check both.
-2. In `Services/Loc.cs`, add the language to `Loc.Languages`, and to `Resolve` so that Windows in that language selects it.
-3. In `MainWindow.xaml`, add a button next to the other languages on the Settings page.
+2. In `Services/Loc.cs`, add the language to `Loc.Languages`, and to `Resolve` so that Windows in that language selects it. The list on the Settings page follows by itself.
 
 New text in the app needs a key in every language file. If you don't speak a language, use the English text and say so in the pull request.
 

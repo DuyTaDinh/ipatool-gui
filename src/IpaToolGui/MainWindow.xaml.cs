@@ -133,7 +133,8 @@ namespace IpaToolGui
             Closed += (s, e) => SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
 
             if (AppPaths.IsCustomRoot) SetupPathCheck.IsChecked = false; // a trial must not change the real Start menu and PATH
-            Bind(LatestVerText, "ipatool_not_checked");
+            FillLanguages();
+            foreach (var box in new[] { LanguageBox, CountryBox }) box.PreviewMouseWheel += ClosedList_PreviewMouseWheel;
             ApplySettingsToUi();
             UpdateAccountUi();
             if (_accounts.All.Count == 0) AccountEmail.Text = Loc.T("account_checking");
@@ -194,12 +195,12 @@ namespace IpaToolGui
             _applyingSettings = true;
             try
             {
-                FolderBox.Text = _settings.DownloadFolder;
+                FolderRow.Hint = _settings.DownloadFolder;
                 InitCountryPickers();
                 AutoPurchaseCheck.IsChecked = _settings.AutoPurchase;
                 AutoUpdateCheck.IsChecked = _settings.AutoUpdate;
                 AddToPathCheck.IsChecked = ToolOnPath();
-                SelectPill(LanguagePanel, string.IsNullOrEmpty(_settings.Language) ? Loc.Auto : _settings.Language);
+                LanguageBox.SelectedValue = Loc.Languages.Any(l => l.Code == _settings.Language) ? _settings.Language : Loc.Auto;
                 SelectPill(ThemePanel, ThemeManager.Mode);
             }
             finally
@@ -222,11 +223,11 @@ namespace IpaToolGui
         private void ApplyLanguageTexts()
         {
             DownloadFolderInfo.Text = Loc.F("downloads_saving_to", _settings.DownloadFolder);
-            AboutText.Text = Loc.F("about_text", AppVersion);
+            AboutRow.Title = "IPA Tool GUI " + AppVersion;
             if (_guiRelease != null) GuiUpdateText.Text = Loc.F("about_update_available", _guiRelease.Version, AppVersion);
             if (_uiReady) UpdateAccountUi();
             UpdateToolVersionUi();
-            ToolStatusText.Text = Loc.F(_toolStatusKey, _toolStatusArg);
+            SetToolStatusText();
             SetLoginTexts();
             UpdatePurchaseUi();
             UpdateDeviceUi();
@@ -245,10 +246,28 @@ namespace IpaToolGui
         // Appearance
         // =====================================================================
 
-        private void Language_Checked(object sender, RoutedEventArgs e)
+        /// <summary>Every language in its own words, so that nobody gets stuck in one they can't read.</summary>
+        private void FillLanguages()
+        {
+            var auto = new ComboBoxItem { Tag = Loc.Auto };
+            auto.SetBinding(ContentControl.ContentProperty, new Binding("[appearance_auto]") { Source = Loc.Instance, Mode = BindingMode.OneWay });
+            LanguageBox.SelectedValuePath = "Tag";
+            LanguageBox.Items.Add(auto);
+            foreach (var l in Loc.Languages) LanguageBox.Items.Add(new ComboBoxItem { Tag = l.Code, Content = l.NativeName });
+        }
+
+        /// <summary>The wheel scrolls the page. A closed list that was used last would take it and change its value unnoticed.</summary>
+        private void ClosedList_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if (((ComboBox)sender).IsDropDownOpen) return;
+            e.Handled = true;
+            PageSettings.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent });
+        }
+
+        private void LanguageBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_applyingSettings || !IsLoaded) return;
-            var code = (sender as RadioButton)?.Tag as string ?? Loc.Auto;
+            var code = LanguageBox.SelectedValue as string ?? Loc.Auto;
             _settings.Language = code;
             _settings.Save();
             Loc.Instance.SetLanguage(code);
@@ -289,7 +308,6 @@ namespace IpaToolGui
             try
             {
                 var rel = await Updater.GetLatestAsync();
-                LatestVerText.Text = rel.Version;
                 SetupText.Text = Loc.F("setup_downloading", rel.Version, Updater.Arch);
                 await Updater.InstallAsync(rel, new Progress<double>(p =>
                 {
@@ -356,16 +374,35 @@ namespace IpaToolGui
         {
             var v = Updater.InstalledVersion();
             ToolVersionText.Text = v == null ? Loc.T("tool_not_installed") : "ipatool " + v;
-            InstalledVerText.Text = v ?? Loc.T("tool_not_installed");
+            SetToolStatusText();
         }
 
         private void SetToolStatus(string key, string color, object arg = null)
         {
             _toolStatusKey = key;
             _toolStatusArg = arg;
-            ToolStatusText.Text = Loc.F(key, arg);
+            SetToolStatusText();
             ToolStatusDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
         }
+
+        private void SetToolStatusText()
+        {
+            ToolStatusText.Text = Loc.F(_toolStatusKey, _toolStatusArg);
+            ToolRow.Hint = Updater.InstalledVersion() is string v ? v + "  ·  " + ToolStatusText.Text : Loc.T("tool_not_installed");
+        }
+
+        private void ToolMenu_Click(object sender, RoutedEventArgs e) => OpenMenu(sender,
+            ("ipatool_open_folder", "\uE8B7", () => OpenToolFolder_Click(null, null)),
+            ("ipatool_pick", "\uE8E5", () => SetupPickExe_Click(null, null)),
+            ("ipatool_notes", "\uE8A7", () => OpenPath(Updater.ReleasesPage)));
+
+        private void SessionMenu_Click(object sender, RoutedEventArgs e) => OpenMenu(sender,
+            ("session_copy", "\uE8C8", () => CopyPassphrase_Click(null, null)),
+            ("session_other", "\uE8D7", () => ShowPassphraseEdit_Click(null, null)));
+
+        private void AboutMenu_Click(object sender, RoutedEventArgs e) => OpenMenu(sender,
+            ("about_project", "\uE8A7", () => OpenPath(Updater.GuiRepoUrl)),
+            ("about_ipatool_repo", "\uE8A7", () => OpenPath("https://github.com/" + Updater.Repo)));
 
         private async void CheckUpdate_Click(object sender, RoutedEventArgs e) => await CheckForUpdatesAsync(auto: false);
 
@@ -378,7 +415,6 @@ namespace IpaToolGui
             try
             {
                 var rel = await Updater.GetLatestAsync();
-                LatestVerText.Text = rel.Version;
                 var installed = Updater.InstalledVersion();
 
                 if (!Updater.IsNewer(rel.Version, installed))
@@ -438,8 +474,6 @@ namespace IpaToolGui
             OpenPath(AppPaths.BinDir);
         }
 
-        private void OpenReleases_Click(object sender, RoutedEventArgs e) => OpenPath(Updater.ReleasesPage);
-
         // =====================================================================
         // GUI updates (this app's own GitHub releases; notify only)
         // =====================================================================
@@ -475,8 +509,6 @@ namespace IpaToolGui
 
         private async void CheckGuiUpdate_Click(object sender, RoutedEventArgs e) => await CheckGuiUpdateAsync(auto: false);
         private void GuiUpdate_Click(object sender, RoutedEventArgs e) => OpenPath(_guiRelease?.PageUrl ?? Updater.GuiRepoUrl + "/releases/latest");
-        private void OpenProject_Click(object sender, RoutedEventArgs e) => OpenPath(Updater.GuiRepoUrl);
-        private void OpenIpaToolRepo_Click(object sender, RoutedEventArgs e) => OpenPath("https://github.com/" + Updater.Repo);
 
         // =====================================================================
         // Navigation
@@ -858,19 +890,26 @@ namespace IpaToolGui
             var app = ItemOf(sender);
             if (app == null) return;
 
-            var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-            void Add(string key, string glyph, Action action)
-            {
-                var item = new MenuItem { Header = Loc.T(key), Icon = glyph };
-                item.Click += (s, a) => action();
-                menu.Items.Add(item);
-            }
+            var items = new List<(string, string, Action)>();
+            void Add(string key, string glyph, Action action) => items.Add((key, glyph, action));
 
             if (app.ShowInstall) Add("card_download", "\uE896", () => EnqueueDownload(app, null, LatestLabel(app)));
             // Rows without a visible "Older versions" button ask for it here.
             if ((sender as Button)?.CommandParameter as string == "versions") Add("card_versions", "\uE81C", () => _ = OpenVersionsAsync(app));
             Add("card_copy_tooltip", "\uE8C8", () => CopyBundle(app));
             if (app.HasStoreUrl) Add("card_store_tooltip", "\uE8A7", () => OpenPath(app.StoreUrl));
+            OpenMenu(sender, items.ToArray());
+        }
+
+        private static void OpenMenu(object button, params (string Key, string Glyph, Action Do)[] items)
+        {
+            var menu = new ContextMenu { PlacementTarget = (UIElement)button, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            foreach (var (key, glyph, action) in items)
+            {
+                var item = new MenuItem { Header = Loc.T(key), Icon = glyph };
+                item.Click += (s, a) => action();
+                menu.Items.Add(item);
+            }
             menu.IsOpen = true;
         }
 
@@ -2042,7 +2081,8 @@ namespace IpaToolGui
         private void ShowPassphraseEdit_Click(object sender, RoutedEventArgs e)
         {
             PassphraseEditPanel.Visibility = PassphraseEditPanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
-            if (PassphraseEditPanel.Visibility == Visibility.Visible) PassphraseBox.Focus();
+            // The menu it was chosen from gives the keyboard back when it closes, which is after this.
+            if (PassphraseEditPanel.Visibility == Visibility.Visible) Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => PassphraseBox.Focus()));
         }
 
         private async void SavePassphrase_Click(object sender, RoutedEventArgs e)
@@ -2103,18 +2143,38 @@ namespace IpaToolGui
 
         private void CopyLog_Click(object sender, RoutedEventArgs e)
         {
+            if (CopyLog(PublicLog())) ShowToast(Loc.T("toast_log_copied"), ToastKind.Success);
+        }
+
+        private void ClearLog_Click(object sender, RoutedEventArgs e) => LogBox.Clear();
+
+        /// <summary>The log ends up in public bug reports, so whatever leaves the app through a button is without personal data.</summary>
+        private string PublicLog() => Feedback.Redact(LogBox.Text, _accounts.All.Select(a => a.Email), _accounts.All.Select(a => a.Name));
+
+        private bool CopyLog(string log)
+        {
             try
             {
-                Clipboard.SetText(LogBox.Text);
-                ShowToast(Loc.T("toast_log_copied"), ToastKind.Success);
+                SetClipboard(log);
+                return true;
             }
             catch
             {
                 ShowToast(Loc.T("toast_clipboard"), ToastKind.Warning);
+                return false;
             }
         }
 
-        private void ClearLog_Click(object sender, RoutedEventArgs e) => LogBox.Clear();
+        /// <summary>Opens the form with the versions filled in. The log is too long for a link, so it waits in the clipboard.</summary>
+        private void ReportBug_Click(object sender, RoutedEventArgs e)
+        {
+            var log = Feedback.Tail(PublicLog());
+            if (log.Length > 0 && CopyLog(log)) ShowToast(Loc.T("toast_report"), ToastKind.Success);
+            var device = _device == null ? null : $"{DeviceModels.Name(_device.ProductType)}, {_device.OsName} {_device.OsVersion}";
+            OpenPath(Feedback.BugUrl(AppVersion, Updater.InstalledVersion(), Feedback.WindowsVersion(), device));
+        }
+
+        private void SuggestIdea_Click(object sender, RoutedEventArgs e) => OpenPath(Feedback.IdeaUrl);
 
         // =====================================================================
         // Helpers
@@ -2189,11 +2249,15 @@ namespace IpaToolGui
 
         private static SolidColorBrush Brush(string hex) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
 
+        /// <summary>Tests look at what would be opened and copied, and leave the browser and the clipboard of the user alone.</summary>
+        internal static Action<string> Launch { get; set; } = target => Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+        internal static Action<string> SetClipboard { get; set; } = Clipboard.SetText;
+
         private void OpenPath(string target)
         {
             try
             {
-                Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+                Launch(target);
             }
             catch (Exception ex)
             {

@@ -8,7 +8,8 @@
 - 第一个 Apple ID 的 **登录会话** 由 ipatool 加密保存在 `%USERPROFILE%\.ipatool` 中。其他每个 Apple ID 在 `%LOCALAPPDATA%\IpaToolGui\accounts` 中都有自己的文件夹。ipatool 还会在加密的会话中保存密码，以便在会话过期时续期。退出登录会将其删除。
 - 用于加密会话的 **keychain passphrase（密码短语）** 是随机生成的，每个 Apple ID 各不相同。它们以 **Windows DPAPI** 保护的形式保存在 `%LOCALAPPDATA%\IpaToolGui` 中（第一个 Apple ID 在 `settings.json`，其他的在各自文件夹的 `key` 文件），只有当前 Windows 账户能够解密。**复制密码短语** 只会给出第一个。
 - 已保存的 Apple ID 的邮箱、姓名和商店国家/地区保存在 `%LOCALAPPDATA%\IpaToolGui\accounts.json` 中，未加密。
-- 应用中的 **日志** 会隐藏密码、双重认证验证码、密码短语和 iPhone 标识符（UDID）。分享前请自行检查，因为日志中仍包含 Apple ID 邮箱和 App 名称。
+- 应用中的 **日志** 会隐藏密码、双重认证验证码、密码短语和 iPhone 标识符（UDID）。**复制** 和 **报告问题** 还会去除你的 Apple ID、姓名和 Windows 用户名。分享前请自行检查，因为日志中仍包含 App 名称。
+- **报告问题** 和 **提出建议** 会在浏览器中打开 GitHub 表单。链接只包含应用、ipatool 和 Windows 的版本，以及已连接设备的型号和 iOS 版本；日志放在剪贴板中。应用本身不发送任何内容。
 - **已购项目** 列表保存在 `%LOCALAPPDATA%\IpaToolGui\purchases` 中，以便快速打开。退出登录或重置会话时会将其删除。
 - **未完成的下载** 保存在 `%LOCALAPPDATA%\IpaToolGui\queue.json` 中，以便下次启动时询问是否继续：包括哪些 App、每个下载所用 Apple ID 的邮箱，以及要安装到的设备 ID。下载完成或被放弃后会从文件中移除。
 - **DPAPI** 能挡住其他 Windows 账户，但挡不住在你的账户下运行的程序。`ipatool-gui` 命令（**添加到开始菜单和 PATH**）有意让这一点变得方便：终端或 AI 代理无需密码短语，就能用你的任一 Apple ID 下载，并安装到已连接的设备上。它不能登录或退出登录。只运行你信任的程序和代理。

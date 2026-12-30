@@ -179,7 +179,7 @@ Vào **Cài đặt → Giao diện**:
 - **ipatool:** mỗi lần mở app sẽ tự kiểm tra và cập nhật bản mới nhất. Kiểm tra thủ công bằng nút ⟳ ở góc dưới bên trái, hoặc **Cài đặt → Kiểm tra & cập nhật**.
 - **IPA Tool GUI:** khi có bản mới trên GitHub Releases, app hiện thông báo kèm nút **Tải bản mới** trong **Cài đặt → Giới thiệu**. Tải file exe mới rồi thay file cũ; cài đặt và phiên đăng nhập được giữ nguyên.
 
-Tắt tự kiểm tra: bỏ chọn **Cài đặt → Tự kiểm tra và cập nhật ipatool mỗi khi mở app**.
+Tắt tự kiểm tra: tắt **Cài đặt → Tự cập nhật khi mở app**.
 
 ## 11. Dùng chung với ipatool dòng lệnh
 
@@ -199,7 +199,7 @@ Tắt tự kiểm tra: bỏ chọn **Cài đặt → Tự kiểm tra và cập n
 
 - **Cho AI agent dùng:** bật tùy chọn trên, đăng nhập một lần trong app (agent sẽ không phải xử lý 2FA), khởi động lại agent rồi bảo nó dùng `ipatool-gui` (`ipatool-gui help` giải thích các lệnh). Agent không cần passphrase, nhưng vẫn tải được bằng các Apple ID của bạn và cài được lên máy của bạn, nên chỉ cho agent bạn tin tưởng dùng.
 
-- **`ipatool` thuần:** trên Windows, ipatool mã hóa phiên đăng nhập bằng một *keychain passphrase*. App tự tạo passphrase ngẫu nhiên và cất bằng Windows DPAPI. `ipatool` thuần luôn dùng Apple ID đầu tiên, dù app đang chọn tài khoản nào: chỉ phiên đó nằm trong `%USERPROFILE%\.ipatool`. **Cài đặt → Sao chép passphrase**, rồi chạy:
+- **`ipatool` thuần:** trên Windows, ipatool mã hóa phiên đăng nhập bằng một *keychain passphrase*. App tự tạo passphrase ngẫu nhiên và cất bằng Windows DPAPI. `ipatool` thuần luôn dùng Apple ID đầu tiên, dù app đang chọn tài khoản nào: chỉ phiên đó nằm trong `%USERPROFILE%\.ipatool`. **Cài đặt → Phiên đăng nhập & bảo mật → ⋯ → Sao chép passphrase**, rồi chạy:
 
   ```powershell
   ipatool search "wikipedia" --keychain-passphrase "<passphrase>"
@@ -207,11 +207,11 @@ Tắt tự kiểm tra: bỏ chọn **Cài đặt → Tự kiểm tra và cập n
 
   Khi không bật tùy chọn PATH: `& "$env:LOCALAPPDATA\IpaToolGui\bin\ipatool.exe" ...`. Passphrase mở được phiên đăng nhập Apple ID của bạn, nên chỉ đưa cho agent bạn tin tưởng. Khi update ipatool, app thay file exe ngay trong thư mục đó nên PATH vẫn dùng được.
 
-- **Đã đăng nhập CLI từ trước bằng passphrase của riêng bạn:** **Cài đặt → Dùng passphrase khác...**, nhập passphrase đó rồi bấm **Lưu & kiểm tra**.
+- **Đã đăng nhập CLI từ trước bằng passphrase của riêng bạn:** **Cài đặt → Phiên đăng nhập & bảo mật → ⋯ → Dùng passphrase khác...**, nhập passphrase đó rồi bấm **Lưu & kiểm tra**.
 
 ## 12. Gỡ cài đặt
 
-1. Nếu đã bật **Thêm vào Start Menu và PATH**, bỏ tích trong **Cài đặt → ipatool** trước. (Hoặc làm sau: xoá `IPA Tool GUI` khỏi Start Menu, và tìm *Edit environment variables for your account* trong Windows → **Path** → xoá dòng `...\IpaToolGui\bin`.)
+1. Nếu đã bật **Thêm vào Start Menu và PATH**, tắt trong **Cài đặt → ipatool** trước. (Hoặc làm sau: xoá `IPA Tool GUI` khỏi Start Menu, và tìm *Edit environment variables for your account* trong Windows → **Path** → xoá dòng `...\IpaToolGui\bin`.)
 2. Xóa file `IpaToolGui.exe`.
 3. Xóa thư mục `%LOCALAPPDATA%\IpaToolGui` (chứa ipatool, bộ công cụ iPhone, cài đặt, các danh sách đã lưu và phiên của các Apple ID thêm sau) và `%PROGRAMDATA%\IpaToolGui` nếu có.
 4. *(Tùy chọn)* Đăng xuất trong app trước, hoặc xóa `%USERPROFILE%\.ipatool` để xóa phiên đăng nhập.
@@ -248,4 +248,4 @@ Tắt tự kiểm tra: bỏ chọn **Cài đặt → Tự kiểm tra và cập n
 | "Phiên bản app này cần hệ điều hành mới hơn" | IPA yêu cầu iOS mới hơn | **Phiên bản cũ** → chọn bản trước đó |
 | "App Store trên iPhone đang cài hoặc cập nhật app này" | iPhone đang tự cập nhật chính app đó | Chờ xong, hoặc huỷ trên iPhone, rồi cài lại |
 
-Vẫn chưa được? Mở tab **Nhật ký → Sao chép** rồi tạo [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose) và dán nhật ký vào. Nhật ký đã ẩn mật khẩu, mã 2FA và mã định danh iPhone, nhưng hãy xóa email nếu không muốn công khai.
+Vẫn chưa được? Bấm **Báo lỗi** trong tab **Nhật ký** (hoặc trong **Cài đặt → Góp ý & báo lỗi**): biểu mẫu trên GitHub mở ra với các phiên bản đã điền sẵn, còn nhật ký đã được sao chép, bạn chỉ cần bấm Ctrl+V vào ô **Nhật ký / Log**. Bạn cần tài khoản GitHub miễn phí; cũng có thể tự tạo [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose). Mật khẩu, mã 2FA, Apple ID, tên của bạn và mã định danh iPhone đã được ẩn, nhưng tên app vẫn còn, nên hãy đọc lại trước khi gửi vì issue là công khai.

@@ -6,7 +6,7 @@
 
 ## 报告问题或建议功能
 
-- **问题和想法：** 创建一个 [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose)。报告问题时，请附上应用中的 **日志**。日志包含你的 Apple ID 邮箱和 App 名称，请先检查一遍，切勿发布密码或双重认证验证码。
+- **问题和想法：** 使用应用中的 **设置 → 反馈**，或创建一个 [issue](https://github.com/DuyTaDinh/ipatool-gui/issues/new/choose)。报告问题时，请用 **报告问题** 或 **复制** 附上 **日志**。其中已去除你的 Apple ID 和姓名，但保留 App 名称，请先检查一遍，切勿发布密码或双重认证验证码。
 - **ipatool 本身的问题**（命令行也出现同样的错误）：请到 [majd/ipatool](https://github.com/majd/ipatool/issues) 报告。
 - **安全漏洞：** 请按照 [SECURITY.zh-Hans.md](SECURITY.zh-Hans.md#报告安全漏洞) 中的说明私下报告。
 
@@ -32,8 +32,7 @@ $env:IPATOOLGUI_DATA = "$env:TEMP\ipatoolgui-dev"; ./dist/IpaToolGui.exe
 改进翻译时，直接编辑 `src/IpaToolGui/Languages` 中对应的文件。添加新语言的步骤：
 
 1. 将 `en.json` 复制为 `<代码>.json` 并翻译其中的值。保留所有键以及 `{0}`、`{1}` 占位符，测试会检查这两项。
-2. 在 `Services/Loc.cs` 中，将该语言添加到 `Loc.Languages`，并添加到 `Resolve`，这样使用该语言的 Windows 会自动选中它。
-3. 在 `MainWindow.xaml` 的设置页面中，在其他语言旁边添加一个按钮。
+2. 在 `Services/Loc.cs` 中，将该语言添加到 `Loc.Languages`，并添加到 `Resolve`，这样使用该语言的 Windows 会自动选中它。设置页面中的列表会自动更新。
 
 应用中的新文本需要在每个语言文件中都有对应的键。如果你不会某种语言，请使用英文文本，并在 pull request 中说明。
 

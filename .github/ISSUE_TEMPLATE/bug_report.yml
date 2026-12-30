@@ -43,5 +43,5 @@ body:
     id: log
     attributes:
       label: Nhật ký / Log
-      description: Mở tab **Nhật ký** → **Sao chép**, rồi dán vào đây. Có thể xóa email Apple ID trước khi gửi.
+      description: "Bấm Ctrl+V nếu bạn vừa bấm **Báo lỗi** trong app; nếu không, mở **Nhật ký** → **Sao chép**. Hãy xem lại trước khi gửi. / Press Ctrl+V if you came from **Report a bug** in the app; otherwise use **Log** → **Copy**. Review it before you submit."
       render: text

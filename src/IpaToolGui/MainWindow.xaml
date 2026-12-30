@@ -991,7 +991,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel>
+                    <StackPanel Margin="0,0,16,0">
                         <TextBlock Text="{l:Tr log_title}" Style="{StaticResource PageTitle}" />
                         <TextBlock Style="{StaticResource PageSubtitle}" Text="{l:Tr log_subtitle}" />
                     </StackPanel>
@@ -1001,6 +1001,12 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Style="{StaticResource Icon}" Text="&#xE8C8;" Margin="0,1,8,0" />
                                 <TextBlock Text="{l:Tr log_copy}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="LogReportButton" AutomationProperties.Name="{l:Tr feedback_bug}" ToolTip="{l:Tr feedback_bug_hint}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="ReportBug_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xEBE8;" Foreground="{DynamicResource DangerBrush}" Margin="0,1,8,0" />
+                                <TextBlock Text="{l:Tr feedback_bug}" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -1017,145 +1023,89 @@
             <ScrollViewer x:Name="PageSettings" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
                 <StackPanel Margin="32,26,32,30" MaxWidth="820" HorizontalAlignment="Left">
                     <TextBlock Text="{l:Tr settings_title}" Style="{StaticResource PageTitle}" />
-                    <TextBlock Style="{StaticResource PageSubtitle}" Text="{l:Tr settings_subtitle}" />
 
-                    <Border Style="{StaticResource Card}" Margin="0,20,0,0">
+                    <TextBlock Text="{l:Tr appearance_title}" Style="{StaticResource SectionLabel}" Margin="4,18,0,8" />
+                    <Border Style="{StaticResource RowsCard}">
                         <StackPanel>
-                            <TextBlock Text="{l:Tr appearance_title}" Style="{StaticResource CardTitle}" />
-                            <TextBlock Text="{l:Tr appearance_language}" Style="{StaticResource FieldLabel}" Margin="0,12,0,8" />
-                            <WrapPanel x:Name="LanguagePanel">
-                                <RadioButton GroupName="Language" Style="{StaticResource Pill}" Content="{l:Tr appearance_auto}" Tag="auto" Checked="Language_Checked" />
-                                <RadioButton GroupName="Language" Style="{StaticResource Pill}" Content="Tiếng Việt" Tag="vi" Checked="Language_Checked" />
-                                <RadioButton GroupName="Language" Style="{StaticResource Pill}" Content="English" Tag="en" Checked="Language_Checked" />
-                                <RadioButton GroupName="Language" Style="{StaticResource Pill}" Content="简体中文" Tag="zh-Hans" Checked="Language_Checked" />
-                                <RadioButton GroupName="Language" Style="{StaticResource Pill}" Content="한국어" Tag="ko" Checked="Language_Checked" />
-                                <RadioButton GroupName="Language" Style="{StaticResource Pill}" Content="Türkçe" Tag="tr" Checked="Language_Checked" />
-                                <RadioButton GroupName="Language" Style="{StaticResource Pill}" Content="Русский" Tag="ru" Checked="Language_Checked" />
-                            </WrapPanel>
-                            <TextBlock Text="{l:Tr appearance_theme}" Style="{StaticResource FieldLabel}" Margin="0,10,0,8" />
-                            <WrapPanel x:Name="ThemePanel">
-                                <RadioButton GroupName="Theme" AutomationProperties.Name="{l:Tr theme_dark}" Style="{StaticResource Pill}" Tag="dark" Checked="Theme_Checked">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE708;" Margin="0,1,7,0" FontSize="12" />
-                                        <TextBlock Text="{l:Tr theme_dark}" />
-                                    </StackPanel>
-                                </RadioButton>
-                                <RadioButton GroupName="Theme" AutomationProperties.Name="{l:Tr theme_light}" Style="{StaticResource Pill}" Tag="light" Checked="Theme_Checked">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE706;" Margin="0,1,7,0" FontSize="12" />
-                                        <TextBlock Text="{l:Tr theme_light}" />
-                                    </StackPanel>
-                                </RadioButton>
-                                <RadioButton GroupName="Theme" AutomationProperties.Name="{l:Tr theme_system}" Style="{StaticResource Pill}" Tag="system" Checked="Theme_Checked">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;" Margin="0,1,7,0" FontSize="12" />
-                                        <TextBlock Text="{l:Tr theme_system}" />
-                                    </StackPanel>
-                                </RadioButton>
-                            </WrapPanel>
-                        </StackPanel>
-                    </Border>
-
-                    <Border Style="{StaticResource Card}" Margin="0,14,0,0">
-                        <StackPanel>
-                            <TextBlock Text="{l:Tr folder_title}" Style="{StaticResource CardTitle}" />
-                            <TextBlock Style="{StaticResource Hint}" Text="{l:Tr folder_hint}" />
-                            <Grid Margin="0,12,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox AutomationProperties.Name="{l:Tr folder_title}" x:Name="FolderBox" Style="{StaticResource InputBox}" IsReadOnly="True" FontSize="13" />
-                                <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{l:Tr folder_choose}" Margin="8,0,0,0"
-                                        Click="BrowseFolder_Click" />
-                                <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="{l:Tr folder_open}" Margin="8,0,0,0"
-                                        Click="OpenDownloadFolder_Click" />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <Border Style="{StaticResource Card}" Margin="0,14,0,0">
-                        <StackPanel>
-                            <TextBlock Text="{l:Tr dl_title}" Style="{StaticResource CardTitle}" />
-                            <CheckBox AutomationProperties.Name="{l:Tr autolicense_title}" x:Name="AutoPurchaseCheck" Style="{StaticResource Check}" Margin="0,10,0,0"
-                                      Checked="SettingsCheck_Changed" Unchecked="SettingsCheck_Changed">
-                                <StackPanel>
-                                    <TextBlock Text="{l:Tr autolicense_title}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="{l:Tr autolicense_hint}" />
+                            <c:SettingRow Glyph="&#xE774;" Title="{l:Tr appearance_language}" BorderThickness="0">
+                                <ComboBox x:Name="LanguageBox" AutomationProperties.Name="{l:Tr appearance_language}" Style="{StaticResource SelectBox}" Width="230" Height="36"
+                                          SelectionChanged="LanguageBox_SelectionChanged" />
+                            </c:SettingRow>
+                            <c:SettingRow Glyph="&#xE790;" Title="{l:Tr appearance_theme}">
+                                <StackPanel x:Name="ThemePanel" Orientation="Horizontal">
+                                    <RadioButton GroupName="Theme" AutomationProperties.Name="{l:Tr theme_dark}" Style="{StaticResource Pill}" Tag="dark" Checked="Theme_Checked" Margin="0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE708;" Margin="0,1,7,0" FontSize="12" />
+                                            <TextBlock Text="{l:Tr theme_dark}" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton GroupName="Theme" AutomationProperties.Name="{l:Tr theme_light}" Style="{StaticResource Pill}" Tag="light" Checked="Theme_Checked" Margin="6,0,0,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE706;" Margin="0,1,7,0" FontSize="12" />
+                                            <TextBlock Text="{l:Tr theme_light}" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton GroupName="Theme" AutomationProperties.Name="{l:Tr theme_system}" Style="{StaticResource Pill}" Tag="system" Checked="Theme_Checked" Margin="6,0,0,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;" Margin="0,1,7,0" FontSize="12" />
+                                            <TextBlock Text="{l:Tr theme_system}" />
+                                        </StackPanel>
+                                    </RadioButton>
                                 </StackPanel>
-                            </CheckBox>
-                            <Grid Margin="0,16,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                    <TextBlock Text="{l:Tr country_title}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="{l:Tr country_hint}" />
-                                </StackPanel>
-                                <ComboBox AutomationProperties.Name="{l:Tr country_title}" x:Name="CountryBox" Grid.Column="1" Style="{StaticResource SelectBox}" Width="230" Height="38"
-                                          VerticalAlignment="Center" ItemTemplate="{StaticResource StoreItemTemplate}"
-                                          SelectionChanged="CountryBox_SelectionChanged" />
-                            </Grid>
+                            </c:SettingRow>
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                    <TextBlock Text="{l:Tr dl_title}" Style="{StaticResource SectionLabel}" />
+                    <Border Style="{StaticResource RowsCard}">
                         <StackPanel>
-                            <TextBlock Text="ipatool" Style="{StaticResource CardTitle}" />
-                            <TextBlock Style="{StaticResource Hint}" Text="{l:Tr ipatool_hint}" />
-                            <Grid Margin="0,14,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <TextBlock Text="{l:Tr ipatool_installed}" Foreground="{DynamicResource SubtleTextBrush}" Margin="0,0,24,6" />
-                                <TextBlock x:Name="InstalledVerText" Grid.Column="1" Text="—" FontWeight="SemiBold" />
-                                <TextBlock Grid.Row="1" Text="{l:Tr ipatool_latest}" Foreground="{DynamicResource SubtleTextBrush}" Margin="0,0,24,0" />
-                                <TextBlock x:Name="LatestVerText" Grid.Row="1" Grid.Column="1" FontWeight="SemiBold" />
-                            </Grid>
-                            <ProgressBar x:Name="UpdateProgress" Style="{StaticResource ThinProgress}" Margin="0,14,0,0" Visibility="Collapsed" />
-                            <WrapPanel Margin="0,14,0,0">
-                                <Button AutomationProperties.Name="{l:Tr ipatool_check}" x:Name="UpdateNowButton" Style="{StaticResource PrimaryButton}" Click="CheckUpdate_Click" Margin="0,0,8,8">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;" Margin="0,1,8,0" />
-                                        <TextBlock Text="{l:Tr ipatool_check}" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr ipatool_open_folder}" Click="OpenToolFolder_Click" Margin="0,0,8,8" />
-                                <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr ipatool_pick}" Click="SetupPickExe_Click" Margin="0,0,8,8" />
-                                <Button Style="{StaticResource GhostButton}" Content="{l:Tr ipatool_notes}" Click="OpenReleases_Click" Margin="0,0,0,8" />
-                            </WrapPanel>
-                            <CheckBox AutomationProperties.Name="{l:Tr ipatool_autoupdate}" x:Name="AutoUpdateCheck" Style="{StaticResource Check}" Margin="0,8,0,0"
-                                      Checked="SettingsCheck_Changed" Unchecked="SettingsCheck_Changed">
-                                <TextBlock Text="{l:Tr ipatool_autoupdate}" TextWrapping="Wrap" />
-                            </CheckBox>
-                            <CheckBox AutomationProperties.Name="{l:Tr ipatool_path}" x:Name="AddToPathCheck" Style="{StaticResource Check}" Margin="0,8,0,0"
-                                      Checked="AddToPath_Changed" Unchecked="AddToPath_Changed">
-                                <StackPanel>
-                                    <TextBlock Text="{l:Tr ipatool_path}" TextWrapping="Wrap" />
-                                    <TextBlock Style="{StaticResource Hint}" Text="{l:Tr ipatool_path_hint}" Margin="0,2,0,0" />
+                            <c:SettingRow x:Name="FolderRow" Glyph="&#xE8B7;" Title="{l:Tr folder_title}" Info="{l:Tr folder_hint}" BorderThickness="0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr folder_choose}" Click="BrowseFolder_Click" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr folder_open}" Margin="8,0,0,0" Click="OpenDownloadFolder_Click" />
                                 </StackPanel>
-                            </CheckBox>
+                            </c:SettingRow>
+                            <c:SettingRow Glyph="&#xE8EC;" Title="{l:Tr autolicense_title}" Hint="{l:Tr autolicense_short}" Info="{l:Tr autolicense_hint}">
+                                <CheckBox AutomationProperties.Name="{l:Tr autolicense_title}" x:Name="AutoPurchaseCheck" Style="{StaticResource Switch}"
+                                          Checked="SettingsCheck_Changed" Unchecked="SettingsCheck_Changed" />
+                            </c:SettingRow>
+                            <c:SettingRow Glyph="&#xE909;" Title="{l:Tr country_title}" Info="{l:Tr country_hint}">
+                                <ComboBox AutomationProperties.Name="{l:Tr country_title}" x:Name="CountryBox" Style="{StaticResource SelectBox}" Width="230" Height="36"
+                                          ItemTemplate="{StaticResource StoreItemTemplate}" SelectionChanged="CountryBox_SelectionChanged" />
+                            </c:SettingRow>
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                    <TextBlock Text="ipatool" Style="{StaticResource SectionLabel}" />
+                    <Border Style="{StaticResource RowsCard}">
                         <StackPanel>
-                            <TextBlock Text="{l:Tr session_title}" Style="{StaticResource CardTitle}" />
-                            <TextBlock Style="{StaticResource Hint}" Text="{l:Tr session_hint}" />
-                            <WrapPanel Margin="0,14,0,0">
-                                <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr session_copy}" Click="CopyPassphrase_Click" Margin="0,0,8,8"
-                                        ToolTip="{l:Tr session_copy_tooltip}" />
-                                <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr session_other}" Click="ShowPassphraseEdit_Click" Margin="0,0,8,8" />
-                                <Button Style="{StaticResource DangerButton}" Content="{l:Tr session_reset}" Click="ResetSession_Click" Margin="0,0,8,8" />
-                            </WrapPanel>
-                            <StackPanel x:Name="PassphraseEditPanel" Visibility="Collapsed" Margin="0,6,0,0">
+                            <c:SettingRow x:Name="ToolRow" Glyph="&#xE756;" Title="{l:Tr ipatool_version}" Info="{l:Tr ipatool_hint}" BorderThickness="0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button AutomationProperties.Name="{l:Tr ipatool_check}" x:Name="UpdateNowButton" Style="{StaticResource SecondaryButton}" Click="CheckUpdate_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;" Margin="0,1,8,0" />
+                                            <TextBlock Text="{l:Tr ipatool_check}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="ToolMore" Style="{StaticResource IconButton}" Content="&#xE712;" ToolTip="{l:Tr card_more}" Click="ToolMenu_Click" Margin="6,0,0,0" />
+                                </StackPanel>
+                            </c:SettingRow>
+                            <ProgressBar x:Name="UpdateProgress" Style="{StaticResource ThinProgress}" Margin="0,0,0,12" Visibility="Collapsed" />
+                            <c:SettingRow Glyph="&#xE895;" Title="{l:Tr ipatool_autoupdate}">
+                                <CheckBox AutomationProperties.Name="{l:Tr ipatool_autoupdate}" x:Name="AutoUpdateCheck" Style="{StaticResource Switch}"
+                                          Checked="SettingsCheck_Changed" Unchecked="SettingsCheck_Changed" />
+                            </c:SettingRow>
+                            <c:SettingRow Glyph="&#xE718;" Title="{l:Tr ipatool_path}" Info="{l:Tr ipatool_path_hint}">
+                                <CheckBox AutomationProperties.Name="{l:Tr ipatool_path}" x:Name="AddToPathCheck" Style="{StaticResource Switch}"
+                                          Checked="AddToPath_Changed" Unchecked="AddToPath_Changed" />
+                            </c:SettingRow>
+                            <c:SettingRow Glyph="&#xE72E;" Title="{l:Tr session_title}" Info="{l:Tr session_hint}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Style="{StaticResource DangerButton}" Content="{l:Tr session_reset}" Click="ResetSession_Click" />
+                                    <Button x:Name="SessionMore" Style="{StaticResource IconButton}" Content="&#xE712;" ToolTip="{l:Tr card_more}" Click="SessionMenu_Click" Margin="6,0,0,0" />
+                                </StackPanel>
+                            </c:SettingRow>
+                            <StackPanel x:Name="PassphraseEditPanel" Visibility="Collapsed" Margin="34,0,0,14">
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="{l:Tr session_pass_label}" />
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -1170,13 +1120,45 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                    <TextBlock Text="{l:Tr feedback_title}" Style="{StaticResource SectionLabel}" />
+                    <UniformGrid Columns="2">
+                        <Button x:Name="ReportBugButton" AutomationProperties.Name="{l:Tr feedback_bug}" ToolTip="{l:Tr feedback_bug_hint}" Style="{StaticResource ActionTile}" Margin="0,0,6,0" Click="ReportBug_Click">
+                            <DockPanel>
+                                <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource DangerSoftBrush}" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xEBE8;" FontSize="17" Foreground="{DynamicResource DangerBrush}" HorizontalAlignment="Center" />
+                                </Border>
+                                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Icon}" Text="&#xE8A7;" FontSize="12" Foreground="{DynamicResource SubtleTextBrush}" Margin="10,0,0,0" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{l:Tr feedback_bug}" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{l:Tr feedback_bug_short}" Style="{StaticResource Hint}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+                        <Button x:Name="SuggestIdeaButton" AutomationProperties.Name="{l:Tr feedback_idea}" Style="{StaticResource ActionTile}" Margin="6,0,0,0" Click="SuggestIdea_Click">
+                            <DockPanel>
+                                <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource WarningSoftBrush}" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xEA80;" FontSize="17" Foreground="{DynamicResource WarningBrush}" HorizontalAlignment="Center" />
+                                </Border>
+                                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Icon}" Text="&#xE8A7;" FontSize="12" Foreground="{DynamicResource SubtleTextBrush}" Margin="10,0,0,0" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{l:Tr feedback_idea}" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{l:Tr feedback_idea_short}" Style="{StaticResource Hint}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+                    </UniformGrid>
+                    <TextBlock Style="{StaticResource Hint}" Text="{l:Tr feedback_hint}" Margin="4,8,0,0" />
+
+                    <TextBlock Text="{l:Tr about_title}" Style="{StaticResource SectionLabel}" />
+                    <Border Style="{StaticResource RowsCard}">
                         <StackPanel>
-                            <TextBlock Text="{l:Tr about_title}" Style="{StaticResource CardTitle}" />
-                            <TextBlock x:Name="AboutText" Style="{StaticResource Hint}" />
-                            <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" Text="{l:Tr about_use}" />
-                            <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" Text="{l:Tr about_disclaimer}" />
-                            <Border x:Name="GuiUpdateBanner" Style="{StaticResource InfoBanner}" Margin="0,14,0,0" Visibility="Collapsed">
+                            <c:SettingRow x:Name="AboutRow" Glyph="&#xE946;" Hint="{l:Tr about_credit}" BorderThickness="0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr about_check}" Click="CheckGuiUpdate_Click" />
+                                    <Button x:Name="AboutMore" Style="{StaticResource IconButton}" Content="&#xE712;" ToolTip="{l:Tr card_more}" Click="AboutMenu_Click" Margin="6,0,0,0" />
+                                </StackPanel>
+                            </c:SettingRow>
+                            <Border x:Name="GuiUpdateBanner" Style="{StaticResource InfoBanner}" Margin="0,2,0,14" Visibility="Collapsed">
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{l:Tr about_download_update}" VerticalAlignment="Center" MinHeight="30"
                                             Margin="12,0,0,0" Click="GuiUpdate_Click" />
@@ -1184,13 +1166,9 @@
                                     <TextBlock x:Name="GuiUpdateText" VerticalAlignment="Center" TextWrapping="Wrap" />
                                 </DockPanel>
                             </Border>
-                            <WrapPanel Margin="0,12,0,0">
-                                <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr about_project}" Click="OpenProject_Click" Margin="0,0,8,8" />
-                                <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr about_check}" Click="CheckGuiUpdate_Click" Margin="0,0,8,8" />
-                                <Button Style="{StaticResource GhostButton}" Content="{l:Tr about_ipatool_repo}" Click="OpenIpaToolRepo_Click" Margin="0,0,0,8" />
-                            </WrapPanel>
                         </StackPanel>
                     </Border>
+                    <TextBlock Style="{StaticResource Hint}" FontSize="11.5" Margin="4,10,0,0"><Run Text="{l:Tr about_use}" /> <Run Text="{l:Tr about_disclaimer}" /></TextBlock>
                 </StackPanel>
             </ScrollViewer>
         </Grid>

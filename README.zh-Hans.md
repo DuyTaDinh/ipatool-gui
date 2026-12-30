@@ -58,7 +58,7 @@
 | 🌐 **6 种语言** | 自动跟随 Windows 语言；可随时切换，无需重启。 |
 | 🌗 **深色 / 浅色 / 跟随系统** | 默认跟随 Windows，包括窗口标题栏。 |
 | 🔄 **自动更新** | ipatool 会自动更新；IPA Tool GUI 有新版本时会通知你。 |
-| 🧾 **日志** | 记录运行过的 ipatool 命令及其输出、安装过程和 iPhone 工具的错误，并隐藏密码、验证码、密码短语和 iPhone 标识符，方便提交问题报告。 |
+| 🧾 **日志** | 记录运行过的 ipatool 命令及其输出、安装过程和 iPhone 工具的错误，并隐藏密码、验证码、密码短语和 iPhone 标识符。**报告问题** 会打开已填好版本信息的 GitHub 表单并复制日志，其中已隐藏你的 Apple ID 和姓名。 |
 
 ## 截图
 
@@ -117,13 +117,13 @@
 <details>
 <summary><b>下载时提示 <code>license is required</code></b></summary>
 
-该 Apple ID 尚未拥有此 App。对于免费 App，请开启 **设置 → 自动为尚未拥有的免费 App 获取许可**。付费 App 需要先用该 Apple ID 在 iPhone/Mac 上购买。本应用绝不会进行任何付款。
+该 Apple ID 尚未拥有此 App。对于免费 App，请开启 **设置 → 自动为免费 App 获取许可**。付费 App 需要先用该 Apple ID 在 iPhone/Mac 上购买。本应用绝不会进行任何付款。
 </details>
 
 <details>
 <summary><b>以前用 ipatool 命令行登录过，但显示“未登录”</b></summary>
 
-旧会话是用另一个密码短语加密的。可以重新登录（旧会话会被替换），或在 **设置 → 使用其他密码短语...** 中输入旧的密码短语。
+旧会话是用另一个密码短语加密的。可以重新登录（旧会话会被替换），或在 **设置 → 会话与安全 → ⋯ → 使用其他密码短语...** 中输入旧的密码短语。
 </details>
 
 <details>
@@ -187,7 +187,7 @@ src/IpaToolGui/
 ├─ Cli/CliMain.cs         ipatool-gui 命令：accounts、run、devices、install
 ├─ Languages/*.json       界面字符串，每种语言一个文件
 ├─ Themes/                Colors.Dark/Light.xaml（配色）+ Theme.xaml（样式）
-├─ Controls/              加载动画、应用风格的确认对话框
+├─ Controls/              加载动画、应用风格的确认对话框、设置页面的各行
 ├─ Models/Models.cs       AppItem、DownloadJob、VersionItem
 └─ Services/
    ├─ IpaTool.cs          运行 ipatool（--format json）并解析输出
@@ -201,6 +201,7 @@ src/IpaToolGui/
    ├─ Lockdown.cs         配对记录以及与设备的加密会话
    ├─ AppStatus.cs        比较版本并决定每个 App 的主按钮
    ├─ PurchaseCache.cs    按 Apple ID 保存的已购项目列表
+   ├─ Feedback.cs         GitHub 表单链接；从日志中去除个人信息
    ├─ Loc.cs              本地化 + XAML 标记扩展 {l:Tr key}
    ├─ ThemeManager.cs     深色/浅色/跟随系统主题，深色标题栏
    ├─ FolderPicker.cs     新版 Windows 文件夹选择对话框
