@@ -155,6 +155,7 @@ namespace IpaToolGui
         {
             AppendLog(Loc.F("log_started", AppVersion, AppPaths.Root));
             Updater.CleanupOldFiles();
+            AfterGuiUpdate();
             DeviceTools.CleanupLeftovers();
             RefreshStartMenuShortcut();
             DeployCliCommand();
@@ -224,7 +225,7 @@ namespace IpaToolGui
         {
             DownloadFolderInfo.Text = Loc.F("downloads_saving_to", _settings.DownloadFolder);
             AboutRow.Title = "IPA Tool GUI " + AppVersion;
-            if (_guiRelease != null) GuiUpdateText.Text = Loc.F("about_update_available", _guiRelease.Version, AppVersion);
+            UpdateGuiUpdateText();
             if (_uiReady) UpdateAccountUi();
             UpdateToolVersionUi();
             SetToolStatusText();
@@ -475,7 +476,7 @@ namespace IpaToolGui
         }
 
         // =====================================================================
-        // GUI updates (this app's own GitHub releases; notify only)
+        // GUI updates (this app's own GitHub releases; installed when the user asks, see MainWindow.SelfUpdate.cs)
         // =====================================================================
 
         private async Task CheckGuiUpdateAsync(bool auto)
@@ -492,7 +493,7 @@ namespace IpaToolGui
                 if (Updater.IsNewer(rel.Version, AppVersion))
                 {
                     _guiRelease = rel;
-                    GuiUpdateText.Text = Loc.F("about_update_available", rel.Version, AppVersion);
+                    UpdateGuiUpdateText();
                     GuiUpdateBanner.Visibility = Visibility.Visible;
                     ShowToast(Loc.F("toast_gui_new", rel.Version), ToastKind.Info);
                 }
@@ -508,7 +509,6 @@ namespace IpaToolGui
         }
 
         private async void CheckGuiUpdate_Click(object sender, RoutedEventArgs e) => await CheckGuiUpdateAsync(auto: false);
-        private void GuiUpdate_Click(object sender, RoutedEventArgs e) => OpenPath(_guiRelease?.PageUrl ?? Updater.GuiRepoUrl + "/releases/latest");
 
         // =====================================================================
         // Navigation

@@ -11,12 +11,14 @@ namespace IpaToolGui.Controls
     {
         /// <param name="action">What the button does, e.g. "Sign out".</param>
         /// <param name="danger">Something gets lost: the button is red, and Enter means "Cancel".</param>
-        public ConfirmDialog(string question, string action, bool danger)
+        /// <param name="otherwise">What the other button says, when "Cancel" doesn't fit.</param>
+        public ConfirmDialog(string question, string action, bool danger, string otherwise = null)
         {
             InitializeComponent();
             Title = "IPA Tool GUI";
             Question.Text = question;
             Yes.Content = action;
+            if (otherwise != null) No.Content = otherwise;
             if (danger) Yes.Style = (Style)FindResource("DangerButton");
             Yes.IsDefault = !danger;
             SourceInitialized += (s, e) => ThemeManager.ApplyTitleBar(this);

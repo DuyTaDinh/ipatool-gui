@@ -50,6 +50,7 @@ namespace IpaToolGui.Services
                     Version = tag.TrimStart('v', 'V'),
                     AssetName = exe?.Str("name"),
                     AssetUrl = exe?.Str("browser_download_url"),
+                    ShaUrl = exe == null ? null : d.Objects("assets").FirstOrDefault(a => a.Str("name") == exe.Str("name") + ".sha256")?.Str("browser_download_url"),
                     Notes = d.Str("body"),
                     PageUrl = d.Str("html_url") ?? GuiRepoUrl + "/releases",
                 };
@@ -168,9 +169,7 @@ namespace IpaToolGui.Services
                     string expected = null;
                     try
                     {
-                        var text = await Http.GetStringAsync(rel.ShaUrl).ConfigureAwait(false);
-                        expected = text.Split(new[] { ' ', '\t', '\r', '\n', '*' }, StringSplitOptions.RemoveEmptyEntries)
-                                       .FirstOrDefault()?.ToLowerInvariant();
+                        expected = await ChecksumAsync(rel.ShaUrl).ConfigureAwait(false);
                     }
                     catch
                     {
@@ -192,6 +191,11 @@ namespace IpaToolGui.Services
                 try { Directory.Delete(tmp, true); } catch { /* ignore */ }
             }
         }
+
+        /// <summary>The hash in a "hash  file name" text.</summary>
+        internal static async Task<string> ChecksumAsync(string url) =>
+            (await Http.GetStringAsync(url).ConfigureAwait(false))
+                .Split(new[] { ' ', '\t', '\r', '\n', '*' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.ToLowerInvariant();
 
         /// <summary>Downloads a file; progress is 0-1, or -1 when the server doesn't say how big it is.</summary>
         internal static async Task DownloadAsync(string url, string path, IProgress<double> progress, CancellationToken ct, int stallSeconds = 60)
