@@ -700,7 +700,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <!-- Virtualized: an Apple ID can own thousands of apps -->
-                    <ItemsControl x:Name="PurchaseResults" ItemTemplate="{StaticResource OwnedRowTemplate}"
+                    <ItemsControl x:Name="PurchaseResults" ItemTemplate="{StaticResource OwnedRowTemplate}" ItemContainerStyle="{StaticResource VirtualRow}"
                                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel">
                         <ItemsControl.Template>
                             <ControlTemplate TargetType="ItemsControl">
@@ -988,7 +988,7 @@
                 </StackPanel>
                 <Grid Grid.Row="2" Margin="0,16,0,0">
                     <!-- Virtualized: the download folder can hold hundreds of files -->
-                    <ItemsControl x:Name="DownloadList" ItemTemplate="{StaticResource DownloadTemplate}"
+                    <ItemsControl x:Name="DownloadList" ItemTemplate="{StaticResource DownloadTemplate}" ItemContainerStyle="{StaticResource VirtualRow}"
                                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel">
                         <ItemsControl.Template>
                             <ControlTemplate TargetType="ItemsControl">

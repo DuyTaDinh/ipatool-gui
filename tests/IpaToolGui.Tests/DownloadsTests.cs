@@ -168,6 +168,36 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public void Rows_fit_when_the_window_gets_narrower()
+        {
+            // Rows that need more room than the narrow window has, and less than the wide one
+            for (int i = 0; i < 8; i++) Put($"com.example.{string.Join(".", Enumerable.Repeat("long", 11))}{i}_{99000002000 + i}_1.0.ipa", 10, i);
+            var bad = "";
+            var width = Get(() => UiHost.Window.Width);
+            try
+            {
+                foreach (var (page, list) in new[] { ("NavDownloads", "DownloadList"), ("NavPurchases", "PurchaseResults") })
+                {
+                    Do(() => UiHost.Window.Width = 1400);
+                    Open(page);
+                    Do(() => { MainWindowTests.Invoke("ScanDownloadFolder"); UiHost.Window.UpdateLayout(); });
+                    Do(() => { UiHost.Window.Width = UiHost.Window.MinWidth; UiHost.Window.UpdateLayout(); });
+                    bad += Get(() =>
+                    {
+                        var items = Named<ItemsControl>(list);
+                        var row = (FrameworkElement)items.ItemContainerGenerator.ContainerFromIndex(0);
+                        DependencyObject up = row;
+                        while (!(up is ScrollViewer)) up = System.Windows.Media.VisualTreeHelper.GetParent(up);
+                        var room = ((ScrollViewer)up).ViewportWidth;
+                        return row.ActualWidth <= room + 0.5 && row.ActualWidth > room - 2 ? "" : $"{list}: {row.ActualWidth} in {room}; ";
+                    });
+                }
+            }
+            finally { Do(() => UiHost.Window.Width = width); }
+            Assert.AreEqual("", bad);
+        }
+
+        [TestMethod]
         public void Only_the_rows_in_view_are_made()
         {
             for (int i = 0; i < 200; i++) Put($"com.example.many{i}_{99000001000 + i}_1.0.ipa", 1, i);

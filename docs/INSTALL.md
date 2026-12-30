@@ -89,6 +89,9 @@ Click your name in the bottom-left corner to open the list of Apple IDs.
 4. Click **Download IPA**. The app joins the queue in **Downloads**, with a progress bar. While an iPhone is connected the main button says **Install** or **Update** instead (section 8), and **Download IPA** moves to the **…** menu.
 5. When it's done, click the folder button (**Show in folder**) to find `bundleID_appID_version.ipa`. If you are in another window, Windows shows a notification.
 6. To get rid of a downloaded IPA, click the bin button (**Delete file**) on its row. The file goes to the Recycle Bin; on a drive that has none (a USB stick, a network folder) the app says that it will be gone for good.
+7. With many files, use the filter on top of **Downloads**, or **Largest** to see what takes the most room. To keep the folder small, turn on **Settings → Delete the IPA after installing**: files that were only downloaded to be installed are then deleted for good once the app is on the device.
+
+Without a network, or when Apple gets too many requests, a download waits 2 minutes and is tried again, up to 3 times. The ones behind it wait, too. **Retry failed** starts everything that failed again.
 
 The default folder is `%USERPROFILE%\Downloads\IPA`; change it in **Settings → IPA download folder**. A download only starts when the drive has room for it.
 
