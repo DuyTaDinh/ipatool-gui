@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **Update & restart** in **Settings → About** installs a new version of the app: it downloads the exe, checks its SHA-256, replaces the old one in the same place and opens it. Before, the button only opened the GitHub page.
+- A newer `IpaToolGui.exe` that you download and open yourself offers to replace the older one you used until now, also while that one is open. Before, the older window only came to the front.
+
 ## [1.3.0] - 2026-12-28
 
 ### Added

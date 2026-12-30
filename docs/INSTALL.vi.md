@@ -177,7 +177,9 @@ Vào **Cài đặt → Giao diện**:
 ## 10. Cập nhật
 
 - **ipatool:** mỗi lần mở app sẽ tự kiểm tra và cập nhật bản mới nhất. Kiểm tra thủ công bằng nút ⟳ ở góc dưới bên trái, hoặc **Cài đặt → Kiểm tra & cập nhật**.
-- **IPA Tool GUI:** khi có bản mới trên GitHub Releases, app hiện thông báo kèm nút **Tải bản mới** trong **Cài đặt → Giới thiệu**. Tải file exe mới rồi thay file cũ; cài đặt và phiên đăng nhập được giữ nguyên.
+- **IPA Tool GUI:** khi có bản mới trên GitHub Releases, app hiện thông báo và có nút **Cập nhật & mở lại** trong **Cài đặt → Giới thiệu**. App tự tải exe mới, kiểm tra SHA-256, thay vào chỗ file cũ rồi mở lại. Cài đặt và phiên đăng nhập được giữ nguyên. Nếu đang tải hoặc cài app, bạn cần đợi xong đã.
+  - Bạn cũng có thể tự tải `IpaToolGui.exe` mới rồi mở nó. Nếu tìm thấy bản cũ bạn vẫn dùng, nó sẽ hỏi để thay bản đó; bản cũ đang mở thì được đóng trước.
+  - Bản 1.3.0 trở về trước chưa có nút này: hãy cập nhật theo cách thứ hai. Nếu exe mới không tìm thấy bản cũ, hãy đóng app rồi tự thay file.
 
 Tắt tự kiểm tra: bỏ chọn **Cài đặt → Tự kiểm tra và cập nhật ipatool mỗi khi mở app**.
 

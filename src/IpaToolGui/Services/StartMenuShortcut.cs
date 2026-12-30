@@ -53,7 +53,8 @@ namespace IpaToolGui.Services
             return true;
         }
 
-        private static string Target()
+        /// <summary>The exe it starts. Only call this when it <see cref="Exists"/>.</summary>
+        public static string Target()
         {
             var shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
             object link = null;

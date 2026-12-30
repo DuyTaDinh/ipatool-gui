@@ -177,7 +177,9 @@ Open **Settings → Appearance**:
 ## 10. Updates
 
 - **ipatool:** checked and updated every time the app opens. To check manually, use the ⟳ button in the bottom-left corner or **Settings → Check & update**.
-- **IPA Tool GUI:** when a new release is published on GitHub, the app shows a notice with a **Download update** button in **Settings → About**. Download the new exe and replace the old one; your settings and session are kept.
+- **IPA Tool GUI:** when a new release is published on GitHub, the app shows a notice, and **Settings → About** gets an **Update & restart** button. It downloads the new exe, checks its SHA-256, puts it in the place of the old one and opens it. Your settings and sessions are kept. While something is being downloaded or installed, it asks you to wait.
+  - You can also download the new `IpaToolGui.exe` yourself and open it. When it finds the older one you used until now, it offers to replace it; an open one is closed first.
+  - Version 1.3.0 and older don't have this button: update them the second way. If the new exe doesn't find the old one, close the app and replace the file yourself.
 
 To turn off automatic checks, untick **Settings → Check for and install ipatool updates every time the app opens**.
 
