@@ -1099,6 +1099,10 @@
                                     <Button Style="{StaticResource SecondaryButton}" Content="{l:Tr folder_open}" Margin="8,0,0,0" Click="OpenDownloadFolder_Click" />
                                 </StackPanel>
                             </c:SettingRow>
+                            <c:SettingRow Glyph="&#xE74D;" Title="{l:Tr delete_after_title}" Info="{l:Tr delete_after_hint}">
+                                <CheckBox AutomationProperties.Name="{l:Tr delete_after_title}" x:Name="DeleteAfterCheck" Style="{StaticResource Switch}"
+                                          Checked="SettingsCheck_Changed" Unchecked="SettingsCheck_Changed" />
+                            </c:SettingRow>
                             <c:SettingRow Glyph="&#xE8EC;" Title="{l:Tr autolicense_title}" Hint="{l:Tr autolicense_short}" Info="{l:Tr autolicense_hint}">
                                 <CheckBox AutomationProperties.Name="{l:Tr autolicense_title}" x:Name="AutoPurchaseCheck" Style="{StaticResource Switch}"
                                           Checked="SettingsCheck_Changed" Unchecked="SettingsCheck_Changed" />

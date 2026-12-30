@@ -201,6 +201,7 @@ namespace IpaToolGui
                 InitCountryPickers();
                 AutoPurchaseCheck.IsChecked = _settings.AutoPurchase;
                 AutoUpdateCheck.IsChecked = _settings.AutoUpdate;
+                DeleteAfterCheck.IsChecked = _settings.DeleteAfterInstall;
                 AddToPathCheck.IsChecked = ToolOnPath();
                 LanguageBox.SelectedValue = Loc.Languages.Any(l => l.Code == _settings.Language) ? _settings.Language : Loc.Auto;
                 SelectPill(ThemePanel, ThemeManager.Mode);
@@ -1425,6 +1426,7 @@ namespace IpaToolGui
                 .OrderByDescending(j => j.InstallWhenDone || j.Install != InstallState.None).FirstOrDefault(); // one that installs it already, or it would be installed twice
             if (dup != null)
             {
+                if (!install) dup.KeepFile = true;
                 // The latest request decides where it goes, until the installation itself has started.
                 if (install && IsMeantForAnother(dup))
                 {
@@ -1461,7 +1463,7 @@ namespace IpaToolGui
 
             var job = new DownloadJob(app, versionId, label) 
             {
-                State = JobState.Queued, InstallWhenDone = install, Target = install ? _device : null, DeviceKind = _device?.Kind,
+                State = JobState.Queued, InstallWhenDone = install, KeepFile = !install, Target = install ? _device : null, DeviceKind = _device?.Kind,
                 Account = _accountEmail, // from now on, whichever is in use when its turn comes
             };
             _jobs.Insert(0, job);
@@ -1969,6 +1971,7 @@ namespace IpaToolGui
             {
                 OutputPath = f.FullName,
                 SizeBytes = f.Length,
+                KeepFile = true,
                 FileVersion = version,
                 Progress = 100,
                 Indeterminate = false,
@@ -2023,6 +2026,7 @@ namespace IpaToolGui
             if (_applyingSettings || !IsLoaded) return;
             _settings.AutoPurchase = AutoPurchaseCheck.IsChecked == true;
             _settings.AutoUpdate = AutoUpdateCheck.IsChecked == true;
+            _settings.DeleteAfterInstall = DeleteAfterCheck.IsChecked == true;
             _settings.Save();
         }
 

@@ -89,6 +89,8 @@ namespace IpaToolGui.Services
         public string DownloadFolder { get; set; }
         public bool AutoPurchase { get; set; } = true;
         public bool AutoUpdate { get; set; } = true;
+        /// <summary>An IPA that was only downloaded to be installed is deleted when it is on the device.</summary>
+        public bool DeleteAfterInstall { get; set; }
         public string LastEmail { get; set; }
         public string Country { get; set; }
         public string ProtectedPassphrase { get; set; }

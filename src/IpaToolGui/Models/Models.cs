@@ -361,11 +361,11 @@ namespace IpaToolGui.Models
 
         public bool CanCancel => State == JobState.Queued || State == JobState.Running || Installing;
         public bool CanRetry => State == JobState.Failed || State == JobState.Cancelled;
-        public bool CanOpen => State == JobState.Done && !Installing;
+        public bool CanOpen => State == JobState.Done && !Installing && OutputPath != null;
         /// <summary>A waiting job is cancelled first, so that it is reported like any other.</summary>
         public bool CanRemove => !CanCancel;
         /// <summary>Its file is on this computer and nothing uses it: the row offers to delete the file, not only to hide it.</summary>
-        public bool CanDelete => CanOpen && OutputPath != null;
+        public bool CanDelete => CanOpen;
         /// <summary>Nothing on disk to delete (failed, cancelled): taking the row out of the list is all there is.</summary>
         public bool CanHide => CanRemove && !CanDelete;
         /// <summary>Did everything that was asked: downloaded, and installed when that was wanted.</summary>
@@ -393,7 +393,10 @@ namespace IpaToolGui.Models
         private string _status;
         public string StatusText { get => _status; set => Set(ref _status, value); }
 
-        public string OutputPath { get; set; }
+        private string _path;
+        public string OutputPath { get => _path; set { _path = value; RaiseState(); } }
+        /// <summary>The user asked for the file itself, so it stays after an installation.</summary>
+        public bool KeepFile { get; set; }
 
         private long _size;
         /// <summary>How much room the file takes on the drive; 0 as long as there is none.</summary>

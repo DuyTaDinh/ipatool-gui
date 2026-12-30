@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Downloads** has a filter, can show the **largest** files first, and says how many IPA files there are and how much room they take. Hundreds of files stay fast.
 - **Retry failed** on the Downloads page starts every failed download again.
 - Without a network, or when Apple gets too many requests, a download is tried again by itself after 2 minutes, up to 3 times. The ones behind it wait instead of failing one after the other.
+- **Delete the IPA after installing** in **Settings** (off by default) saves disk space: a file that was only downloaded to be installed is deleted once the app is on the device.
 
 ## [1.3.1] - 2026-12-30
 

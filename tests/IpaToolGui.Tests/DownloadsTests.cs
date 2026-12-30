@@ -145,6 +145,29 @@ namespace IpaToolGui.Tests
         }
 
         [TestMethod]
+        public void A_file_that_was_only_needed_for_the_installation_is_deleted_when_that_is_wanted()
+        {
+            var settings = (AppSettings)Field("_settings");
+            Assert.IsFalse(settings.DeleteAfterInstall, "nothing is deleted unasked");
+            settings.DeleteAfterInstall = true;
+            try
+            {
+                Do(() => MainWindowTests.Invoke("InstallApp", Owned.Single(a => a.Name == "Beta"), null, null));
+                Until(() => JobOf("Beta").Install == InstallState.Done && JobOf("Beta").OutputPath == null, "it is installed and its file is gone", States);
+                Assert.AreEqual(0, Directory.GetFiles(Downloads, "*.ipa").Length);
+                StringAssert.EndsWith(Get(() => JobOf("Beta").StatusText), Loc.T("job_file_deleted"));
+                Assert.IsFalse(Get(() => JobOf("Beta").CanOpen || JobOf("Beta").CanDelete || JobOf("Beta").OfferInstall));
+
+                Download("Zeta"); // the file itself was asked for
+                Until(() => JobOf("Zeta").State == JobState.Done, "it is downloaded", States);
+                Do(() => MainWindowTests.Invoke("InstallApp", Owned.Single(a => a.Name == "Zeta"), null, null));
+                Until(() => JobOf("Zeta").Install == InstallState.Done && !Flag("_installing"), "it is installed", States);
+                Assert.IsTrue(File.Exists(Get(() => JobOf("Zeta").OutputPath)), "this one stays");
+            }
+            finally { settings.DeleteAfterInstall = false; }
+        }
+
+        [TestMethod]
         public void Only_the_rows_in_view_are_made()
         {
             for (int i = 0; i < 200; i++) Put($"com.example.many{i}_{99000001000 + i}_1.0.ipa", 1, i);
