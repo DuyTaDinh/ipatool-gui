@@ -19,6 +19,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Settings** is much shorter: one line for each setting, with a switch, a list or a button at its end. The explanations open from the ⓘ next to a setting, and what is rarely needed is in the **⋯** menus.
 - **Copy** in **Log** takes out your Apple ID, your name, your Windows user name and device IDs, because the log usually ends up in a public bug report.
 
+### Fixed
+- The app could stay in the background after its window was closed.
+
 ## [1.3.0] - 2026-12-28
 
 ### Added

@@ -38,8 +38,20 @@ namespace IpaToolGui
                 Shutdown();
                 return;
             }
-            new MainWindow().Show();
+            var window = new MainWindow();
+            window.Closed += (s, a) => MakeSureItEnds();
+            window.Show();
         }
+
+        /// <summary>
+        /// Twice, the app stayed in the background after its window had closed: it was told to end, but slept until some message
+        /// came. It would keep its exe locked, and a new start would only look for its window. Everything is saved by now.
+        /// </summary>
+        private void MakeSureItEnds() => new Thread(() =>
+        {
+            Thread.Sleep(5000);
+            if (_startNext == null) Environment.Exit(0); // an update starts the next one itself
+        }) { IsBackground = true }.Start();
 
         /// <summary>
         /// One window per data folder: two would overwrite each other's list of Apple IDs, and one could sign out what the
