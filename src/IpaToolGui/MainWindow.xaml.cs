@@ -102,6 +102,7 @@ namespace IpaToolGui
             CollectionViewSource.GetDefaultView(_favoriteItems).Filter = o => FavoriteMatchesFilter(o as AppItem);
             ApplyFavoriteView();
             DownloadList.ItemsSource = _jobs;
+            DownloadView.Filter = o => o is DownloadJob job && (MatchesText(job.App, DownloadFilterBox.Text) || Contains(Path.GetFileName(job.OutputPath), DownloadFilterBox.Text));
             VersionsList.ItemsSource = _versions;
             _jobs.CollectionChanged += (s, e) => UpdateDownloadBadge();
             InitQueueStore();
@@ -239,6 +240,7 @@ namespace IpaToolGui
             foreach (var item in _searchItems.Concat(_chartItems).Concat(_purchaseItems).Concat(_favoriteItems)) item.RefreshAll();
             UpdateFavoriteUi();
             foreach (var job in _jobs) job.RefreshAll();
+            UpdateDownloadUi();
             foreach (var v in _versions) v.RefreshAll();
             if (_detailApp != null && DetailOverlay.Visibility == Visibility.Visible) _ = ShowDetailAsync(_detailApp);
         }
@@ -616,7 +618,8 @@ namespace IpaToolGui
                 if (index >= 0 && index < pages.Length) { pages[index].IsChecked = true; return true; }
                 if (key != Key.F) return false;
 
-                var box = NavFavorites.IsChecked == true ? FavoriteFilterBox : NavPurchases.IsChecked == true ? PurchaseFilterBox : SearchBox;
+                var box = NavFavorites.IsChecked == true ? FavoriteFilterBox : NavPurchases.IsChecked == true ? PurchaseFilterBox
+                    : NavDownloads.IsChecked == true && _jobs.Count > 0 ? DownloadFilterBox : SearchBox;
                 if (box == SearchBox) NavSearch.IsChecked = true;
                 Dispatcher.BeginInvoke(new Action(() => { box.Focus(); box.SelectAll(); }), DispatcherPriority.Input);
                 return true;
@@ -1582,10 +1585,9 @@ namespace IpaToolGui
                 job.Progress = 100;
                 job.Indeterminate = false;
                 job.State = JobState.Done;
-                long size = 0;
-                try { size = new FileInfo(job.OutputPath).Length; } catch { /* ignore */ }
+                try { job.SizeBytes = new FileInfo(job.OutputPath).Length; } catch { /* ignore */ }
                 var purchased = done.Bool("purchased") == true ? "  ·  " + Loc.T("job_license_acquired") : "";
-                job.StatusText = $"{Path.GetFileName(job.OutputPath)}  ·  {Format.Size(size)}  ·  {Format.Duration(sw.Elapsed)}{purchased}";
+                job.StatusText = $"{Path.GetFileName(job.OutputPath)}  ·  {Format.Size(job.SizeBytes)}  ·  {Format.Duration(sw.Elapsed)}{purchased}";
                 if (!job.InstallWhenDone) ShowToast(Loc.F("toast_downloaded", job.App.DisplayName), ToastKind.Success, inDownloads: true);
             }
             else if (Errors.IsNotLoggedIn(r.Error) && _accounts.All.Contains(account))
@@ -1674,9 +1676,57 @@ namespace IpaToolGui
             var active = _jobs.Count(j => j.CanCancel);
             DownloadBadge.Visibility = active > 0 ? Visibility.Visible : Visibility.Collapsed;
             DownloadBadgeText.Text = active.ToString();
-            DownloadEmpty.Visibility = _jobs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            UpdateDownloadUi();
             LinkJobs(_searchItems.Concat(_chartItems).Concat(_purchaseItems).Concat(_favoriteItems));
             if (_detailApp != null) LinkJobs(new[] { _detailApp });
+        }
+
+        private ListCollectionView DownloadView => (ListCollectionView)CollectionViewSource.GetDefaultView(_jobs);
+
+        private static bool Contains(string text, string part) => text != null && text.IndexOf(part.Trim(), StringComparison.OrdinalIgnoreCase) >= 0;
+
+        private void DownloadFilter_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            DownloadView.Refresh();
+            UpdateDownloadUi();
+        }
+
+        private void DownloadSort_Checked(object sender, RoutedEventArgs e)
+        {
+            if (DownloadLargest == null) return; // during InitializeComponent
+            var view = DownloadView;
+            using (view.DeferRefresh())
+            {
+                view.SortDescriptions.Clear(); // the list itself is newest first
+                if (DownloadLargest.IsChecked == true)
+                    foreach (var name in new[] { nameof(DownloadJob.CanCancel), nameof(DownloadJob.SizeBytes) }) // what goes on stays on top
+                    {
+                        view.SortDescriptions.Add(new SortDescription(name, ListSortDirection.Descending));
+                        if (!view.LiveSortingProperties.Contains(name)) view.LiveSortingProperties.Add(name);
+                    }
+                view.IsLiveSorting = DownloadLargest.IsChecked == true;
+            }
+        }
+
+        private void UpdateDownloadUi()
+        {
+            var shown = DownloadView.Cast<DownloadJob>().ToList();
+            var files = shown.Where(j => j.CanDelete).GroupBy(j => j.OutputPath, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
+            DownloadTotal.Text = files.Count == 0 ? "" : Loc.F("downloads_total", files.Count, Format.Size(files.Sum(j => j.SizeBytes)));
+            DownloadTools.Visibility = _jobs.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            DownloadEmpty.Visibility = shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            Bind(DownloadEmptyTitle, _jobs.Count == 0 ? "downloads_empty_title" : "purchases_nomatch_title");
+            Bind(DownloadEmptyHint, _jobs.Count == 0 ? "downloads_empty_hint" : "favorites_nomatch_hint");
+
+            var failed = _jobs.Count(j => j.State == JobState.Failed);
+            DownloadRetryAll.Content = Loc.F("batch_retry", failed);
+            DownloadRetryAll.Visibility = failed > 1 && !SummaryShown ? Visibility.Visible : Visibility.Collapsed; // the summary has this button, too
+        }
+
+        private void RetryAll_Click(object sender, RoutedEventArgs e)
+        {
+            if (_loggedIn) RetryDownloads(_jobs.Where(j => j.State == JobState.Failed).ToArray());
+            else ShowLogin();
         }
 
         /// <summary>Lets the cards of these apps show what is happening to them.</summary>
@@ -1890,6 +1940,7 @@ namespace IpaToolGui
             var job = new DownloadJob(app, null, version != null ? "v" + version : Format.Size(f.Length))
             {
                 OutputPath = f.FullName,
+                SizeBytes = f.Length,
                 FileVersion = version,
                 Progress = 100,
                 Indeterminate = false,
@@ -1908,6 +1959,7 @@ namespace IpaToolGui
                 a.SetIcon(a.IconUrl ?? a.LargeIconUrl);
                 a.RefreshAll();
             }
+            if (DownloadFilterBox.Text.Length > 0) DownloadFilter_TextChanged(null, null); // the names are known only now
         }
 
         private void OpenDownloadFolder_Click(object sender, RoutedEventArgs e)

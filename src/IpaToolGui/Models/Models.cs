@@ -389,6 +389,10 @@ namespace IpaToolGui.Models
         public string StatusText { get => _status; set => Set(ref _status, value); }
 
         public string OutputPath { get; set; }
+
+        private long _size;
+        /// <summary>How much room the file takes on the drive; 0 as long as there is none.</summary>
+        public long SizeBytes { get => _size; set => Set(ref _size, value); }
     }
 
     public sealed class VersionItem : Observable

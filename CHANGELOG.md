@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **Downloads** has a filter, can show the **largest** files first, and says how many IPA files there are and how much room they take. Hundreds of files stay fast.
+- **Retry failed** on the Downloads page starts every failed download again.
+
 ## [1.3.1] - 2026-12-30
 
 ### Added

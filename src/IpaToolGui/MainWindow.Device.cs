@@ -737,6 +737,7 @@ namespace IpaToolGui
         {
             _batch.Clear();
             BatchBanner.Visibility = Visibility.Collapsed;
+            UpdateDownloadUi();
         }
 
         /// <summary>Called when a job has nothing left to do, whatever the outcome.</summary>
@@ -799,6 +800,7 @@ namespace IpaToolGui
             BatchRetry.Visibility = retry > 0 ? Visibility.Visible : Visibility.Collapsed;
             if (!SummaryShown && NavDownloads.IsChecked != true) ShowToast(result, failed.Count > 0 ? ToastKind.Warning : ToastKind.Success, inDownloads: true);
             BatchBanner.Visibility = Visibility.Visible;
+            UpdateDownloadUi();
             if (_batch.All(j => j.Succeeded)) _batch.Clear();
         }
 
