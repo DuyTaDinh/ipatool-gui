@@ -131,6 +131,8 @@ namespace IpaToolGui.Tests
         public static bool Answer { get; set; } = true;
         /// <summary>Something that happens while the window waits for an answer.</summary>
         public static Action WhileAsking { get; set; }
+        /// <summary>What the window would have opened.</summary>
+        public static readonly List<string> Launched = new List<string>();
         internal static MainWindow Window { get; private set; }
         private static Dispatcher _dispatcher;
         private static Thread _thread;
@@ -207,6 +209,7 @@ namespace IpaToolGui.Tests
                 };
                 Notifier.Muted = true;
                 MainWindow.UseRecycleBin = false;
+                MainWindow.Launch = Launched.Add;
                 MainWindow.Answer = question =>
                 {
                     Questions.Add(question);

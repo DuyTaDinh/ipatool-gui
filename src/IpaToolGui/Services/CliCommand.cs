@@ -20,6 +20,9 @@ namespace IpaToolGui.Services
         /// <summary>Says where IpaToolGui.exe is. Read by the console program.</summary>
         public static string PathFile => Path.Combine(AppPaths.BinDir, "ipatool-gui.path");
 
+        /// <summary>Where the app was at its last start; null when it never wrote that down.</summary>
+        public static string AppExe() => File.Exists(PathFile) ? File.ReadAllText(PathFile).Trim() : null;
+
         /// <summary>Writes what changed. False when nothing was carried (a build without it) or a file is in use.</summary>
         public static bool Deploy(string appExe)
         {
@@ -36,7 +39,7 @@ namespace IpaToolGui.Services
 
             Directory.CreateDirectory(AppPaths.BinDir);
             // First: the program changes with every release, and can't be replaced while a terminal runs it.
-            if (!File.Exists(PathFile) || File.ReadAllText(PathFile).Trim() != appExe) File.WriteAllText(PathFile, appExe);
+            if (AppExe() != appExe) File.WriteAllText(PathFile, appExe);
             if (!File.Exists(ExePath) || !File.ReadAllBytes(ExePath).SequenceEqual(program))
             {
                 // Through a temporary file: a terminal may be starting the old one right now.
