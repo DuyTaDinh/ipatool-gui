@@ -189,6 +189,7 @@
   "job_state_install_failed": "Not installed",
   "job_state_pct": "{0}  {1}%",
   "job_waiting": "Waiting for its turn...",
+  "job_retry_at": "{0} Trying again at {1}.",
   "job_waiting_signin": "Waiting until you sign in to {0} again.",
   "job_account_gone": "{0} is no longer signed in on this computer. Retry uses the Apple ID you are using now.",
   "job_default_replaced": "Stopped before it could use the wrong Apple ID: a terminal has signed in to {1} in the folder that {0} used. Sign in to {0} again in the app to download with it.",

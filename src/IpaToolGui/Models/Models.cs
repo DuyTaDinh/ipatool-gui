@@ -301,6 +301,11 @@ namespace IpaToolGui.Models
         /// <summary>Also checks the state: a job cancelled while it waited doesn't wait any more.</summary>
         public bool OfferSignIn => NeedsSignIn && State == JobState.Queued;
 
+        /// <summary>How often it was tried again by itself after a problem that passes, like no network.</summary>
+        public int Retries { get; set; }
+        /// <summary>Says when it is tried again, while the queue waits for that; null otherwise.</summary>
+        public string RetryText { get; set; }
+
         private string _deviceKind;
         /// <summary>"iPhone" / "iPad" while a device is ready, null otherwise.</summary>
         public string DeviceKind { get => _deviceKind; set { Set(ref _deviceKind, value); RaiseState(); } }

@@ -60,6 +60,90 @@ namespace IpaToolGui.Tests
             Assert.AreEqual(Loc.T("purchases_nomatch_title"), Text("DownloadEmptyTitle"));
         }
 
+        private static void Download(params string[] names) => Do(() =>
+        {
+            foreach (var name in names) MainWindowTests.Invoke("EnqueueDownload", Owned.Single(a => a.Name == name), null, "", false);
+        });
+        private static DownloadJob JobOf(string name) => Jobs.Single(j => j.App.Name == name);
+        private static string States() => string.Join(" | ", Jobs.Select(j => $"{j.App.Name}: {j.State} {j.StatusText}"));
+
+        [TestMethod]
+        public void Without_a_network_the_queue_waits_instead_of_failing()
+        {
+            var offline = Path.Combine(Data, "offline");
+            var before = MainWindow.RetryDelay;
+            MainWindow.RetryDelay = TimeSpan.FromSeconds(3);
+            File.WriteAllText(offline, "");
+            try
+            {
+                Download("Beta", "Zeta");
+                Until(() => JobOf("Beta").RetryText != null, "the first one waits", States);
+                Assert.AreEqual(JobState.Queued, Get(() => JobOf("Beta").State));
+                StringAssert.StartsWith(Get(() => JobOf("Beta").StatusText), "Network error while contacting Apple. Trying again at ");
+                Do(() => MainWindowTests.Invoke("UpdateWaitingJobs"));
+                StringAssert.StartsWith(Get(() => JobOf("Beta").StatusText), "Network error while contacting Apple. Trying again at ", "still says why");
+                Assert.AreEqual(0, Get(() => JobOf("Zeta").Retries), "the next one isn't tried meanwhile");
+                File.Delete(offline);
+                Until(() => Jobs.All(j => j.State == JobState.Done), "both are downloaded", States);
+            }
+            finally
+            {
+                File.Delete(offline);
+                MainWindow.RetryDelay = before;
+            }
+        }
+
+        [TestMethod]
+        public void After_three_tries_it_fails_and_all_can_be_started_again()
+        {
+            var offline = Path.Combine(Data, "offline");
+            var before = MainWindow.RetryDelay;
+            MainWindow.RetryDelay = TimeSpan.Zero;
+            File.WriteAllText(offline, "");
+            try
+            {
+                Download("Beta", "Zeta");
+                Until(() => Jobs.All(j => j.State == JobState.Failed), "both gave up", States);
+                Assert.AreEqual(3, Get(() => JobOf("Beta").Retries));
+                Open("NavDownloads");
+                Until(() => Visible("DownloadRetryAll"), "the button is there");
+                Assert.AreEqual(Loc.F("batch_retry", 2), Get(() => Named<Button>("DownloadRetryAll").Content));
+                File.Delete(offline);
+                Click("DownloadRetryAll");
+                Until(() => Jobs.All(j => j.State == JobState.Done), "both are downloaded", States);
+                Assert.IsFalse(Visible("DownloadRetryAll"));
+            }
+            finally
+            {
+                File.Delete(offline);
+                MainWindow.RetryDelay = before;
+            }
+        }
+
+        [TestMethod]
+        public void A_download_that_waits_to_be_tried_again_can_be_cancelled()
+        {
+            var offline = Path.Combine(Data, "offline");
+            File.WriteAllText(offline, "");
+            try
+            {
+                Download("Beta", "Zeta");
+                Until(() => JobOf("Beta").RetryText != null, "it waits", States);
+                File.Delete(offline);
+                Do(() => MainWindowTests.Invoke("CancelWaiting", JobOf("Beta")));
+                Until(() => JobOf("Zeta").State == JobState.Done, "the next one goes on at once, not after two minutes", States);
+                Assert.AreEqual(JobState.Cancelled, Get(() => JobOf("Beta").State));
+            }
+            finally { File.Delete(offline); }
+        }
+
+        [TestMethod]
+        public void Only_problems_that_pass_are_tried_again()
+        {
+            foreach (var error in new[] { "dial tcp: lookup x: no such host", "unexpected EOF", "received unexpected status code: 429", "net/http: TLS handshake timeout" }) Assert.IsTrue(Errors.IsTemporary(error), error);
+            foreach (var error in new[] { "license is required", "received unexpected status code: 403", "app not found", "something else", "", null }) Assert.IsFalse(Errors.IsTemporary(error), error);
+        }
+
         [TestMethod]
         public void Only_the_rows_in_view_are_made()
         {

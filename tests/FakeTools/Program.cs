@@ -17,7 +17,8 @@ using System.Threading;
 /// the signature), unplugged (the cable is pulled halfway), only:EMAIL (every other Apple ID needs a license), signed:EMAIL
 /// (the phone refuses the signature of every other Apple ID).
 ///
-/// While a file named versions-fail lies next to it, the list of older versions fails.
+/// While a file named versions-fail lies next to it, the list of older versions fails. While one named offline does, downloads
+/// find no network.
 /// While a file named hold-download, hold-copy, hold-info, hold-list or hold-login lies next to it, that step doesn't finish:
 /// downloading, copying to the phone, reading the phone, reading its apps, signing in.
 ///
@@ -238,6 +239,7 @@ internal static class Program
             case "download":
                 var id = long.Parse(After(args, "-i") ?? "0");
                 var app = Apps.FirstOrDefault(a => a.Id == id);
+                if (File.Exists(DataFile("offline"))) return Error("dial tcp: lookup p25-buy.itunes.apple.com: no such host");
                 if (app?.Behaviour == "download-fails") return Error("temporarily unavailable");
                 if (app?.Behaviour.StartsWith("only:") == true && app.Behaviour != "only:" + me) return Error("license is required");
                 for (int p = 0; p <= 100; p += 20) { Console.Write("\rdownloading " + p + "% |####| (" + p + "/100 MB, 25 MB/s)"); Thread.Sleep(60); }

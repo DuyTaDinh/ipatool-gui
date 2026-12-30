@@ -1470,6 +1470,20 @@ namespace IpaToolGui
             return job;
         }
 
+        /// <summary>Enough for Apple to forget that there were too many requests.</summary>
+        internal static TimeSpan RetryDelay { get; set; } = TimeSpan.FromMinutes(2);
+        private const int MaxRetries = 3;
+        /// <summary>What is wrong, without the advice to try again: that happens by itself.</summary>
+        private static readonly Regex FirstSentence = new Regex(@"^.+?[.。]");
+
+        /// <summary>The next downloads wait, too: without a network they would only fail one after the other.</summary>
+        private async Task WaitToRetryAsync(DownloadJob job)
+        {
+            var end = DateTime.UtcNow + RetryDelay;
+            while (!_closing && job.State == JobState.Queued && DateTime.UtcNow < end) await Task.Delay(200); // until it is cancelled, or its time comes
+            job.RetryText = null;
+        }
+
         private async Task ProcessQueueAsync()
         {
             if (_queueRunning) return;
@@ -1481,6 +1495,11 @@ namespace IpaToolGui
                     var job = _jobs.LastOrDefault(j => j.State == JobState.Queued && !WaitsForSignIn(j)); // oldest first
                     if (job == null) break;
                     await RunJobAsync(job);
+                    if (job.RetryText != null)
+                    {
+                        await WaitToRetryAsync(job);
+                        continue;
+                    }
                     if (job.State == JobState.Queued) // it has to wait for a sign-in
                     {
                         if (_batch.Contains(job)) UpdateBatchBanner();
@@ -1597,6 +1616,14 @@ namespace IpaToolGui
                 HandleToolError(r);
                 UpdateWaitingJobs();
                 if (account.Expired) _notifier.Show(Loc.F("toast_session_expired", account.Email));
+            }
+            else if (Errors.IsTemporary(r.Error) && job.Retries < MaxRetries)
+            {
+                job.Retries++;
+                job.Indeterminate = true;
+                job.RetryText = Loc.F("job_retry_at", FirstSentence.Match(Errors.Friendly(r.Error)).Value, DateTime.Now.Add(RetryDelay).ToString("t", Loc.Instance.Culture));
+                job.State = JobState.Queued;
+                job.StatusText = job.RetryText;
             }
             else
             {
@@ -1770,6 +1797,7 @@ namespace IpaToolGui
                     _dismissedFiles.Remove(job.OutputPath ?? ""); // the file stays, and is listed by itself again
                     job.OutputPath = job.FileVersion = null;
                 }
+                job.Retries = 0;
                 job.Install = InstallState.None;
                 job.State = JobState.Queued;
                 job.Indeterminate = true;
